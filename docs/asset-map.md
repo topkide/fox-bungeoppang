@@ -73,13 +73,13 @@
 |---|---|---|---|
 | `ui/baking/ui_patience_{green,yellow,red,empty}.png` | x−31 + 16 × i, 84 | 14 × 8 | 인내심 칸 4개 |
 | `ui/common/ui_bubble.png` | x−30, 94 | 76 × 70 | 주문 말풍선 = 레시피 (레시피 버튼 없음) |
-| 반죽 그릇 + 부재료 통 (아래 ④ ⑥ 그림 재사용) | x−24, 108 / x+8, 110 | 30 × 25 / 28 × 24 | 말풍선 안 주문 |
+| `props/bungeoppang/combos/prop_bung_{반죽}_{부재료}[_{부재료}].png` | x−21, 110 | 58 × 38 | 말풍선 안 주문 = 완성 붕어빵 그림 (엔진은 몸통 + 도장 합성) |
 | `characters/customers/char_cust_{rabbit,bear,cat}_{normal,happy,angry}.png` | x−48, 161 | 96 × 111 | 아래 끝이 카운터 윗선 +6 (272). 9장 모두 같은 크기·같은 기준선 |
 
 ### ③ 진열대
 | 파일 | 위치 | 크기 | 비고 |
 |---|---|---|---|
-| `props/bungeoppang/prop_bungeoppang_done.png` | 가운데 x 40.5 · 103 · 165 · 226 · 288 · 349, y 302 | 44 × 29 | 배경의 진열 칸 6개 위 |
+| `props/bungeoppang/combos/prop_bung_*.png` | 가운데 x 40.5 · 103 · 165 · 226 · 288 · 349, y 302 | 44 × 29 | 배경의 진열 칸 6개 위. 껍질 색 = 반죽, 도장 = 부재료 |
 | `ui/baking/fx_steam.png` | 붕어빵 가운데 +4, 280 | 12 × 21 | 따끈한 붕어빵 위 |
 
 ### ④ 반죽 · ⑥ 부재료 목록
@@ -94,7 +94,8 @@
 | 파일 | 위치 | 크기 | 비고 |
 |---|---|---|---|
 | `props/mold/prop_mold_disc.png` | 80, 420 | 230 × 230 | |
-| `props/mold/prop_mold_slot_{empty,batter,filled,closed,done,burnt,locked}.png` | 각도 −90° + i × 36°, 반지름 75.9 | 56 × 39 | 10칸 기준. 칸 머리가 바깥을 보게 그 각도로 회전 |
+| `props/mold/prop_mold_slot_{empty,closed,burnt,locked}.png`, `prop_mold_slot_batter_{반죽}.png`, `prop_mold_slot_done_{반죽}.png` | 각도 −90° + i × 36°, 반지름 75.9 | 56 × 39 | 10칸 기준. 칸 머리가 바깥을 보게 그 각도로 회전 |
+| `props/bungeoppang/prop_bung_stamp_{부재료}.png` | 칸 가운데 (회전 없이 똑바로) | 14 × 14 (2개면 13 × 13, 간격 2) | 칸에 넣은 부재료. 닫힌 칸에도 표시 |
 | `props/mold/prop_mold_divider.png` | 칸 사이 각도, 반지름 66.7 | 6 × 59 | |
 | `props/mold/prop_mold_handle.png` / `_glow` | 칸 각도, 반지름 117 | 12 × 21 | 열린 칸만. 뒤집을 때 빛남 |
 | `props/mold/prop_mold_gauge_ring.png` | 칸 각도, 반지름 42.5 | 18 × 18 | 닫힌 칸만. 채움은 엔진 |

@@ -16,14 +16,14 @@ ChatGPT 등에서 받은 원본 이미지는 이름 상관없이 `art/source/`�
 | `art/characters/staff/` | 알바 (너구리 …) |
 | `art/characters/customers/` | 손님 동물 |
 | `art/props/mold/` | 원형 붕어빵 틀, 칸 상태별 |
-| `art/props/bungeoppang/` | 붕어빵 종류별 |
+| `art/props/bungeoppang/` | 붕어빵 몸통(반죽 5색 + 탄 것), 부재료 도장 10개, `combos/` 275종 전체 |
 | `art/ui/common/` | 버튼(보통·눌림·비활성), 패널, 알림 점, 숫자 칸 |
 | `art/ui/icons/` | 아이콘 |
 | `art/ui/main/` | 메인 화면 전용 UI |
 | `art/ui/baking/` | 굽기 화면 전용 UI |
 | `docs/asset-map.md` | 화면별 이미지 위치표 |
 | `docs/design-spec.md` | 디자이너 전달용 이미지 크기표 (pt·납품 px) |
-| `tools/` | 자르기·폰 비율판 만들기 스크립트 (`slice_ui_sheet.py`, `make_phone_bg.py`, `make_baking_bg.py`, `make_anim.py`) |
+| `tools/` | 자르기·폰 비율판 만들기 스크립트 (`slice_ui_sheet.py`, `make_phone_bg.py`, `make_baking_bg.py`, `compose_bungeoppang.py`, `make_anim.py`) |
 
 ## 규칙
 - 이미지에는 글자·숫자를 넣지 않는다. 글자는 다국어 지원을 위해 엔진에서 폰트로 얹는다.
