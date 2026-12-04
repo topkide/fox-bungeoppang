@@ -73,13 +73,13 @@
 |---|---|---|---|
 | `ui/baking/ui_patience_{green,yellow,red,empty}.png` | x−31 + 16 × i, 84 | 14 × 8 | 인내심 칸 4개 |
 | `ui/common/ui_bubble.png` | x−30, 94 | 76 × 70 | 주문 말풍선 = 레시피 (레시피 버튼 없음) |
-| `props/bungeoppang/combos/prop_bung_{반죽}_{부재료}[_{부재료}].png` | x−21, 110 | 58 × 38 | 말풍선 안 주문 = 완성 붕어빵 그림 (엔진은 몸통 + 도장 합성) |
+| `props/bungeoppang/combos/prop_bung_{반죽}_{부재료}[_{부재료}].png` | x−21, 107 | 58 × 41 | 말풍선 안 주문 = 완성 붕어빵 그림 (엔진은 몸통 + 도장 합성) |
 | `characters/customers/char_cust_{rabbit,bear,cat}_{normal,happy,angry}.png` | x−48, 161 | 96 × 111 | 아래 끝이 카운터 윗선 +6 (272). 9장 모두 같은 크기·같은 기준선 |
 
 ### ③ 진열대
 | 파일 | 위치 | 크기 | 비고 |
 |---|---|---|---|
-| `props/bungeoppang/combos/prop_bung_*.png` | 가운데 x 40.5 · 103 · 165 · 226 · 288 · 349, y 302 | 44 × 29 | 배경의 진열 칸 6개 위. 껍질 색 = 반죽, 도장 = 부재료 |
+| `props/bungeoppang/combos/prop_bung_*.png` | 가운데 x 40.5 · 103 · 165 · 226 · 288 · 349, 위 287.5 | 44 × 31 | 배경의 진열 칸 6개 위. 껍질 색 = 반죽, 아래 도장 = 부재료 |
 | `ui/baking/fx_steam.png` | 붕어빵 가운데 +4, 280 | 12 × 21 | 따끈한 붕어빵 위 |
 
 ### ④ 반죽 · ⑥ 부재료 목록
