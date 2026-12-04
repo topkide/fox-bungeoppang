@@ -1,6 +1,6 @@
 """Build every bungeoppang (5 batters x (10 single + 45 two-filling mixes) = 275) from parts.
 
-The batter is the crust colour (one body image per batter); each filling is a round stamp on the belly.
+The batter is the crust colour (one body image per batter); each filling is a round stamp under the fish.
 The game engine does the same overlay at runtime; these files are the reference set and the 도감 art.
 usage: python3 compose_bungeoppang.py BODY_DIR STAMP_DIR OUT_DIR SHEET.png
 """
@@ -12,21 +12,28 @@ from PIL import Image
 BATTERS = ['flour', 'corn', 'choco', 'strawberry', 'matcha']
 FILLINGS = ['redbean', 'custard', 'pizza', 'chocohazelnut', 'banana',
             'strawberry', 'matchacream', 'yogurt', 'creamcheese', 'mochi']
-BELLY = (0.45, 0.52)   # belly centre as a fraction of the body image (head points right)
-STAMP_H = 0.36         # stamp diameter as a fraction of the body height
-GAP = 0.03             # gap between two stamps, fraction of body width
+STAMP_X = 0.45          # stamp row centre, fraction of body width (belly, not the tail fin)
+STAMP_Y = 0.90          # stamp centre, fraction of body height: on the bottom edge, under the fish
+STAMP_H = 0.34          # stamp diameter as a fraction of the body height
+GAP = 0.03              # gap between two stamps, fraction of body width
 
 
 def stamp_boxes(bw, bh, n):
-    """Top-left corners and size of n stamps (1 or 2) centred on the belly; also used by the docs."""
+    """Top-left corners and size of n stamps (1 or 2) under the fish; also used by the docs."""
     d = round(bh * STAMP_H)
-    cx, cy = bw * BELLY[0], bh * BELLY[1]
+    cx, cy = bw * STAMP_X, bh * STAMP_Y
     xs = [cx - d / 2] if n == 1 else [cx - d - bw * GAP / 2, cx + bw * GAP / 2]
     return [(round(x), round(cy - d / 2)) for x in xs], d
 
 
+def canvas_h(bw, bh):
+    (pos, d) = stamp_boxes(bw, bh, 1)
+    return max(bh, pos[0][1] + d + 2)
+
+
 def compose(body, stamps):
-    out = body.copy()
+    out = Image.new('RGBA', (body.width, canvas_h(*body.size)))  # taller than the body: stamps hang below
+    out.alpha_composite(body, (0, 0))
     (pos, d) = stamp_boxes(*body.size, len(stamps))
     for (x, y), s in zip(pos, stamps):
         out.alpha_composite(s.resize((d, d), Image.LANCZOS), (x, y))
