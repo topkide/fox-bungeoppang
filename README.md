@@ -21,6 +21,7 @@ ChatGPT 등에서 받은 원본 이미지는 이름 상관없이 `art/source/`�
 | `art/ui/main/` | 메인 화면 전용 UI |
 | `art/ui/baking/` | 굽기 화면 전용 UI |
 | `docs/asset-map.md` | 화면별 이미지 위치표 |
+| `docs/design-spec.md` | 디자이너 전달용 이미지 크기표 (pt·납품 px) |
 
 ## 규칙
 - 이미지에는 글자·숫자를 넣지 않는다. 글자는 다국어 지원을 위해 엔진에서 폰트로 얹는다.
