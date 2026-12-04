@@ -10,7 +10,8 @@ ChatGPT 등에서 받은 원본 이미지는 이름 상관없이 `art/source/`�
 |---|---|
 | `art/source/` | 원본 그대로 (자르기 전) |
 | `art/reference/` | 기준 시안 (메인 화면 등, 그림체 기준) |
-| `art/backgrounds/region01_alley/` | 지역별 배경 (UI·캐릭터 없음) |
+| `art/backgrounds/region01_alley/` ~ `region04_ski/` | 지역별 메인 배경 (골목·시장·역 앞·스키장, UI·캐릭터 없음). `_phone`은 390×844 비율판 |
+| `art/backgrounds/baking/` | 굽기 화면 배경 |
 | `art/characters/fox/` | 주인공 여우: 설정화, 동작 시트, 프레임 |
 | `art/characters/staff/` | 알바 (너구리 …) |
 | `art/characters/customers/` | 손님 동물 |
@@ -22,6 +23,7 @@ ChatGPT 등에서 받은 원본 이미지는 이름 상관없이 `art/source/`�
 | `art/ui/baking/` | 굽기 화면 전용 UI |
 | `docs/asset-map.md` | 화면별 이미지 위치표 |
 | `docs/design-spec.md` | 디자이너 전달용 이미지 크기표 (pt·납품 px) |
+| `tools/` | 자르기·폰 비율판 만들기 스크립트 (`slice_ui_sheet.py`, `make_phone_bg.py`, `make_baking_bg.py`, `make_anim.py`) |
 
 ## 규칙
 - 이미지에는 글자·숫자를 넣지 않는다. 글자는 다국어 지원을 위해 엔진에서 폰트로 얹는다.

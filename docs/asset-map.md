@@ -7,12 +7,15 @@
 
 ## 메인 화면 (`Hub`) — v4 정면 노점
 
-배치도 캔버스의 `Hub.dc.html`과 같은 값이다.
+배치도 캔버스의 `Hub.dc.html`과 같은 값이다. 지역마다 배경만 바뀌고 노점·카운터·인도 위치는 같아서, 아래 좌표는 네 지역 모두 공용이다 (배치도의 '지역별 메인 화면' 보드).
 
 ### 배경·캐릭터
 | 파일 | 위치 (x, y) | 크기 (w × h) | 비고 |
 |---|---|---|---|
 | `backgrounds/region01_alley/bg_region01_alley_phone.png` | 0, 0 | 390 × 844 | 원본 `bg_region01_alley.png`(1024×1536)을 폭에 맞추고 위 60px·아래를 눈 색(#EFE1F8)으로 채운 폰 비율판 |
+| `backgrounds/region02_market/bg_region02_market_phone.png` | 0, 0 | 390 × 844 | 시장. 원본을 같은 자리(위 60px)에 두고 위·아래는 가장자리를 거울처럼 이어 붙임 (`tools/make_phone_bg.py`) |
+| `backgrounds/region03_station/bg_region03_station_phone.png` | 0, 0 | 390 × 844 | 역 앞. 만드는 법 같음 |
+| `backgrounds/region04_ski/bg_region04_ski_phone.png` | 0, 0 | 390 × 844 | 스키장. 만드는 법 같음 |
 | `characters/fox/frames/char_fox_idle_01~04.png` | 발 기준 195, 318 | 80 × 80 | 노점 카운터 뒤. 카운터 윗선(y 287) 아래는 가림 |
 | (손님·알바) | 인도 y 327~422 | — | 캐릭터 시트 정리 후 추가 |
 
@@ -48,6 +51,59 @@
 | `ui/common/ui_btn_orange_normal.png` (눌림 `_pressed`) + `ui/icons/icon_mold.png` | 86, 762 | 296 × 72 | "붕어빵 만들기" / 굽기 화면 |
 
 ## 굽기 화면 (`Main`)
-| 파일 | 위치 (x, y) | 크기 (w × h) | 기준점 | 글자 칸 | 비고 |
-|---|---|---|---|---|---|
-| (정리 후 채움) | | | | | |
+
+배치도 캔버스의 `Main.dc.html`과 같은 값이다. 배치(위→아래): 상단 바 0~56 · 손님 창 61~266 · 진열대 266~330 · 작업대 330~756 · 하단 바 756~844
+
+### 배경
+| 파일 | 위치 (x, y) | 크기 | 비고 |
+|---|---|---|---|
+| `backgrounds/baking/bg_baking_phone.png` | 0, 0 | 390 × 844 | 원본 `bg_baking.png`(1024×1536)에서 창 안 풍경만 1.6배 키우고(양옆 잘림) 작업대 아래를 이어 붙인 폰 비율판 (`tools/make_baking_bg.py`). 천막 0~61 · 카운터 윗선 266 · 진열 칸 6개 y 288~317 |
+
+### ① 상단 바
+| 파일 | 위치 | 크기 | 글자 칸 / 연결 |
+|---|---|---|---|
+| `ui/common/ui_topbar_bg.png` | 6, 6 | 378 × 52 | |
+| `ui/icons/icon_coin.png` + `ui/common/ui_counter_pill.png` | 14, 19 / 36, 18 | 26 × 26 / 90 × 28 | 번 돈 "12,400" |
+| `ui/common/ui_progress_frame.png` / `_fill` | 136, 24 / 138, 25 | 168 × 18 / 진행도 × 164 × 16 | 오늘 목표 진행 |
+| `ui/baking/ui_star_full.png` / `ui_star_empty.png` | 180, 22 · 236, 22 · 290, 22 | 22 × 22 | 진행 바 위 별 3개 |
+| `ui/baking/ui_btn_pause.png` | 338, 8 | 44 × 44 | 일시정지 팝업 |
+
+### ② 손님 (손님 1명 기준, 가운데 x = 70 · 195 · 320)
+| 파일 | 위치 | 크기 | 비고 |
+|---|---|---|---|
+| `ui/baking/ui_patience_{green,yellow,red,empty}.png` | x−31 + 16 × i, 84 | 14 × 8 | 인내심 칸 4개 |
+| `ui/common/ui_bubble.png` | x−30, 94 | 76 × 70 | 주문 말풍선 = 레시피 (레시피 버튼 없음) |
+| 반죽 그릇 + 부재료 통 (아래 ④ ⑥ 그림 재사용) | x−24, 108 / x+8, 110 | 30 × 25 / 28 × 24 | 말풍선 안 주문 |
+| `characters/customers/char_cust_{rabbit,bear,cat}_{normal,happy,angry}.png` | x−48, 161 | 96 × 111 | 아래 끝이 카운터 윗선 +6 (272). 9장 모두 같은 크기·같은 기준선 |
+
+### ③ 진열대
+| 파일 | 위치 | 크기 | 비고 |
+|---|---|---|---|
+| `props/bungeoppang/prop_bungeoppang_done.png` | 가운데 x 40.5 · 103 · 165 · 226 · 288 · 349, y 302 | 44 × 29 | 배경의 진열 칸 6개 위 |
+| `ui/baking/fx_steam.png` | 붕어빵 가운데 +4, 280 | 12 × 21 | 따끈한 붕어빵 위 |
+
+### ④ 반죽 · ⑥ 부재료 목록
+| 파일 | 위치 | 크기 | 비고 |
+|---|---|---|---|
+| `ui/baking/ui_list_panel.png` | 4, 344 / 318, 344 | 68 × 372 | 9-slice (가장자리 46px 고정) |
+| `ui/baking/ui_bowl_{flour,corn,choco,strawberry,matcha,locked}.png` | 10, 354 + 52 × i | 56 × 47 | 손에 든 반죽은 노란 빛 테두리 |
+| `ui/baking/ui_tub_{redbean,custard,pizza,chocohazelnut,banana,strawberry,matchacream,yogurt,creamcheese,mochi,locked}.png` | 324, 354 + 50 × i | 56 × 48 | 한 번에 6개 |
+| `ui/baking/ui_btn_scroll_down.png` | 14, 678 / 328, 678 | 48 × 29 | |
+
+### ⑤ 원형 틀 (가운데 195, 535 · 원판 지름 230)
+| 파일 | 위치 | 크기 | 비고 |
+|---|---|---|---|
+| `props/mold/prop_mold_disc.png` | 80, 420 | 230 × 230 | |
+| `props/mold/prop_mold_slot_{empty,batter,filled,closed,done,burnt,locked}.png` | 각도 −90° + i × 36°, 반지름 75.9 | 56 × 39 | 10칸 기준. 칸 머리가 바깥을 보게 그 각도로 회전 |
+| `props/mold/prop_mold_divider.png` | 칸 사이 각도, 반지름 66.7 | 6 × 59 | |
+| `props/mold/prop_mold_handle.png` / `_glow` | 칸 각도, 반지름 117 | 12 × 21 | 열린 칸만. 뒤집을 때 빛남 |
+| `props/mold/prop_mold_gauge_ring.png` | 칸 각도, 반지름 42.5 | 18 × 18 | 닫힌 칸만. 채움은 엔진 |
+| `props/mold/prop_mold_hub.png` | 172, 512 | 46 × 46 | |
+| `props/mold/prop_mold_front_arc.png` | 80, 592 | 230 × 73 | 손 닿는 자리 (맨 아래 칸 3개) |
+
+### ⑦ 하단 바
+| 파일 | 위치 | 크기 | 글자 칸 |
+|---|---|---|---|
+| `ui/common/ui_panel_next_upgrade.png` | 6, 760 | 378 × 80 | 9-slice |
+| `ui/baking/ui_btn_trash.png` | 14, 768 | 64 × 64 | 버리기 |
+| `ui/baking/ui_hand_slot.png` + 든 재료 그림 | 88, 767 / 104, 777 | 288 × 66 / 54 × 46 | 든 재료 이름 "초코 반죽" |
