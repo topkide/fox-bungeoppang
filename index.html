@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>여우의 붕어빵 가게</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 따뜻하고 귀여운 겨울 노점 게임. IDEA: 휴대폰 한 장 크기의 붕어빵 노점.
+   PICTURE: 게임 화면 자체 (배경·손님·원형 틀은 저장소 그림 그대로).
+   COLOUR/TYPE: 그림의 파스텔 + 고동색 글자, Jua. LAYOUT: 390x844 무대를 화면에 맞춰 키움. */
+:root{color-scheme:light dark;--bg:light-dark(#e9dcf4,#1c1524);--ink:#3a2416;--cream:#fff1d6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+body{font-family:'Jua',system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:390px;height:844px;flex:none;overflow:hidden;transform-origin:center;background:#efe1f8;touch-action:none}
+.screen{position:absolute;inset:0}.screen[hidden]{display:none}
+img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none}
+.t{position:absolute;line-height:1;white-space:nowrap;pointer-events:none}
+button,a.btn{position:absolute;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:8px}
+.sh{text-shadow:0 2px 0 #8a4b16,1px 0 0 #8a4b16,-1px 0 0 #8a4b16,0 -1px 0 #8a4b16}
+.shg{text-shadow:0 2px 0 #3f7a22,1px 0 0 #3f7a22,-1px 0 0 #3f7a22,0 -1px 0 #3f7a22}
+.bung{position:absolute;display:block;pointer-events:none}
+.dim{opacity:.45;filter:saturate(.6)}
+.shake{animation:shake .32s}
+@keyframes shake{25%{translate:-4px 0}75%{translate:4px 0}}
+.pulse{animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{50%{scale:1.08}}
+.glow{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a)}
+.float{position:absolute;font-size:20px;color:#fff7e8;pointer-events:none;animation:up .9s ease-out forwards;z-index:9}
+@keyframes up{to{translate:0 -36px;opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+<style>
+.fox{position:absolute;left:130px;top:234px;width:80px;height:80px;clip-path:inset(0 0 31px 0);background:url(art/characters/fox/frames/char_fox_idle_strip.png) 0 0/320px 80px no-repeat;animation:foxidle .9s steps(4) infinite}
+@keyframes foxidle{to{background-position:-320px 0}}
+</style>
+<section id="main" class="screen" aria-label="메인 화면"></section>
+
+<style>
+.listpanel{position:absolute;border-style:solid;border-width:24px;border-image:url(art/ui/baking/ui_list_panel.png) 46 fill/24px stretch}
+.bottompanel{position:absolute;border-style:solid;border-width:22px;border-image:url(art/ui/common/ui_panel_next_upgrade.png) 40 fill/22px stretch}
+.list{position:absolute;width:68px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;padding-top:2px}
+.list::-webkit-scrollbar{display:none}
+.list button{position:relative;display:block;width:56px;margin:0 6px 4px}
+.list button img{position:static;width:100%;height:auto}
+.cust{width:96px;height:190px;transition:translate .35s,opacity .35s}
+.cust.away{translate:0 40px;opacity:0}
+.cell{position:absolute;top:0;width:14px;height:8px}
+#wheel{position:absolute;left:80px;top:420px;width:230px;height:230px}
+.slot{position:absolute;width:56px;height:39px;margin:-19.5px 0 0 -28px}
+.slot img{inset:0;width:100%;height:100%}
+.stamps{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px;pointer-events:none}
+.stamps img{position:static;width:14px;height:14px}
+.handle{position:absolute;width:34px;height:40px;margin:-20px 0 0 -17px}
+.handle img{left:11px;top:9.5px;width:12px;height:21px}
+.gauge{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none}
+.gauge img{inset:0;width:18px;height:18px}
+#arc.nudge{animation:shake .32s;filter:drop-shadow(0 0 6px #ffb347)}
+.clock{position:absolute;left:300px;top:20px;width:26px;height:26px;border-radius:50%;border:3px solid #6b3f2a;background:#fff1d6}
+</style>
+<section id="bake" class="screen" aria-label="붕어빵 굽기 화면" hidden></section>
+
+<style>
+#pop{position:absolute;inset:0;background:rgba(30,18,40,.62);display:flex;align-items:center;justify-content:center;z-index:20}
+#pop[hidden]{display:none}
+.panel{position:relative;width:342px;max-height:640px;display:flex;flex-direction:column;gap:12px;padding:18px 16px 16px;background:#fff1d6;border:4px solid #6b3f2a;border-radius:22px;box-shadow:0 8px 0 #3a2416}
+.panel h2{margin:0 52px 0 4px;font-weight:400;font-size:26px;line-height:1.1}
+.x{top:12px;right:12px;width:44px;height:44px;border-radius:12px;background:#e0525a;border:3px solid #6b3f2a;box-shadow:0 3px 0 #6b3f2a}
+.x::before,.x::after{content:"";position:absolute;left:9px;top:17px;width:20px;height:4px;border-radius:2px;background:#fff7e8;rotate:45deg}.x::after{rotate:-45deg}
+.row{position:relative;height:72px;flex:none;display:flex;align-items:center;gap:10px;padding:0 10px;background:#fff9ea;border:3px solid #c9a27a;border-radius:16px}
+.row .ic{position:relative;width:52px;height:52px;flex:none;border-radius:12px;background:#f3dfb8}
+.row .nm{flex:1;font-size:17px;line-height:1.15;white-space:normal;word-break:keep-all}
+.row .tag{font-size:13px;color:#fff7e8;background:#e0525a;border-radius:8px;padding:2px 6px;margin-right:4px}
+.buy,.big{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:14px;border:3px solid #6b3f2a;box-shadow:0 4px 0 #6b3f2a;color:#fff7e8}
+.buy{width:88px;height:46px;flex:none;background:#7bc35a;font-size:17px}
+.buy[disabled]{background:#b9b2b8;box-shadow:0 4px 0 #8d878c;border-color:#8d878c;cursor:default}
+.buy img,.big img{position:static;width:18px;height:18px}
+.big{width:100%;height:60px;font-size:22px;background:#ffa63f}
+.big.plain{background:#fff9ea;color:var(--ink)}
+.scroll-y{overflow-y:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y;padding:2px}
+.seg{display:flex;gap:8px}.seg button{position:relative;flex:1;height:48px;border-radius:12px;border:3px solid #c9a27a;background:#fff9ea;font-size:17px}
+.seg button[aria-pressed=true]{background:#ffd08a;border-color:#6b3f2a}
+.stars{display:flex;justify-content:center;gap:10px;height:56px}.stars img{position:static;width:56px;height:56px}
+.earn{display:flex;align-items:center;justify-content:center;gap:8px;font-size:30px}.earn img{position:static;width:30px;height:30px}
+</style>
+<div id="pop" hidden></div>
+
+</div></div>
+
+<script>
+{
+/* ================= CONFIG: 수치는 전부 여기. 엔진으로 옮길 때 이 표를 그대로 가져간다 ================= */
+const CONFIG = {
+  dayLength: 120,                        // 하루 영업 시간(초)
+  mold: {total: 8, startOpen: 4},        // 동네 골목: 8칸 중 4칸 열고 시작
+  reach: 'front',                        // 'front' = 앞쪽 3칸만 탭 / 'any' = 아무 칸 (설정에서 바꿈)
+  cook: {side: 8, okFrom: 0.55, okTo: 0.85}, // 한 면 익는 시간(초), 딱 좋음 구간(게이지 비율). 1.0이 되면 탐
+  quality: {perfect: 1, ok: 0.6},        // 가격 배율. 덜 익음·조금 탐 = ok, 탄 것은 못 팖
+  warm: {coolTime: 45, bonus: 0.3, steamAt: 0.5, smellAt: 0.3}, // 다 식는 시간(초), 온기 보너스 최대 +30%
+  customer: {max: 3, patience: 30, interval: 9, smellBoost: 0.35, buyDelay: 1.2}, // 냄새 1단계마다 손님 35% 더 자주
+  stars: [300, 700, 1200],               // 하루 매출 별 기준
+  priceStep: 0.1,                        // 가격 강화 1단계 +10%
+  menu: {                                // 반죽 + 부재료(최대 2) + 기본 가격. redbean은 처음부터 열림
+    redbean:   {batter: 'flour', fill: ['redbean'], price: 100},
+    custard:   {batter: 'flour', fill: ['custard'], price: 130},
+    cornbean:  {batter: 'corn', fill: ['redbean'], price: 150},
+    chocobana: {batter: 'choco', fill: ['banana'], price: 180},
+    beancream: {batter: 'flour', fill: ['redbean', 'custard'], price: 220},
+    berry:     {batter: 'strawberry', fill: ['strawberry'], price: 240},
+  },
+  upgrades: [                            // 이 순서대로 메인 화면 다음 강화 바에 뜬다
+    {id: 'p_redbean1', kind: 'price', menu: 'redbean', cost: 200},
+    {id: 'u_custard', kind: 'unlock', menu: 'custard', cost: 400},
+    {id: 'slot5', kind: 'slot', cost: 600},
+    {id: 'p_custard1', kind: 'price', menu: 'custard', cost: 500},
+    {id: 'u_cornbean', kind: 'unlock', menu: 'cornbean', cost: 800},
+    {id: 'p_redbean2', kind: 'price', menu: 'redbean', cost: 700},
+    {id: 'slot6', kind: 'slot', cost: 1200},
+    {id: 'u_chocobana', kind: 'unlock', menu: 'chocobana', cost: 1500},
+    {id: 'p_cornbean1', kind: 'price', menu: 'cornbean', cost: 1100},
+    {id: 'u_beancream', kind: 'unlock', menu: 'beancream', cost: 2000},
+    {id: 'slot7', kind: 'slot', cost: 2500},
+    {id: 'u_berry', kind: 'unlock', menu: 'berry', cost: 3000},
+    {id: 'p_chocobana1', kind: 'price', menu: 'chocobana', cost: 2600},
+    {id: 'slot8', kind: 'slot', cost: 4000},
+  ],
+};
+const BATTERS = {flour: '밀가루', corn: '옥수수', choco: '초코', strawberry: '딸기', matcha: '말차'};
+const FILLS = {redbean: '팥', custard: '슈크림', pizza: '피자', chocohazelnut: '초코헤이즐넛', banana: '바나나',
+  strawberry: '딸기', matchacream: '말차크림', yogurt: '요거트 크림', creamcheese: '크림치즈', mochi: '찹쌀떡'};
+const ANIMALS = ['rabbit', 'bear', 'cat'];
+const ANIMAL_KO = {rabbit: '토끼', bear: '곰', cat: '고양이'};
+
+/* ================= 기본 도구 ================= */
+const A = p => 'art/' + p + '.png';
+const $ = id => document.getElementById(id);
+const stage = $('stage'), mainEl = $('main'), bakeEl = $('bake'), pop = $('pop');
+const won = n => Math.round(n).toLocaleString('ko-KR');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const img = (p, x, y, w, h, extra = '') => `<img src="${A(p)}" alt="" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px${extra}">`;
+const txt = (s, x, y, w, size, extra = '') => `<span class="t" style="left:${x}px;top:${y}px;width:${w}px;font-size:${size}px;${extra}">${esc(s)}</span>`;
+const fillOrder = f => Object.keys(FILLS).indexOf(f);
+const sameSet = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+// 붕어빵 = 반죽 색 몸통 + 아래 도장 (저장소 tools/compose_bungeoppang.py와 같은 규칙)
+function bung(batter, fills, w, x = 0, y = 0) {
+  const h = w * 111 / 170, d = h * 0.34, cx = w * 0.45, cy = h * 0.90, gap = w * 0.03;
+  const xs = fills.length === 1 ? [cx - d / 2] : [cx - d - gap / 2, cx + gap / 2];
+  return `<span class="bung" style="left:${x}px;top:${y}px;width:${w}px;height:${(cy + d / 2).toFixed(1)}px">` +
+    `<img src="${A('props/bungeoppang/prop_bung_body_' + batter)}" alt="" style="left:0;top:0;width:${w}px;height:${h.toFixed(1)}px">` +
+    fills.map((f, k) => `<img src="${A('props/bungeoppang/prop_bung_stamp_' + f)}" alt="" style="left:${xs[k].toFixed(1)}px;top:${(cy - d / 2).toFixed(1)}px;width:${d.toFixed(1)}px;height:${d.toFixed(1)}px">`).join('') +
+    `</span>`;
+}
+function menuName(id) {
+  const m = CONFIG.menu[id], fs = m.fill.map(f => FILLS[f]);
+  if (fs.length === 1 && fs[0] === BATTERS[m.batter]) return BATTERS[m.batter] + ' 붕어빵';
+  return (m.batter === 'flour' ? '' : BATTERS[m.batter] + ' ') + fs.join('·') + ' 붕어빵';
+}
+function itemName(b, fills) {
+  const id = Object.keys(CONFIG.menu).find(k => CONFIG.menu[k].batter === b && sameSet(CONFIG.menu[k].fill, fills));
+  return id ? menuName(id) : BATTERS[b] + (fills.length ? ' ' + fills.map(f => FILLS[f]).join('·') : '') + ' 붕어빵';
+}
+
+/* ================= 저장 (이 브라우저에만, 없으면 그냥 처음부터) ================= */
+const KEY = 'fox-bung-proto-v1';
+let save = {money: 0, bought: [], reach: CONFIG.reach};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.bought)) save = Object.assign(save, s); } catch (e) {}
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+const has = id => save.bought.includes(id);
+const unlockedMenus = () => Object.keys(CONFIG.menu).filter(m => m === 'redbean' || has('u_' + m));
+const priceLevel = m => CONFIG.upgrades.filter(u => u.kind === 'price' && u.menu === m && has(u.id)).length;
+const openCount = () => Math.min(CONFIG.mold.total, CONFIG.mold.startOpen + CONFIG.upgrades.filter(u => u.kind === 'slot' && has(u.id)).length);
+const prereq = u => u.kind !== 'price' || u.menu === 'redbean' || has('u_' + u.menu);
+const canBuy = u => !has(u.id) && prereq(u) && save.money >= u.cost;
+function unlockedIngredients() {
+  const b = new Set(), f = new Set();
+  unlockedMenus().forEach(m => { b.add(CONFIG.menu[m].batter); CONFIG.menu[m].fill.forEach(x => f.add(x)); });
+  return {b, f};
+}
+
+/* ================= 화면 맞춤 ================= */
+function fit() { const s = Math.min(innerWidth / 390, innerHeight / 844); stage.style.scale = s; }
+addEventListener('resize', fit); fit();
+function toStage(e) { const r = stage.getBoundingClientRect(), s = r.width / 390; return {x: (e.clientX - r.left) / s, y: (e.clientY - r.top) / s}; }
+
+/* ================= 메인 화면 ================= */
+function upInfo(u) {
+  if (u.kind === 'slot') return {icon: img('ui/icons/icon_mold', 7, 4, 38, 42), name: '붕어빵 틀', tag: '+1칸'};
+  const m = CONFIG.menu[u.menu];
+  return {icon: bung(m.batter, m.fill, 44, 4, 10), name: menuName(u.menu) + (u.kind === 'price' ? ' 가격' : ''), tag: u.kind === 'unlock' ? 'NEW' : '+10%'};
+}
+function quick(label, icon, x, y, caption = '', dot = false) {
+  return `<button class="dim" aria-label="${label} (준비 중)" aria-disabled="true" style="left:${x}px;top:${y}px;width:58px;height:58px">` +
+    img('ui/common/ui_btn_square_normal', 0, 0, 58, 58) + img('ui/icons/icon_' + icon, 12, caption ? 6 : 12, 34, 34) +
+    (caption ? txt(caption, 0, 42, 58, 12, 'text-align:center') : '') + (dot ? img('ui/common/ui_dot_red', 44, -6, 18, 18) : '') + `</button>`;
+}
+function renderMain() {
+  const total = CONFIG.upgrades.length, done = save.bought.length, nu = CONFIG.upgrades.find(u => !has(u.id));
+  let bar = '';
+  if (nu) {
+    const i = upInfo(nu), ok = canBuy(nu);
+    bar = `<button id="upArrow" aria-label="강화 목록 열기" style="left:14px;top:694px;width:54px;height:54px">${img('ui/common/ui_btn_square_small', 0, 0, 54, 54)}${i.icon}${img('ui/icons/icon_arrow_up', -4, -6, 22, 24)}</button>` +
+      txt(i.name, 76, 700, 118, 16, 'white-space:normal;line-height:1.15;word-break:keep-all') +
+      img('ui/common/ui_ribbon_red', 196, 704, 64, 26) + txt(i.tag, 196, 710, 64, 13, 'text-align:center;color:#fff7e8') +
+      `<button id="upBuy" ${ok ? '' : 'aria-disabled="true"'} aria-label="강화하기, ${won(nu.cost)}원" style="left:270px;top:694px;width:106px;height:54px">` +
+      img(ok ? 'ui/common/ui_btn_green_normal' : 'ui/common/ui_btn_gray_disabled', 0, 0, 106, 54) +
+      txt('강화하기', 0, 10, 106, 16, 'text-align:center;color:#fff7e8') + img('ui/icons/icon_coin', 26, 30, 15, 15) +
+      txt(won(nu.cost), 44, 31, 54, 14, 'color:#fff7e8') + `</button>`;
+  } else {
+    bar = `<button id="upArrow" aria-label="강화 목록 열기" style="left:14px;top:694px;width:54px;height:54px">${img('ui/common/ui_btn_square_small', 0, 0, 54, 54)}${img('ui/icons/icon_mold', 8, 6, 38, 42)}</button>` +
+      txt('동네 골목 강화 완료', 76, 712, 290, 18);
+  }
+  mainEl.innerHTML =
+    img('backgrounds/region01_alley/bg_region01_alley_phone', 0, 0, 390, 844) +
+    `<div class="fox" role="img" aria-label="여우 사장님"></div>` +
+    `<svg width="390" height="140" viewBox="0 0 390 140" aria-hidden="true" style="position:absolute;left:0;top:290px;pointer-events:none">` +
+    `<path d="M150 18 C 120 40, 96 10, 70 34 S 30 52, 4 44" fill="none" stroke="#fff6e4" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10" opacity=".9"/>` +
+    `<path d="M240 18 C 270 42, 292 12, 318 36 S 360 56, 388 46" fill="none" stroke="#fff6e4" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10" opacity=".9"/></svg>` +
+    img('ui/common/ui_topbar_bg', 6, 6, 378, 52) +
+    img('ui/common/ui_level_badge', 12, 12, 58, 34) + txt('Lv.' + (done + 1), 12, 20, 58, 17, 'text-align:center') +
+    txt('동네 골목', 76, 13, 96, 15, 'color:#fff1d6') +
+    img('ui/common/ui_progress_frame', 76, 34, 92, 16) + img('ui/common/ui_progress_fill', 78, 35, Math.max(2, 88 * done / total).toFixed(1), 14) +
+    img('ui/icons/icon_coin', 176, 17, 26, 26) + img('ui/common/ui_counter_pill', 194, 16, 76, 28) + txt(won(save.money), 200, 23, 66, 16, 'text-align:center') +
+    img('ui/icons/icon_gem', 276, 19, 24, 22) + img('ui/common/ui_counter_pill', 292, 16, 48, 28) + txt('0', 298, 23, 36, 16, 'text-align:center') +
+    `<button id="setBtn" aria-label="설정" style="left:344px;top:10px;width:40px;height:40px">${img('ui/common/ui_btn_square_small', 0, 0, 40, 40)}${img('ui/icons/icon_settings', 7, 7, 26, 26)}</button>` +
+    quick('목표', 'goal', 8, 70, '0/3', true) + quick('도감', 'book', 8, 134, '1/275') + quick('광고 보상', 'ad', 8, 198, '×2') +
+    quick('지도', 'map', 324, 70) + quick('상점', 'shop', 324, 134) +
+    img('ui/common/ui_panel_next_upgrade', 8, 688, 374, 66) + bar +
+    `<button class="dim" aria-label="꾸미기 (준비 중)" aria-disabled="true" style="left:8px;top:762px;width:70px;height:70px">${img('ui/common/ui_btn_square_small', 0, 0, 70, 70)}${img('ui/icons/icon_deco', 12, 8, 46, 28)}${txt('꾸미기', 0, 44, 70, 14, 'text-align:center')}</button>` +
+    `<button id="goBake" aria-label="붕어빵 만들기" style="left:86px;top:762px;width:296px;height:72px">${img('ui/common/ui_btn_orange_normal', 0, 0, 296, 72)}${img('ui/icons/icon_mold', 16, 12, 40, 44)}${txt('붕어빵 만들기', 60, 24, 220, 24, 'text-align:center;color:#fff7e8')}</button>`;
+  mainEl.querySelectorAll('.t').forEach(t => { if (t.closest('#goBake')) t.classList.add('sh'); if (t.closest('#upBuy')) t.classList.add('shg'); });
+}
+mainEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'goBake') startDay();
+  else if (b.id === 'setBtn') openSettings();
+  else if (b.id === 'upArrow') openUpgrades();
+  else if (b.id === 'upBuy') { const u = CONFIG.upgrades.find(x => !has(x.id)); if (u && canBuy(u)) { buy(u); } else shake(b); }
+  else if (b.getAttribute('aria-disabled')) shake(b);
+});
+function buy(u) {
+  save.money -= u.cost; save.bought.push(u.id); persist(); renderMain();
+  if (!pop.hidden && pop.dataset.kind === 'up') openUpgrades();
+}
+
+/* ================= 팝업 ================= */
+function openPop(kind, html, closable = true) {
+  pop.dataset.kind = kind;
+  pop.innerHTML = `<div class="panel" role="dialog" aria-modal="true">${html}${closable ? '<button class="x" data-act="close" aria-label="닫기"></button>' : ''}</div>`;
+  pop.hidden = false;
+  const f = pop.querySelector('button'); if (f) f.focus({preventScroll: true});
+}
+function closePop() { pop.hidden = true; pop.innerHTML = ''; }
+function openUpgrades() {
+  const left = CONFIG.upgrades.filter(u => !has(u.id));
+  const rows = left.length ? left.map(u => {
+    const i = upInfo(u), ok = canBuy(u);
+    return `<div class="row"><span class="ic">${i.icon}</span><span class="nm"><span class="tag">${esc(i.tag)}</span>${esc(i.name)}</span>` +
+      `<button class="buy" data-buy="${u.id}" ${ok ? '' : 'disabled'} aria-label="${esc(i.name)}, ${won(u.cost)}원"><img src="${A('ui/icons/icon_coin')}" alt="">${won(u.cost)}</button></div>`;
+  }).join('') : `<div class="row"><span class="nm">동네 골목 강화를 모두 마쳤어요</span></div>`;
+  openPop('up', `<h2>강화</h2><div class="earn" style="font-size:22px;justify-content:flex-start;margin-left:4px"><img src="${A('ui/icons/icon_coin')}" alt="">${won(save.money)}</div><div class="scroll-y" style="max-height:470px">${rows}</div>`);
+}
+function openSettings() {
+  openPop('set', `<h2>설정</h2>
+    <div style="font-size:17px;margin:2px 4px -4px">틀에서 탭할 수 있는 칸</div>
+    <div class="seg"><button data-reach="front" aria-pressed="${save.reach === 'front'}">앞쪽 3칸만</button><button data-reach="any" aria-pressed="${save.reach === 'any'}">모든 칸</button></div>
+    <button class="big plain" data-act="cheat"><img src="${A('ui/icons/icon_coin')}" alt="">테스트용 +1,000</button>
+    <button class="big plain" data-act="reset">처음부터 다시</button>`);
+}
+function openPause() {
+  g.paused = true;
+  openPop('pause', `<h2>잠시 멈춤</h2><button class="big" data-act="resume">계속하기</button><button class="big plain" data-act="end">영업 마치기</button>`, false);
+}
+function openResult() {
+  const n = CONFIG.stars.filter(s => g.earned >= s).length;
+  openPop('result', `<h2>오늘 영업 끝</h2>
+    <div class="stars">${[0, 1, 2].map(i => `<img src="${A(i < n ? 'ui/baking/ui_star_full' : 'ui/baking/ui_star_empty')}" alt="">`).join('')}</div>
+    <div class="earn"><img src="${A('ui/icons/icon_coin')}" alt="">${won(g.earned)}</div>
+    <button class="big" data-act="home">메인으로</button>`, false);
+  pop.querySelector('.stars').setAttribute('aria-label', `별 ${n}개`);
+}
+pop.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const act = b.dataset.act;
+  if (b.dataset.buy) { const u = CONFIG.upgrades.find(x => x.id === b.dataset.buy); if (u && canBuy(u)) buy(u); return; }
+  if (b.dataset.reach) { save.reach = b.dataset.reach; persist(); openSettings(); return; }
+  if (act === 'close') closePop();
+  else if (act === 'cheat') { save.money += 1000; persist(); renderMain(); }
+  else if (act === 'reset') {
+    if (b.dataset.sure) { save = {money: 0, bought: [], reach: CONFIG.reach}; persist(); renderMain(); closePop(); }
+    else { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 초기화'; }
+  }
+  else if (act === 'resume') { closePop(); g.paused = false; }
+  else if (act === 'end') { closePop(); finishDay(); }
+  else if (act === 'home') { closePop(); showMain(); }
+});
+
+/* ================= 굽기 화면 ================= */
+const CX = 195, CY = 535, N = CONFIG.mold.total, STEP = 360 / N;
+const RC = (N <= 8 ? 64 : N <= 10 ? 66 : 70) * 1.15;        // 원형 틀 칸 중심 반지름 (MoldSizes 규칙)
+const CUST_X = [70, 195, 320], SHELF_X = [40.5, 103, 165, 226, 288, 349];
+const FRONT = [4, 3, 5, 2, 6, 1, 7, 0];                        // 열리는 순서: 앞(아래)부터
+let g = null;
+
+function startDay() {
+  const open = new Set(FRONT.slice(0, openCount()));
+  g = {t: 0, earned: 0, hand: null, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
+    slots: Array.from({length: N}, (_, i) => ({st: open.has(i) ? 'empty' : 'locked', batter: null, fill: [], p: 0, qa: null})),
+    shelf: Array(6).fill(null), cust: [null, null, null], el: {}};
+  buildBake();
+  mainEl.hidden = true; bakeEl.hidden = false; last = performance.now();
+}
+function showMain() { g = null; bakeEl.hidden = true; mainEl.hidden = false; renderMain(); }
+function finishDay() { if (!g || g.over) return; g.over = true; g.paused = true; persist(); openResult(); }
+
+function buildBake() {
+  const ing = unlockedIngredients();
+  const bowls = Object.keys(BATTERS).map(b => ing.b.has(b)
+    ? `<button data-batter="${b}" aria-label="${BATTERS[b]} 반죽"><img src="${A('ui/baking/ui_bowl_' + b)}" alt=""></button>`
+    : `<button data-locked="1" aria-label="${BATTERS[b]} 반죽, 잠김"><img src="${A('ui/baking/ui_bowl_locked')}" alt=""></button>`).join('');
+  const tubs = Object.keys(FILLS).sort((a, b) => ing.f.has(b) - ing.f.has(a)).map(f => ing.f.has(f)
+    ? `<button data-fill="${f}" aria-label="${FILLS[f]}"><img src="${A('ui/baking/ui_tub_' + f)}" alt=""></button>`
+    : `<button data-locked="1" aria-label="${FILLS[f]}, 잠김"><img src="${A('ui/baking/ui_tub_locked')}" alt=""></button>`).join('');
+  let wheel = img('props/mold/prop_mold_disc', 0, 0, 230, 230);
+  for (let i = 0; i < N; i++) {
+    const a = -90 + STEP * i, d = (-90 + STEP * i + STEP / 2) * Math.PI / 180, r = a * Math.PI / 180;
+    wheel += `<img src="${A('props/mold/prop_mold_divider')}" alt="" style="left:${(115 + 66.7 * Math.cos(d) - 3).toFixed(1)}px;top:${(115 + 66.7 * Math.sin(d) - 29.5).toFixed(1)}px;width:6px;height:59px;rotate:${(a + STEP / 2 + 90).toFixed(1)}deg">`;
+    wheel += `<button class="slot" data-s="${i}" style="left:${(115 + RC * Math.cos(r)).toFixed(1)}px;top:${(115 + RC * Math.sin(r)).toFixed(1)}px;rotate:${a}deg"></button>`;
+    wheel += `<span class="gauge" data-g="${i}" style="left:${(115 + 42.5 * Math.cos(r)).toFixed(1)}px;top:${(115 + 42.5 * Math.sin(r)).toFixed(1)}px" hidden></span>`;
+    wheel += `<button class="handle" data-h="${i}" aria-label="${i + 1}번 칸 뒤집기" style="left:${(115 + 117.3 * Math.cos(r)).toFixed(1)}px;top:${(115 + 117.3 * Math.sin(r)).toFixed(1)}px;rotate:${a + 90}deg" hidden></button>`;
+  }
+  wheel += img('props/mold/prop_mold_hub', 92, 92, 46, 46);
+  bakeEl.innerHTML =
+    img('backgrounds/baking/bg_baking_phone', 0, 0, 390, 844) +
+    img('ui/common/ui_topbar_bg', 6, 6, 378, 52) +
+    img('ui/icons/icon_coin', 14, 19, 26, 26) + img('ui/common/ui_counter_pill', 36, 18, 90, 28) + `<span class="t" id="hudMoney" style="left:42px;top:25px;width:80px;font-size:16px;text-align:center"></span>` +
+    img('ui/common/ui_progress_frame', 136, 24, 156, 18) + `<img id="hudFill" src="${A('ui/common/ui_progress_fill')}" alt="" style="left:138px;top:25px;width:2px;height:16px">` +
+    CONFIG.stars.map((s, i) => `<img data-star="${i}" src="${A('ui/baking/ui_star_empty')}" alt="" style="left:${Math.min(136 + 156 * s / CONFIG.stars[2] - 11, 276).toFixed(1)}px;top:22px;width:22px;height:22px">`).join('') +
+    `<span class="clock" id="clock" role="img" aria-label="남은 영업 시간"></span>` +
+    `<button id="pauseBtn" aria-label="일시정지" style="left:338px;top:8px;width:44px;height:44px">${img('ui/baking/ui_btn_pause', 0, 0, 44, 44)}</button>` +
+    CUST_X.map((x, k) => `<button class="cust away" data-c="${k}" style="left:${x - 48}px;top:82px" aria-label="빈 자리"></button>`).join('') +
+    SHELF_X.map((x, k) => `<button data-sh="${k}" aria-label="진열대 ${k + 1}번 칸" style="left:${x - 28}px;top:283px;width:56px;height:38px"></button>`).join('') +
+    `<div class="listpanel" style="left:4px;top:344px;width:68px;height:372px"></div><div class="list" id="bList" style="left:4px;top:352px;height:318px">${bowls}</div>` +
+    `<button data-scroll="bList" aria-label="반죽 목록 내리기" style="left:14px;top:678px;width:48px;height:29px">${img('ui/baking/ui_btn_scroll_down', 0, 0, 48, 29)}</button>` +
+    `<div class="listpanel" style="left:318px;top:344px;width:68px;height:372px"></div><div class="list" id="fList" style="left:318px;top:352px;height:318px">${tubs}</div>` +
+    `<button data-scroll="fList" aria-label="부재료 목록 내리기" style="left:328px;top:678px;width:48px;height:29px">${img('ui/baking/ui_btn_scroll_down', 0, 0, 48, 29)}</button>` +
+    `<div id="wheelArea" style="position:absolute;left:67px;top:407px;width:256px;height:256px;border-radius:50%;touch-action:none"><div id="wheel" style="left:13px;top:13px">${wheel}</div></div>` +
+    `<img id="arc" src="${A('props/mold/prop_mold_front_arc')}" alt="" style="left:80px;top:${CY + 57}px;width:230px;height:73px">` +
+    `<div class="bottompanel" style="left:6px;top:760px;width:378px;height:80px"></div>` +
+    `<button id="trash" aria-label="버리기" style="left:14px;top:768px;width:64px;height:64px">${img('ui/baking/ui_btn_trash', 0, 0, 64, 64)}</button>` +
+    `<div id="hand" role="status" style="position:absolute;left:88px;top:767px;width:288px;height:66px">${img('ui/baking/ui_hand_slot', 0, 0, 288, 66)}<span id="handIc"></span><span class="t" id="handTx" style="left:84px;top:24px;width:196px;font-size:19px"></span></div>`;
+  const E = g.el;
+  E.money = $('hudMoney'); E.fill = $('hudFill'); E.clock = $('clock'); E.wheel = $('wheel'); E.arc = $('arc');
+  E.slots = [...bakeEl.querySelectorAll('[data-s]')]; E.gauges = [...bakeEl.querySelectorAll('[data-g]')];
+  E.handles = [...bakeEl.querySelectorAll('[data-h]')]; E.cust = [...bakeEl.querySelectorAll('[data-c]')];
+  E.shelf = [...bakeEl.querySelectorAll('[data-sh]')]; E.stars = [...bakeEl.querySelectorAll('[data-star]')];
+  E.hand = $('hand'); E.handIc = $('handIc'); E.handTx = $('handTx');
+  E.arc.hidden = save.reach !== 'front';
+  g.slots.forEach((_, i) => drawSlot(i));
+  drawHand(); drawShelf(); bindWheel();
+}
+
+/* ---- 그리기 ---- */
+const SLOT_IMG = {locked: 'prop_mold_slot_locked', empty: 'prop_mold_slot_empty', cookA: 'prop_mold_slot_closed', cookB: 'prop_mold_slot_closed', burnt: 'prop_mold_slot_burnt'};
+function drawSlot(i) {
+  const s = g.slots[i], el = g.el.slots[i];
+  const pic = s.st === 'open' ? 'prop_mold_slot_batter_' + s.batter : SLOT_IMG[s.st];
+  const stamps = (s.st === 'open' || s.st === 'cookA' || s.st === 'cookB') && s.fill.length
+    ? `<span class="stamps">${s.fill.map(f => `<img src="${A('props/bungeoppang/prop_bung_stamp_' + f)}" alt="">`).join('')}</span>` : '';
+  el.innerHTML = `<img src="${A('props/mold/' + pic)}" alt="">${stamps}`;
+  el.setAttribute('aria-label', `${i + 1}번 칸: ` + ({locked: '잠김', empty: '빈 칸', open: BATTERS[s.batter] + ' 반죽' + (s.fill.length ? ' + ' + s.fill.map(f => FILLS[f]).join('·') : ''), cookA: '굽는 중(앞면)', cookB: '굽는 중(뒷면)', burnt: '탐'}[s.st]));
+  const cooking = s.st === 'cookA' || s.st === 'cookB';
+  g.el.gauges[i].hidden = !cooking; g.el.handles[i].hidden = s.st === 'locked';
+  if (cooking && !g.el.gauges[i].firstChild) g.el.gauges[i].innerHTML = `<img src="${A('props/mold/prop_mold_gauge_ring')}" alt="">`;
+}
+function drawHand() {
+  const h = g.hand, E = g.el;
+  if (!h) { E.handIc.innerHTML = ''; E.handTx.textContent = ''; return; }
+  if (h.kind === 'batter') { E.handIc.innerHTML = img('ui/baking/ui_bowl_' + h.id, 16, 10, 54, 46); E.handTx.textContent = BATTERS[h.id] + ' 반죽'; }
+  else if (h.kind === 'fill') { E.handIc.innerHTML = img('ui/baking/ui_tub_' + h.id, 18, 9, 52, 45); E.handTx.textContent = FILLS[h.id]; }
+  else { E.handIc.innerHTML = bung(h.batter, h.fill, 62, 12, 10); E.handTx.textContent = itemName(h.batter, h.fill); }
+}
+function drawShelf() {
+  g.shelf.forEach((it, k) => {
+    const el = g.el.shelf[k];
+    el.innerHTML = it ? bung(it.batter, it.fill, 44, 6, 4.5) + `<img data-steam src="${A('ui/baking/fx_steam')}" alt="" style="left:26px;top:-12px;width:12px;height:21px">` : '';
+    el.setAttribute('aria-label', `진열대 ${k + 1}번 칸` + (it ? ': ' + itemName(it.batter, it.fill) : ''));
+  });
+}
+function drawCust(k) {
+  const c = g.cust[k], el = g.el.cust[k];
+  if (!c) { el.innerHTML = ''; el.classList.add('away'); el.setAttribute('aria-label', '빈 자리'); return; }
+  const m = CONFIG.menu[c.menu];
+  el.innerHTML = [0, 1, 2, 3].map(i => `<img class="cell" data-cell="${i}" src="${A('ui/baking/ui_patience_green')}" alt="" style="left:${17 + 16 * i}px">`).join('') +
+    `<span data-bub style="position:absolute;left:18px;top:12px;width:76px;height:70px">${img('ui/common/ui_bubble', 0, 0, 76, 70)}${bung(m.batter, m.fill, 58, 9, 13)}</span>` +
+    `<img data-face src="${A('characters/customers/char_cust_' + c.animal + '_normal')}" alt="" style="left:0;top:79px;width:96px;height:111px">`;
+  el.setAttribute('aria-label', `${ANIMAL_KO[c.animal]} 손님: ${menuName(c.menu)}`);
+  c.mood = 'normal'; c.cells = -1;
+  requestAnimationFrame(() => el.classList.remove('away'));
+}
+
+/* ---- 원형 틀: 드래그로 돌리고, 탭으로 붓기·넣기·닫기·꺼내기, 손잡이로 뒤집기 ---- */
+const slotAngle = i => (((-90 + STEP * i + g.rot) % 360) + 360) % 360;
+const inFront = i => save.reach === 'any' || Math.abs(((slotAngle(i) - 90 + 540) % 360) - 180) <= STEP * 1.5 - 1;
+function bindWheel() {
+  const area = $('wheelArea');
+  let down = null;
+  const ang = p => Math.atan2(p.y - CY, p.x - CX) * 180 / Math.PI;
+  area.addEventListener('pointerdown', e => {
+    if (g.paused) return;
+    const p = toStage(e);
+    down = {p, a: ang(p), rot: g.rot, target: e.target, drag: false};
+    area.setPointerCapture(e.pointerId);
+  });
+  area.addEventListener('pointermove', e => {
+    if (!down) return;
+    const p = toStage(e);
+    if (!down.drag && Math.hypot(p.x - down.p.x, p.y - down.p.y) > 7) down.drag = true;
+    if (down.drag) { let d = ang(p) - down.a; d = ((d + 540) % 360) - 180; g.rot = g.rotTo = down.rot + d; down.a = ang(p); down.rot = g.rot; }
+  });
+  const up = () => {
+    if (!down) return;
+    if (down.drag) g.rotTo = Math.round(g.rot / STEP) * STEP;   // 칸 하나가 정면에 오게 맞춤
+    else {
+      const h = down.target.closest && down.target.closest('[data-h]'), s = down.target.closest && down.target.closest('[data-s]');
+      if (h) tapHandle(+h.dataset.h); else if (s) tapSlot(+s.dataset.s);
+    }
+    down = null;
+  };
+  area.addEventListener('pointerup', up); area.addEventListener('pointercancel', () => { down = null; g.rotTo = Math.round(g.rot / STEP) * STEP; });
+  area.addEventListener('keydown', e => {                       // 키보드: 버튼 Enter/Space = 탭, 화살표 = 돌리기
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { g.rotTo += e.key === 'ArrowLeft' ? -STEP : STEP; e.preventDefault(); }
+    else if (e.key === 'Enter' || e.key === ' ') {
+      const h = e.target.closest('[data-h]'), s = e.target.closest('[data-s]');
+      if (h) tapHandle(+h.dataset.h); else if (s) tapSlot(+s.dataset.s);
+      e.preventDefault();
+    }
+  });
+}
+function outOfReach(i) {
+  if (inFront(i)) return false;
+  g.el.arc.classList.remove('nudge'); void g.el.arc.offsetWidth; g.el.arc.classList.add('nudge');
+  return true;
+}
+function quality(p) { const c = CONFIG.cook; return p >= c.okFrom && p <= c.okTo ? 'perfect' : 'ok'; }
+function tapSlot(i) {
+  const s = g.slots[i], h = g.hand, el = g.el.slots[i];
+  if (s.st === 'locked') return shake(el);
+  if (outOfReach(i)) return;
+  if (s.st === 'empty' && h && h.kind === 'batter') { Object.assign(s, {st: 'open', batter: h.id, fill: []}); g.hand = null; }
+  else if (s.st === 'open' && h && h.kind === 'fill' && s.fill.length < 2 && !s.fill.includes(h.id)) {
+    s.fill.push(h.id); s.fill.sort((a, b) => fillOrder(a) - fillOrder(b)); g.hand = null;
+  }
+  else if (s.st === 'open' && !h) { s.st = 'cookA'; s.p = 0; }                     // 빈손으로 탭 = 뚜껑 닫기
+  else if (s.st === 'cookB' && !h) {                                               // 뒷면 굽는 중 탭 = 꺼내기
+    g.hand = {kind: 'bung', batter: s.batter, fill: s.fill.slice(), q: s.qa === 'perfect' && quality(s.p) === 'perfect' ? 'perfect' : 'ok', made: g.t};
+    Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null});
+  }
+  else if (s.st === 'burnt' && !h) Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null}); // 탄 건 털어냄
+  else return shake(el);
+  drawSlot(i); drawHand();
+}
+function tapHandle(i) {
+  const s = g.slots[i];
+  if (s.st !== 'cookA') return tapSlot(i);
+  if (outOfReach(i)) return;
+  s.qa = quality(s.p); s.st = 'cookB'; s.p = 0;
+  const el = g.el.slots[i]; el.animate([{scale: '1 1'}, {scale: '1 .1'}, {scale: '1 1'}], {duration: 260});
+  drawSlot(i);
+}
+
+/* ---- 재료·진열대·손님·버리기 탭 ---- */
+bakeEl.addEventListener('click', e => {
+  if (!g || g.paused) return;
+  const b = e.target.closest('button'); if (!b || b.closest('#wheelArea')) return;
+  const h = g.hand;
+  if (b.id === 'pauseBtn') return openPause();
+  if (b.id === 'trash') { if (h) { g.hand = null; drawHand(); } else shake(b); return; }
+  if (b.dataset.scroll) { const l = $(b.dataset.scroll); l.scrollBy({top: 52, behavior: 'smooth'}); return; }
+  if (b.dataset.locked) return shake(b);
+  if (b.dataset.batter || b.dataset.fill) {
+    if (h && h.kind === 'bung') return shake(g.el.hand);
+    g.hand = b.dataset.batter ? {kind: 'batter', id: b.dataset.batter} : {kind: 'fill', id: b.dataset.fill};
+    drawHand(); return;
+  }
+  if (b.dataset.sh !== undefined) {
+    const k = +b.dataset.sh, it = g.shelf[k];
+    if (h && h.kind === 'bung' && !it) { g.shelf[k] = {batter: h.batter, fill: h.fill, q: h.q, made: h.made}; g.hand = null; }
+    else if (!h && it) { g.hand = Object.assign({kind: 'bung'}, it); g.shelf[k] = null; }
+    else return shake(b);
+    drawShelf(); drawHand(); return;
+  }
+  if (b.dataset.c !== undefined) {
+    const k = +b.dataset.c, c = g.cust[k];
+    if (!c || c.done) return;
+    if (h && h.kind === 'bung') {
+      const m = CONFIG.menu[c.menu];
+      if (h.batter === m.batter && sameSet(h.fill, m.fill)) { sell(k, h); g.hand = null; drawHand(); }
+      else shake(b.querySelector('[data-bub]'));
+    } else shake(b.querySelector('[data-bub]'));
+  }
+});
+
+const warmth = it => Math.max(0, 1 - (g.t - it.made) / CONFIG.warm.coolTime);
+function sell(k, it) {
+  const c = g.cust[k], m = CONFIG.menu[c.menu];
+  const price = Math.round(m.price * (1 + CONFIG.priceStep * priceLevel(c.menu)) * CONFIG.quality[it.q] * (1 + CONFIG.warm.bonus * warmth(it)) / 10) * 10;
+  g.earned += price; save.money += price; persist(); c.done = true; c.mood = 'happy';
+  g.el.cust[k].querySelector('[data-face]').src = A('characters/customers/char_cust_' + c.animal + '_happy');
+  const f = document.createElement('span'); f.className = 'float sh'; f.textContent = '+' + won(price);
+  f.style.left = (CUST_X[k] - 30) + 'px'; f.style.top = '130px'; bakeEl.append(f); setTimeout(() => f.remove(), 950);
+  setTimeout(() => leave(k), 700);
+}
+function leave(k) {
+  if (!g) return;
+  g.el.cust[k].classList.add('away');
+  setTimeout(() => { if (g && g.cust[k] && (g.cust[k].done || g.cust[k].gone)) { g.cust[k] = null; drawCust(k); } }, 380);
+}
+
+/* ================= 한 프레임 ================= */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (g && !g.paused) step(dt);
+  requestAnimationFrame(frame);
+}
+function step(dt) {
+  const E = g.el, C = CONFIG;
+  g.t += dt;
+  // 틀 돌리기 (손을 떼면 가까운 칸으로 맞춤)
+  g.rot += (g.rotTo - g.rot) * Math.min(1, dt * 14);
+  E.wheel.style.rotate = g.rot.toFixed(2) + 'deg';
+  // 굽기
+  const h = g.hand;
+  g.slots.forEach((s, i) => {
+    const front = inFront(i);
+    E.slots[i].querySelector('.stamps')?.style.setProperty('rotate', (-(-90 + STEP * i) - g.rot).toFixed(1) + 'deg'); // 도장은 늘 똑바로
+    let ok = false;
+    if (s.st === 'cookA' || s.st === 'cookB') {
+      s.p += dt / C.cook.side;
+      if (s.p >= 1) { s.st = 'burnt'; drawSlot(i); }
+      else {
+        ok = s.p >= C.cook.okFrom && s.p <= C.cook.okTo;
+        E.gauges[i].style.background = `conic-gradient(${s.p < C.cook.okFrom ? '#ffb347' : ok ? '#7bd36b' : '#e0525a'} ${(s.p * 360).toFixed(0)}deg, #5b4a52 0)`;
+      }
+    }
+    const want = s.st === 'locked' ? '' : s.st === 'cookA' && ok ? 'prop_mold_handle_glow' : 'prop_mold_handle';
+    if (E.handles[i].dataset.pic !== want) { E.handles[i].dataset.pic = want; E.handles[i].innerHTML = want ? `<img src="${A('props/mold/' + want)}" alt="">` : ''; }
+    E.handles[i].classList.toggle('pulse', s.st === 'cookA' && ok && front);
+    // 다음에 탭할 칸을 빛나게 (글씨 안내 대신)
+    E.slots[i].classList.toggle('glow', front && (
+      (s.st === 'empty' && h?.kind === 'batter') ||
+      (s.st === 'open' && (h?.kind === 'fill' ? s.fill.length < 2 && !s.fill.includes(h.id) : !h)) ||
+      (s.st === 'cookB' && ok && !h) || (s.st === 'burnt' && !h)));
+  });
+  // 진열대: 김 = 따끈함, 따끈한 개수 = 냄새
+  let smell = 0;
+  g.shelf.forEach((it, k) => { if (!it) return; const w = warmth(it); if (w > C.warm.smellAt) smell++; const st = E.shelf[k].querySelector('[data-steam]'); if (st) st.style.opacity = w > C.warm.steamAt ? 1 : 0; });
+  // 손님
+  if (!g.over && g.t < C.dayLength) {
+    g.spawnIn -= dt;
+    const free = g.cust.map((c, k) => c ? -1 : k).filter(k => k >= 0);
+    if (g.spawnIn <= 0 && free.length) {
+      const k = free[Math.floor(Math.random() * free.length)], menus = unlockedMenus();
+      g.cust[k] = {animal: ANIMALS[Math.floor(Math.random() * 3)], menu: menus[Math.floor(Math.random() * menus.length)], left: C.customer.patience, wait: 0};
+      drawCust(k);
+      g.spawnIn = C.customer.interval / (1 + C.customer.smellBoost * smell) * (0.7 + Math.random() * 0.6);
+    }
+  }
+  g.cust.forEach((c, k) => {
+    if (!c || c.done || c.gone) return;
+    c.wait += dt; c.left -= dt;
+    const el = E.cust[k];
+    if (c.left <= 0) { c.gone = true; el.querySelector('[data-face]').src = A('characters/customers/char_cust_' + c.animal + '_angry'); setTimeout(() => leave(k), 500); return; }
+    // 진열대에 같은 붕어빵이 있으면 알아서 사 감 (제일 따끈한 것)
+    if (c.wait > C.customer.buyDelay) {
+      const m = C.menu[c.menu];
+      let best = -1;
+      g.shelf.forEach((it, j) => { if (it && it.batter === m.batter && sameSet(it.fill, m.fill) && (best < 0 || warmth(it) > warmth(g.shelf[best]))) best = j; });
+      if (best >= 0) { const it = g.shelf[best]; g.shelf[best] = null; drawShelf(); sell(k, it); return; }
+    }
+    const n = Math.ceil(4 * c.left / C.customer.patience);
+    if (n !== c.cells) {
+      c.cells = n;
+      const pic = n >= 3 ? 'green' : n === 2 ? 'yellow' : 'red';
+      el.querySelectorAll('[data-cell]').forEach((im, i) => { im.src = A('ui/baking/ui_patience_' + (i < n ? pic : 'empty')); });
+      const mood = n <= 1 ? 'angry' : 'normal';
+      if (mood !== c.mood) { c.mood = mood; el.querySelector('[data-face]').src = A('characters/customers/char_cust_' + c.animal + '_' + mood); }
+    }
+    const hb = g.hand?.kind === 'bung' && g.hand.batter === C.menu[c.menu].batter && sameSet(g.hand.fill, C.menu[c.menu].fill);
+    el.querySelector('[data-bub]').classList.toggle('pulse', hb);
+  });
+  // 상단 바
+  const mt = won(save.money); if (E.money.textContent !== mt) E.money.textContent = mt;
+  E.fill.style.width = Math.max(2, 152 * Math.min(1, g.earned / C.stars[2])).toFixed(1) + 'px';
+  E.stars.forEach((s, i) => { const want = A(g.earned >= C.stars[i] ? 'ui/baking/ui_star_full' : 'ui/baking/ui_star_empty'); if (!s.src.endsWith(want)) s.src = want; });
+  const left = Math.max(0, 1 - g.t / C.dayLength);
+  E.clock.style.background = `conic-gradient(${left < 0.2 ? '#e0525a' : '#ffb347'} ${(left * 360).toFixed(0)}deg, #fff1d6 0)`;
+  if (g.t >= C.dayLength) finishDay();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && g && !g.paused) openPause(); });
+
+renderMain();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
