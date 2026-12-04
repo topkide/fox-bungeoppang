@@ -52,6 +52,7 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .list::-webkit-scrollbar{display:none}
 .list button{position:relative;display:block;width:56px;margin:0 6px 4px}
 .list button img{position:static;width:100%;height:auto}
+.list button.sel img{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a);translate:0 -2px}
 .cust{width:96px;height:190px;transition:translate .35s,opacity .35s}
 .cust.away{translate:0 40px;opacity:0}
 .cell{position:absolute;top:0;width:14px;height:8px}
@@ -314,7 +315,7 @@ let g = null;
 
 function startDay() {
   const open = new Set(FRONT.slice(0, openCount()));
-  g = {t: 0, earned: 0, hand: null, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
+  g = {t: 0, earned: 0, hand: null, pick: null, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
     slots: Array.from({length: N}, (_, i) => ({st: open.has(i) ? 'empty' : 'locked', batter: null, fill: [], p: 0, qa: null})),
     shelf: Array(6).fill(null), cust: [null, null, null], el: {}};
   buildBake();
@@ -367,7 +368,7 @@ function buildBake() {
   E.hand = $('hand'); E.handIc = $('handIc'); E.handTx = $('handTx');
   E.arc.hidden = save.reach !== 'front';
   g.slots.forEach((_, i) => drawSlot(i));
-  drawHand(); drawShelf(); bindWheel();
+  drawPick(); drawShelf(); bindWheel();
 }
 
 /* ---- 그리기 ---- */
@@ -383,12 +384,20 @@ function drawSlot(i) {
   g.el.gauges[i].hidden = !cooking; g.el.handles[i].hidden = s.st === 'locked';
   if (cooking && !g.el.gauges[i].firstChild) g.el.gauges[i].innerHTML = `<img src="${A('props/mold/prop_mold_gauge_ring')}" alt="">`;
 }
+// g.pick = 고른 재료 (다른 재료를 고를 때까지 유지), g.hand = 꺼낸 붕어빵 (한 번에 하나)
 function drawHand() {
-  const h = g.hand, E = g.el;
-  if (!h) { E.handIc.innerHTML = ''; E.handTx.textContent = ''; return; }
-  if (h.kind === 'batter') { E.handIc.innerHTML = img('ui/baking/ui_bowl_' + h.id, 16, 10, 54, 46); E.handTx.textContent = BATTERS[h.id] + ' 반죽'; }
-  else if (h.kind === 'fill') { E.handIc.innerHTML = img('ui/baking/ui_tub_' + h.id, 18, 9, 52, 45); E.handTx.textContent = FILLS[h.id]; }
-  else { E.handIc.innerHTML = bung(h.batter, h.fill, 62, 12, 10); E.handTx.textContent = itemName(h.batter, h.fill); }
+  const h = g.hand, p = g.pick, E = g.el;
+  if (h) { E.handIc.innerHTML = bung(h.batter, h.fill, 62, 12, 10); E.handTx.textContent = itemName(h.batter, h.fill); }
+  else if (p && p.kind === 'batter') { E.handIc.innerHTML = img('ui/baking/ui_bowl_' + p.id, 16, 10, 54, 46); E.handTx.textContent = BATTERS[p.id] + ' 반죽'; }
+  else if (p) { E.handIc.innerHTML = img('ui/baking/ui_tub_' + p.id, 18, 9, 52, 45); E.handTx.textContent = FILLS[p.id]; }
+  else { E.handIc.innerHTML = ''; E.handTx.textContent = ''; }
+}
+function drawPick() {
+  bakeEl.querySelectorAll('.list button').forEach(b => {
+    const on = !!g.pick && (b.dataset.batter || b.dataset.fill) === g.pick.id && (g.pick.kind === 'batter') === !!b.dataset.batter;
+    b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on);
+  });
+  drawHand();
 }
 function drawShelf() {
   g.shelf.forEach((it, k) => {
@@ -453,25 +462,25 @@ function outOfReach(i) {
   return true;
 }
 function quality(p) { const c = CONFIG.cook; return p >= c.okFrom && p <= c.okTo ? 'perfect' : 'ok'; }
+const canAdd = (s, p) => s.st === 'open' && p && p.kind === 'fill' && s.fill.length < 2 && !s.fill.includes(p.id);
 function tapSlot(i) {
-  const s = g.slots[i], h = g.hand, el = g.el.slots[i];
+  const s = g.slots[i], p = g.pick, h = g.hand, el = g.el.slots[i];
   if (s.st === 'locked') return shake(el);
   if (outOfReach(i)) return;
-  if (s.st === 'empty' && h && h.kind === 'batter') { Object.assign(s, {st: 'open', batter: h.id, fill: []}); g.hand = null; }
-  else if (s.st === 'open' && h && h.kind === 'fill' && s.fill.length < 2 && !s.fill.includes(h.id)) {
-    s.fill.push(h.id); s.fill.sort((a, b) => fillOrder(a) - fillOrder(b)); g.hand = null;
-  }
-  else if (s.st === 'open' && !h) { s.st = 'cookA'; s.p = 0; }                     // 빈손으로 탭 = 뚜껑 닫기
+  if (s.st === 'empty' && p && p.kind === 'batter') Object.assign(s, {st: 'open', batter: p.id, fill: []});   // 고른 재료는 그대로 남음
+  else if (canAdd(s, p)) { s.fill.push(p.id); s.fill.sort((a, b) => fillOrder(a) - fillOrder(b)); }
+  else if (s.st === 'open') { s.st = 'cookA'; s.p = 0; }                           // 더 넣을 게 없는 칸 탭 = 뚜껑 닫기
   else if (s.st === 'cookB' && !h) {                                               // 뒷면 굽는 중 탭 = 꺼내기
     g.hand = {kind: 'bung', batter: s.batter, fill: s.fill.slice(), q: s.qa === 'perfect' && quality(s.p) === 'perfect' ? 'perfect' : 'ok', made: g.t};
     Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null});
   }
-  else if (s.st === 'burnt' && !h) Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null}); // 탄 건 털어냄
+  else if (s.st === 'burnt') Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null}); // 탄 건 털어냄
   else return shake(el);
   drawSlot(i); drawHand();
 }
 function tapHandle(i) {
   const s = g.slots[i];
+  if (s.st === 'open') { if (outOfReach(i)) return; s.st = 'cookA'; s.p = 0; drawSlot(i); return; }  // 손잡이 = 뚜껑 닫기
   if (s.st !== 'cookA') return tapSlot(i);
   if (outOfReach(i)) return;
   s.qa = quality(s.p); s.st = 'cookB'; s.p = 0;
@@ -489,13 +498,12 @@ bakeEl.addEventListener('click', e => {
   if (b.dataset.scroll) { const l = $(b.dataset.scroll); l.scrollBy({top: 52, behavior: 'smooth'}); return; }
   if (b.dataset.locked) return shake(b);
   if (b.dataset.batter || b.dataset.fill) {
-    if (h && h.kind === 'bung') return shake(g.el.hand);
-    g.hand = b.dataset.batter ? {kind: 'batter', id: b.dataset.batter} : {kind: 'fill', id: b.dataset.fill};
-    drawHand(); return;
+    g.pick = b.dataset.batter ? {kind: 'batter', id: b.dataset.batter} : {kind: 'fill', id: b.dataset.fill};
+    drawPick(); return;
   }
   if (b.dataset.sh !== undefined) {
     const k = +b.dataset.sh, it = g.shelf[k];
-    if (h && h.kind === 'bung' && !it) { g.shelf[k] = {batter: h.batter, fill: h.fill, q: h.q, made: h.made}; g.hand = null; }
+    if (h && !it) { g.shelf[k] = {batter: h.batter, fill: h.fill, q: h.q, made: h.made}; g.hand = null; }
     else if (!h && it) { g.hand = Object.assign({kind: 'bung'}, it); g.shelf[k] = null; }
     else return shake(b);
     drawShelf(); drawHand(); return;
@@ -503,7 +511,7 @@ bakeEl.addEventListener('click', e => {
   if (b.dataset.c !== undefined) {
     const k = +b.dataset.c, c = g.cust[k];
     if (!c || c.done) return;
-    if (h && h.kind === 'bung') {
+    if (h) {
       const m = CONFIG.menu[c.menu];
       if (h.batter === m.batter && sameSet(h.fill, m.fill)) { sell(k, h); g.hand = null; drawHand(); }
       else shake(b.querySelector('[data-bub]'));
@@ -541,7 +549,7 @@ function step(dt) {
   g.rot += (g.rotTo - g.rot) * Math.min(1, dt * 14);
   E.wheel.style.rotate = g.rot.toFixed(2) + 'deg';
   // 굽기
-  const h = g.hand;
+  const h = g.hand, pk = g.pick;
   g.slots.forEach((s, i) => {
     const front = inFront(i);
     E.slots[i].querySelector('.stamps')?.style.setProperty('rotate', (-(-90 + STEP * i) - g.rot).toFixed(1) + 'deg'); // 도장은 늘 똑바로
@@ -559,9 +567,8 @@ function step(dt) {
     E.handles[i].classList.toggle('pulse', s.st === 'cookA' && ok && front);
     // 다음에 탭할 칸을 빛나게 (글씨 안내 대신)
     E.slots[i].classList.toggle('glow', front && (
-      (s.st === 'empty' && h?.kind === 'batter') ||
-      (s.st === 'open' && (h?.kind === 'fill' ? s.fill.length < 2 && !s.fill.includes(h.id) : !h)) ||
-      (s.st === 'cookB' && ok && !h) || (s.st === 'burnt' && !h)));
+      (s.st === 'empty' && pk?.kind === 'batter') || canAdd(s, pk) ||
+      (s.st === 'cookB' && ok && !h) || s.st === 'burnt'));
   });
   // 진열대: 김 = 따끈함, 따끈한 개수 = 냄새
   let smell = 0;
@@ -597,7 +604,7 @@ function step(dt) {
       const mood = n <= 1 ? 'angry' : 'normal';
       if (mood !== c.mood) { c.mood = mood; el.querySelector('[data-face]').src = A('characters/customers/char_cust_' + c.animal + '_' + mood); }
     }
-    const hb = g.hand?.kind === 'bung' && g.hand.batter === C.menu[c.menu].batter && sameSet(g.hand.fill, C.menu[c.menu].fill);
+    const hb = !!g.hand && g.hand.batter === C.menu[c.menu].batter && sameSet(g.hand.fill, C.menu[c.menu].fill);
     el.querySelector('[data-bub]').classList.toggle('pulse', hb);
   });
   // 상단 바
