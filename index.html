@@ -50,8 +50,8 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .bottompanel{position:absolute;border-style:solid;border-width:22px;border-image:url(art/ui/common/ui_panel_next_upgrade.png) 40 fill/22px stretch}
 .list{position:absolute;width:68px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;padding-top:2px}
 .list::-webkit-scrollbar{display:none}
-.list button{position:relative;display:block;width:56px;margin:0 6px 4px}
-.list button img{position:static;width:100%;height:auto}
+.list button{position:relative;display:block;width:56px;height:48px;margin:0 6px 4px}
+.list button img{position:static;width:100%;height:100%;object-fit:contain}
 .list button.sel img{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a);translate:0 -2px}
 .cust{width:96px;height:190px;transition:translate .35s,opacity .35s}
 .cust.away{translate:0 40px;opacity:0}
@@ -320,6 +320,7 @@ function startDay() {
     shelf: Array(6).fill(null), cust: [null, null, null], el: {}};
   buildBake();
   mainEl.hidden = true; bakeEl.hidden = false; last = performance.now();
+  ['bList', 'fList'].forEach(id => scrollEnds($(id)));       // 화면이 보인 뒤에 재야 높이가 맞음
 }
 function showMain() { g = null; bakeEl.hidden = true; mainEl.hidden = false; renderMain(); }
 function finishDay() { if (!g || g.over) return; g.over = true; g.paused = true; persist(); openResult(); }
@@ -351,10 +352,11 @@ function buildBake() {
     `<button id="pauseBtn" aria-label="일시정지" style="left:338px;top:8px;width:44px;height:44px">${img('ui/baking/ui_btn_pause', 0, 0, 44, 44)}</button>` +
     CUST_X.map((x, k) => `<button class="cust away" data-c="${k}" style="left:${x - 48}px;top:82px" aria-label="빈 자리"></button>`).join('') +
     SHELF_X.map((x, k) => `<button data-sh="${k}" aria-label="진열대 ${k + 1}번 칸" style="left:${x - 28}px;top:283px;width:56px;height:38px"></button>`).join('') +
-    `<div class="listpanel" style="left:4px;top:344px;width:68px;height:372px"></div><div class="list" id="bList" style="left:4px;top:352px;height:318px">${bowls}</div>` +
-    `<button data-scroll="bList" aria-label="반죽 목록 내리기" style="left:14px;top:678px;width:48px;height:29px">${img('ui/baking/ui_btn_scroll_down', 0, 0, 48, 29)}</button>` +
-    `<div class="listpanel" style="left:318px;top:344px;width:68px;height:372px"></div><div class="list" id="fList" style="left:318px;top:352px;height:318px">${tubs}</div>` +
-    `<button data-scroll="fList" aria-label="부재료 목록 내리기" style="left:328px;top:678px;width:48px;height:29px">${img('ui/baking/ui_btn_scroll_down', 0, 0, 48, 29)}</button>` +
+    [['bList', 4, '반죽', bowls], ['fList', 318, '부재료', tubs]].map(([id, x, name, items]) =>
+      `<div class="listpanel" style="left:${x}px;top:344px;width:68px;height:372px"></div>` +
+      `<button data-scroll="${id}" data-dir="-1" aria-label="${name} 목록 올리기" style="left:${x + 10}px;top:350px;width:48px;height:29px">${img('ui/baking/ui_btn_scroll_down', 0, 0, 48, 29, ';rotate:180deg')}</button>` +
+      `<div class="list" id="${id}" style="left:${x}px;top:384px;height:288px">${items}</div>` +
+      `<button data-scroll="${id}" data-dir="1" aria-label="${name} 목록 내리기" style="left:${x + 10}px;top:680px;width:48px;height:29px">${img('ui/baking/ui_btn_scroll_down', 0, 0, 48, 29)}</button>`).join('') +
     `<div id="wheelArea" style="position:absolute;left:67px;top:407px;width:256px;height:256px;border-radius:50%;touch-action:none"><div id="wheel" style="left:13px;top:13px">${wheel}</div></div>` +
     `<img id="arc" src="${A('props/mold/prop_mold_front_arc')}" alt="" style="left:80px;top:${CY + 57}px;width:230px;height:73px">` +
     `<div class="bottompanel" style="left:6px;top:760px;width:378px;height:80px"></div>` +
@@ -369,13 +371,15 @@ function buildBake() {
   E.arc.hidden = save.reach !== 'front';
   g.slots.forEach((_, i) => drawSlot(i));
   drawPick(); drawShelf(); bindWheel();
+  ['bList', 'fList'].forEach(id => { const l = $(id); l.addEventListener('scroll', () => scrollEnds(l)); });
 }
 
 /* ---- 그리기 ---- */
 const SLOT_IMG = {locked: 'prop_mold_slot_locked', empty: 'prop_mold_slot_empty', cookA: 'prop_mold_slot_closed', cookB: 'prop_mold_slot_closed', burnt: 'prop_mold_slot_burnt'};
 function drawSlot(i) {
   const s = g.slots[i], el = g.el.slots[i];
-  const pic = s.st === 'open' ? 'prop_mold_slot_batter_' + s.batter : SLOT_IMG[s.st];
+  const pic = s.st === 'open' ? 'prop_mold_slot_batter_' + s.batter
+    : s.st === 'cookB' && s.p >= CONFIG.cook.okFrom ? 'prop_mold_slot_done_' + s.batter : SLOT_IMG[s.st];   // 다 익으면 뚜껑이 열려 노릇한 붕어빵이 보임
   const stamps = (s.st === 'open' || s.st === 'cookA' || s.st === 'cookB') && s.fill.length
     ? `<span class="stamps">${s.fill.map(f => `<img src="${A('props/bungeoppang/prop_bung_stamp_' + f)}" alt="">`).join('')}</span>` : '';
   el.innerHTML = `<img src="${A('props/mold/' + pic)}" alt="">${stamps}`;
@@ -391,6 +395,10 @@ function drawHand() {
   else if (p && p.kind === 'batter') { E.handIc.innerHTML = img('ui/baking/ui_bowl_' + p.id, 16, 10, 54, 46); E.handTx.textContent = BATTERS[p.id] + ' 반죽'; }
   else if (p) { E.handIc.innerHTML = img('ui/baking/ui_tub_' + p.id, 18, 9, 52, 45); E.handTx.textContent = FILLS[p.id]; }
   else { E.handIc.innerHTML = ''; E.handTx.textContent = ''; }
+}
+function scrollEnds(l) {                         // 맨 위·맨 아래면 그쪽 화살표를 흐리게
+  const top = l.scrollTop <= 1, end = l.scrollTop + l.clientHeight >= l.scrollHeight - 1;
+  bakeEl.querySelectorAll(`[data-scroll="${l.id}"]`).forEach(b => b.classList.toggle('dim', b.dataset.dir === '-1' ? top : end));
 }
 function drawPick() {
   bakeEl.querySelectorAll('.list button').forEach(b => {
@@ -472,11 +480,24 @@ function tapSlot(i) {
   else if (s.st === 'open') { s.st = 'cookA'; s.p = 0; }                           // 더 넣을 게 없는 칸 탭 = 뚜껑 닫기
   else if (s.st === 'cookB' && !h) {                                               // 뒷면 굽는 중 탭 = 꺼내기
     g.hand = {kind: 'bung', batter: s.batter, fill: s.fill.slice(), q: s.qa === 'perfect' && quality(s.p) === 'perfect' ? 'perfect' : 'ok', made: g.t};
+    flyToHand(i, g.hand);
     Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null});
   }
   else if (s.st === 'burnt') Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null}); // 탄 건 털어냄
   else return shake(el);
   drawSlot(i); drawHand();
+}
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flyToHand(i, it) {                       // 꺼낸 붕어빵이 아래 '손에 든 것' 칸으로 날아감
+  const a = (-90 + STEP * i + g.rot) * Math.PI / 180, x = CX + RC * Math.cos(a) - 31, y = CY + RC * Math.sin(a) - 22;
+  const f = document.createElement('span');
+  f.style.cssText = `position:absolute;left:0;top:0;width:62px;height:44px;z-index:8;pointer-events:none`;
+  f.innerHTML = bung(it.batter, it.fill, 62);
+  bakeEl.append(f);
+  const end = `translate(100px, 777px)`;
+  if (calm) { f.remove(); return; }
+  f.animate([{transform: `translate(${x}px, ${y}px) scale(1.1)`}, {transform: `translate(${(x + 100) / 2}px, ${Math.min(y, 777) - 60}px) scale(1.3)`, offset: .45}, {transform: end + ' scale(1)'}],
+    {duration: 420, easing: 'ease-in-out'}).onfinish = () => { f.remove(); g && g.el.hand.animate([{scale: 1}, {scale: 1.06}, {scale: 1}], {duration: 220}); };
 }
 function tapHandle(i) {
   const s = g.slots[i];
@@ -495,7 +516,7 @@ bakeEl.addEventListener('click', e => {
   const h = g.hand;
   if (b.id === 'pauseBtn') return openPause();
   if (b.id === 'trash') { if (h) { g.hand = null; drawHand(); } else shake(b); return; }
-  if (b.dataset.scroll) { const l = $(b.dataset.scroll); l.scrollBy({top: 52, behavior: 'smooth'}); return; }
+  if (b.dataset.scroll) { const l = $(b.dataset.scroll); l.scrollBy({top: 52 * +b.dataset.dir, behavior: 'smooth'}); return; }
   if (b.dataset.locked) return shake(b);
   if (b.dataset.batter || b.dataset.fill) {
     g.pick = b.dataset.batter ? {kind: 'batter', id: b.dataset.batter} : {kind: 'fill', id: b.dataset.fill};
@@ -555,8 +576,10 @@ function step(dt) {
     E.slots[i].querySelector('.stamps')?.style.setProperty('rotate', (-(-90 + STEP * i) - g.rot).toFixed(1) + 'deg'); // 도장은 늘 똑바로
     let ok = false;
     if (s.st === 'cookA' || s.st === 'cookB') {
+      const was = s.p;
       s.p += dt / C.cook.side;
       if (s.p >= 1) { s.st = 'burnt'; drawSlot(i); }
+      else if (s.st === 'cookB' && was < C.cook.okFrom && s.p >= C.cook.okFrom) drawSlot(i);
       else {
         ok = s.p >= C.cook.okFrom && s.p <= C.cook.okTo;
         E.gauges[i].style.background = `conic-gradient(${s.p < C.cook.okFrom ? '#ffb347' : ok ? '#7bd36b' : '#e0525a'} ${(s.p * 360).toFixed(0)}deg, #5b4a52 0)`;
