@@ -53,7 +53,8 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .list::-webkit-scrollbar{display:none}
 .list button{position:relative;display:block;width:56px;height:48px;margin:0 6px 4px}
 .list button img{position:static;width:100%;height:100%;object-fit:contain}
-.list button.sel img{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a);translate:0 -2px}
+.handbg{position:absolute;inset:0;box-sizing:border-box;border:33px solid transparent;border-image:url(art/ui/baking/ui_hand_slot.png) 48 fill / 33px stretch}
+#glove.sel img,.list button.sel img{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a);translate:0 -2px}
 .cust{width:96px;height:190px;transition:translate .35s,opacity .35s}
 .cust.away{translate:0 40px;opacity:0}
 #wheel{position:absolute;left:80px;top:420px;width:230px;height:230px}
@@ -461,13 +462,14 @@ function buildBake() {
     `<img id="arc" src="${A('props/mold/prop_mold_front_arc')}" alt="" style="left:80px;top:${CY + 57}px;width:230px;height:73px">` +
     `<div class="bottompanel" style="left:6px;top:760px;width:378px;height:80px"></div>` +
     `<button id="trash" aria-label="버리기" style="left:14px;top:768px;width:64px;height:64px">${img('ui/baking/ui_btn_trash', 0, 0, 64, 64)}</button>` +
-    `<div id="hand" role="status" style="position:absolute;left:88px;top:767px;width:288px;height:66px">${img('ui/baking/ui_hand_slot', 0, 0, 288, 66)}<span id="handIc"></span><span class="t" id="handTx" style="left:84px;top:24px;width:196px;font-size:19px"></span></div>`;
+    `<button id="glove" aria-label="장갑: 뚜껑 닫기·뒤집기·꺼내기" aria-pressed="false" style="left:86px;top:768px;width:64px;height:64px">${img('ui/baking/ui_btn_glove', 0, 0, 64, 64)}</button>` +
+    `<div id="hand" role="status" style="position:absolute;left:158px;top:767px;width:218px;height:66px"><span class="handbg"></span><span id="handIc"></span><span class="t" id="handTx" style="left:76px;top:25px;width:132px;font-size:17px;overflow:hidden;text-overflow:ellipsis"></span></div>`;
   const E = g.el;
   E.money = $('hudMoney'); E.fill = $('hudFill'); E.clock = $('clock'); E.wheel = $('wheel'); E.arc = $('arc');
   E.slots = [...bakeEl.querySelectorAll('[data-s]')]; E.gauges = [...bakeEl.querySelectorAll('[data-g]')];
   E.handles = [...bakeEl.querySelectorAll('[data-h]')]; E.cust = [...bakeEl.querySelectorAll('[data-c]')];
   E.shelf = [...bakeEl.querySelectorAll('[data-sh]')]; E.stars = [...bakeEl.querySelectorAll('[data-star]')];
-  E.hand = $('hand'); E.handIc = $('handIc'); E.handTx = $('handTx');
+  E.glove = $('glove'); E.hand = $('hand'); E.handIc = $('handIc'); E.handTx = $('handTx');
   E.arc.hidden = save.reach !== 'front';
   g.slots.forEach((_, i) => drawSlot(i));
   drawPick(); drawShelf(); bindWheel();
@@ -493,6 +495,7 @@ function drawHand() {
   const h = g.hand, p = g.pick, E = g.el;
   if (h) { E.handIc.innerHTML = bung(h.batter, h.fill, 62, 12, 10); E.handTx.textContent = itemName(h.batter, h.fill); }
   else if (p && p.kind === 'batter') { E.handIc.innerHTML = img('ui/baking/ui_bowl_' + p.id, 16, 10, 54, 46); E.handTx.textContent = BATTERS[p.id] + ' 반죽'; }
+  else if (p && p.kind === 'glove') { E.handIc.innerHTML = img('ui/baking/ui_btn_glove', 14, 9, 48, 48); E.handTx.textContent = '장갑'; }
   else if (p) { E.handIc.innerHTML = img('ui/baking/ui_tub_' + p.id, 18, 9, 52, 45); E.handTx.textContent = FILLS[p.id]; }
   else { E.handIc.innerHTML = ''; E.handTx.textContent = ''; }
 }
@@ -505,6 +508,7 @@ function drawPick() {
     const on = !!g.pick && (b.dataset.batter || b.dataset.fill) === g.pick.id && (g.pick.kind === 'batter') === !!b.dataset.batter;
     b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on);
   });
+  const gl = g.pick?.kind === 'glove'; g.el.glove.classList.toggle('sel', gl); g.el.glove.setAttribute('aria-pressed', gl);
   drawHand();
 }
 function drawShelf() {
@@ -548,7 +552,7 @@ function bindWheel() {
     if (down.drag) g.rotTo = Math.round(g.rot / STEP) * STEP;   // 칸 하나가 정면에 오게 맞춤
     else {
       const h = down.target.closest && down.target.closest('[data-h]'), s = down.target.closest && down.target.closest('[data-s]');
-      if (h) tapHandle(+h.dataset.h); else if (s) tapSlot(+s.dataset.s);
+      if (h || s) tapSlot(+(h ? h.dataset.h : s.dataset.s));                         // 손잡이 = 그 칸
     }
     down = null;
   };
@@ -557,7 +561,7 @@ function bindWheel() {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { g.rotTo += e.key === 'ArrowLeft' ? -STEP : STEP; e.preventDefault(); }
     else if (e.key === 'Enter' || e.key === ' ') {
       const h = e.target.closest('[data-h]'), s = e.target.closest('[data-s]');
-      if (h) tapHandle(+h.dataset.h); else if (s) tapSlot(+s.dataset.s);
+      if (h || s) tapSlot(+(h ? h.dataset.h : s.dataset.s));                         // 손잡이 = 그 칸
       e.preventDefault();
     }
   });
@@ -571,18 +575,20 @@ function closeLid(s) { s.st = 'cookA'; s.p = 0; s.T = bakeTime(s.batter, s.fill)
 const canAdd = (s, p) => s.st === 'open' && p && p.kind === 'fill' && s.fill.length < 2 && !s.fill.includes(p.id);
 function tapSlot(i) {
   const s = g.slots[i], p = g.pick, h = g.hand, el = g.el.slots[i];
+  const glove = p?.kind === 'glove';
   if (s.st === 'locked') return shake(el);
   if (outOfReach(i)) return;
   if (s.st === 'empty' && p && p.kind === 'batter') { Object.assign(s, {st: 'open', batter: p.id, fill: []}); spend(CONFIG.cost.batter[p.id], i); sfx('pour'); }   // 고른 재료는 그대로 남음
   else if (canAdd(s, p)) { s.fill.push(p.id); s.fill.sort((a, b) => fillOrder(a) - fillOrder(b)); spend(CONFIG.cost.fill[p.id], i); sfx('plop'); }
-  else if (s.st === 'open') closeLid(s);                                           // 더 넣을 게 없는 칸 탭 = 뚜껑 닫기
-  else if (s.st === 'cookA' && s.p >= 1) return flip(i);                           // 앞면 다 익은 칸 탭 = 뒤집기 (손잡이와 같음)
-  else if (s.st === 'cookB' && s.p >= 1 && !h) {                                   // 다 구워진 칸 탭 = 꺼내기
+  // 뚜껑 닫기·뒤집기·꺼내기는 장갑으로만 (재료를 든 채 탭해서 실수로 더 넣지 않게)
+  else if (glove && s.st === 'open') closeLid(s);
+  else if (glove && s.st === 'cookA' && s.p >= 1) return flip(i);
+  else if (glove && s.st === 'cookB' && s.p >= 1 && !h) {
     g.hand = {kind: 'bung', batter: s.batter, fill: s.fill.slice(), made: g.t};
     flyToHand(i, g.hand); sfx('takeout');
     Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0});
   }
-  else return shake(el);
+  else { if (!glove && (s.st === 'open' || s.p >= 1)) shake(g.el.glove); return shake(el); }   // 장갑이 필요한 칸이면 장갑 버튼이 흔들림
   drawSlot(i); drawHand();
 }
 const itemCost = it => CONFIG.cost.batter[it.batter] + it.fill.reduce((a, f) => a + CONFIG.cost.fill[f], 0);
@@ -614,14 +620,6 @@ function flip(i) {
   g.el.slots[i].animate([{scale: '1 1'}, {scale: '1 .1'}, {scale: '1 1'}], {duration: 260});
   drawSlot(i);
 }
-function tapHandle(i) {
-  const s = g.slots[i];
-  if (s.st === 'open') { if (outOfReach(i)) return; closeLid(s); drawSlot(i); return; }  // 손잡이 = 뚜껑 닫기
-  if (s.st !== 'cookA') return tapSlot(i);
-  if (outOfReach(i)) return;
-  if (s.p < 1) return shake(g.el.slots[i]);                                        // 앞면이 다 익어야 뒤집힘
-  flip(i);
-}
 /* ---- 재료·진열대·손님·버리기 탭 ---- */
 bakeEl.addEventListener('click', e => {
   if (!g || g.paused) return;
@@ -631,6 +629,7 @@ bakeEl.addEventListener('click', e => {
   if (b.id === 'trash') { if (h) { wasted(h); g.hand = null; drawHand(); sfx('trash'); } else shake(b); return; }
   if (b.dataset.scroll) { const l = $(b.dataset.scroll); l.scrollBy({top: 52 * +b.dataset.dir, behavior: 'smooth'}); return; }
   if (b.dataset.locked) return shake(b);
+  if (b.id === 'glove') { g.pick = {kind: 'glove'}; drawPick(); sfx('tap'); return; }
   if (b.dataset.batter || b.dataset.fill) {
     g.pick = b.dataset.batter ? {kind: 'batter', id: b.dataset.batter} : {kind: 'fill', id: b.dataset.fill};
     drawPick(); sfx('tap'); return;
@@ -682,7 +681,8 @@ function step(dt) {
   g.rot += (g.rotTo - g.rot) * Math.min(1, dt * 14);
   E.wheel.style.rotate = g.rot.toFixed(2) + 'deg';
   // 굽기
-  const h = g.hand, pk = g.pick;
+  const h = g.hand, pk = g.pick, glove = pk?.kind === 'glove';
+  let ready = false;                                                   // 장갑으로 할 일이 있는 앞쪽 칸
   g.slots.forEach((s, i) => {
     const front = inFront(i);
     E.slots[i].querySelector('.stamps')?.style.setProperty('rotate', (-(-90 + STEP * i) - g.rot).toFixed(1) + 'deg'); // 도장은 늘 똑바로
@@ -696,12 +696,14 @@ function step(dt) {
     }
     const want = s.st === 'locked' ? '' : s.st === 'cookA' && ok ? 'prop_mold_handle_glow' : 'prop_mold_handle';
     if (E.handles[i].dataset.pic !== want) { E.handles[i].dataset.pic = want; E.handles[i].innerHTML = want ? `<img src="${A('props/mold/' + want)}" alt="">` : ''; }
-    E.handles[i].classList.toggle('pulse', s.st === 'cookA' && ok && front);
+    const gloveJob = (s.st === 'cookA' && ok) || (s.st === 'cookB' && ok && !h);
+    if (front && gloveJob) ready = true;
+    E.handles[i].classList.toggle('pulse', glove && s.st === 'cookA' && ok && front);
     // 다음에 탭할 칸을 빛나게 (글씨 안내 대신)
     E.slots[i].classList.toggle('glow', front && (
-      (s.st === 'empty' && pk?.kind === 'batter') || canAdd(s, pk) ||
-      (s.st === 'cookA' && ok) || (s.st === 'cookB' && ok && !h)));
+      (s.st === 'empty' && pk?.kind === 'batter') || canAdd(s, pk) || (glove && (s.st === 'open' || gloveJob))));
   });
+  E.glove.classList.toggle('pulse', !glove && ready);                 // 뒤집거나 꺼낼 칸이 있으면 장갑 버튼이 두근
   // 진열대: 김 = 따끈함, 따끈한 개수 = 냄새
   let smell = 0;
   g.shelf.forEach((it, k) => { if (!it) return; const w = warmth(it); if (w > C.warm.smellAt) smell++; const st = E.shelf[k].querySelector('[data-steam]'); if (st) st.style.opacity = w > C.warm.steamAt ? 1 : 0; });
