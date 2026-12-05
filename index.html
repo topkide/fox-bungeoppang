@@ -61,6 +61,8 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .slot img{inset:0;width:100%;height:100%}
 .stamps{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px;pointer-events:none}
 .stamps img{position:static;width:14px;height:14px}
+.stamps img.smoke{width:22px;height:38px;filter:grayscale(1) brightness(.8);animation:smoke 1.1s ease-out infinite}
+@keyframes smoke{from{translate:0 2px;opacity:1}to{translate:0 -16px;opacity:.15}}
 .handle{position:absolute;width:34px;height:40px;margin:-20px 0 0 -17px}
 .handle img{left:11px;top:9.5px;width:12px;height:21px}
 .gauge{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none}
@@ -380,9 +382,10 @@ function drawSlot(i) {
   const s = g.slots[i], el = g.el.slots[i];
   const pic = s.st === 'open' ? 'prop_mold_slot_batter_' + s.batter
     : s.st === 'cookB' && s.p >= CONFIG.cook.okFrom ? 'prop_mold_slot_done_' + s.batter : SLOT_IMG[s.st];   // 다 익으면 뚜껑이 열려 노릇한 붕어빵이 보임
-  const stamps = (s.st === 'open' || s.st === 'cookA' || s.st === 'cookB') && s.fill.length
+  const stamps = s.st === 'burnt' ? `<span class="stamps"><img class="smoke" src="${A('ui/baking/fx_steam')}" alt=""></span>`
+    : (s.st === 'open' || s.st === 'cookA' || s.st === 'cookB') && s.fill.length
     ? `<span class="stamps">${s.fill.map(f => `<img src="${A('props/bungeoppang/prop_bung_stamp_' + f)}" alt="">`).join('')}</span>` : '';
-  el.innerHTML = `<img src="${A('props/mold/' + pic)}" alt="">${stamps}`;
+  el.innerHTML = `<img src="${A('props/mold/' + pic)}" alt=""${s.st === 'burnt' ? ' style="filter:brightness(.45) saturate(.5)"' : ''}>${stamps}`;
   el.setAttribute('aria-label', `${i + 1}번 칸: ` + ({locked: '잠김', empty: '빈 칸', open: BATTERS[s.batter] + ' 반죽' + (s.fill.length ? ' + ' + s.fill.map(f => FILLS[f]).join('·') : ''), cookA: '굽는 중(앞면)', cookB: '굽는 중(뒷면)', burnt: '탐'}[s.st]));
   const cooking = s.st === 'cookA' || s.st === 'cookB';
   g.el.gauges[i].hidden = !cooking; g.el.handles[i].hidden = s.st === 'locked';
@@ -478,37 +481,42 @@ function tapSlot(i) {
   if (s.st === 'empty' && p && p.kind === 'batter') Object.assign(s, {st: 'open', batter: p.id, fill: []});   // 고른 재료는 그대로 남음
   else if (canAdd(s, p)) { s.fill.push(p.id); s.fill.sort((a, b) => fillOrder(a) - fillOrder(b)); }
   else if (s.st === 'open') { s.st = 'cookA'; s.p = 0; }                           // 더 넣을 게 없는 칸 탭 = 뚜껑 닫기
+  else if (s.st === 'cookA') return flip(i);                                       // 앞면 굽는 중 칸 탭 = 뒤집기 (손잡이와 같음)
   else if (s.st === 'cookB' && !h) {                                               // 뒷면 굽는 중 탭 = 꺼내기
     g.hand = {kind: 'bung', batter: s.batter, fill: s.fill.slice(), q: s.qa === 'perfect' && quality(s.p) === 'perfect' ? 'perfect' : 'ok', made: g.t};
     flyToHand(i, g.hand);
     Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null});
   }
-  else if (s.st === 'burnt') Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null}); // 탄 건 털어냄
+  else if (s.st === 'burnt') { fly(i, {batter: 'burnt', fill: []}, 15, 778); Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0, qa: null}); } // 탄 건 휴지통으로
   else return shake(el);
   drawSlot(i); drawHand();
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function flyToHand(i, it) {                       // 꺼낸 붕어빵이 아래 '손에 든 것' 칸으로 날아감
+function fly(i, it, tx, ty) {                      // 칸에서 꺼낸 붕어빵이 (tx, ty)로 날아감: 손에 든 것 칸 / 휴지통
   const a = (-90 + STEP * i + g.rot) * Math.PI / 180, x = CX + RC * Math.cos(a) - 31, y = CY + RC * Math.sin(a) - 22;
+  if (calm) return;
   const f = document.createElement('span');
   f.style.cssText = `position:absolute;left:0;top:0;width:62px;height:44px;z-index:8;pointer-events:none`;
   f.innerHTML = bung(it.batter, it.fill, 62);
   bakeEl.append(f);
-  const end = `translate(100px, 777px)`;
-  if (calm) { f.remove(); return; }
-  f.animate([{transform: `translate(${x}px, ${y}px) scale(1.1)`}, {transform: `translate(${(x + 100) / 2}px, ${Math.min(y, 777) - 60}px) scale(1.3)`, offset: .45}, {transform: end + ' scale(1)'}],
-    {duration: 420, easing: 'ease-in-out'}).onfinish = () => { f.remove(); g && g.el.hand.animate([{scale: 1}, {scale: 1.06}, {scale: 1}], {duration: 220}); };
+  const target = ty > 770 && tx > 60 ? g.el.hand : $('trash');
+  f.animate([{transform: `translate(${x}px, ${y}px) scale(1.1)`}, {transform: `translate(${(x + tx) / 2}px, ${Math.min(y, ty) - 60}px) scale(1.3)`, offset: .45}, {transform: `translate(${tx}px, ${ty}px) scale(1)`}],
+    {duration: 420, easing: 'ease-in-out'}).onfinish = () => { f.remove(); target && target.animate([{scale: 1}, {scale: 1.08}, {scale: 1}], {duration: 220}); };
+}
+const flyToHand = (i, it) => fly(i, it, 100, 777);
+function flip(i) {
+  const s = g.slots[i];
+  s.qa = quality(s.p); s.st = 'cookB'; s.p = 0;
+  g.el.slots[i].animate([{scale: '1 1'}, {scale: '1 .1'}, {scale: '1 1'}], {duration: 260});
+  drawSlot(i);
 }
 function tapHandle(i) {
   const s = g.slots[i];
   if (s.st === 'open') { if (outOfReach(i)) return; s.st = 'cookA'; s.p = 0; drawSlot(i); return; }  // 손잡이 = 뚜껑 닫기
   if (s.st !== 'cookA') return tapSlot(i);
   if (outOfReach(i)) return;
-  s.qa = quality(s.p); s.st = 'cookB'; s.p = 0;
-  const el = g.el.slots[i]; el.animate([{scale: '1 1'}, {scale: '1 .1'}, {scale: '1 1'}], {duration: 260});
-  drawSlot(i);
+  flip(i);
 }
-
 /* ---- 재료·진열대·손님·버리기 탭 ---- */
 bakeEl.addEventListener('click', e => {
   if (!g || g.paused) return;
@@ -591,7 +599,7 @@ function step(dt) {
     // 다음에 탭할 칸을 빛나게 (글씨 안내 대신)
     E.slots[i].classList.toggle('glow', front && (
       (s.st === 'empty' && pk?.kind === 'batter') || canAdd(s, pk) ||
-      (s.st === 'cookB' && ok && !h) || s.st === 'burnt'));
+      (s.st === 'cookB' && ok && !h)));                                 // 탄 칸은 빛내지 않음 (다 된 걸로 착각)
   });
   // 진열대: 김 = 따끈함, 따끈한 개수 = 냄새
   let smell = 0;
