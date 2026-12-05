@@ -112,8 +112,8 @@
 | `ui/baking/ui_btn_trash.png` | 14, 768 | 64 × 64 | 버리기 |
 | `ui/baking/ui_btn_glove.png` | 86, 768 | 64 × 64 | 장갑 (고르면 노란 빛, 뒤집거나 꺼낼 칸이 있으면 두근) |
 | `ui/baking/ui_hand_slot.png` (9-slice) + 든 것 그림 | 158, 767 | 76 × 66 | 손에 든 붕어빵(56) 또는 고른 재료·장갑 그림만 (글자 없음) |
-| `ui/baking/ui_hand_slot.png` (9-slice) + `ui/baking/ui_bag_open.png` | 242, 767 / 봉투 284, 781 | 134 × 66 / 50 × 48 | **포장 봉투**. 넣은 붕어빵(30)이 봉투 위로 삐죽 (최대 6개) |
-| `ui/baking/ui_bag_closed.png` | 봉투 → 손님 말풍선으로 날아감 | 44 × 42 | 건넬 때 연출 |
+| `ui/baking/ui_hand_slot.png` (9-slice) + `ui/baking/ui_bag_open.png` (뒤판) + `ui/baking/ui_bag_open_front.png` (앞판) | 242, 767 / 봉투 276, 763 | 134 × 66 / 66 × 64 | **포장 봉투**. 뒤판 → 넣은 붕어빵(38, 아래부터 엇갈려 쌓임, 최대 6개) → 앞판 순서로 겹침. 넣으면 입구 위까지 날아와 쏙 떨어지고 봉투가 꾹 눌렸다 펴짐. 따끈한 게 있으면 맨 위에 김 |
+| `ui/baking/ui_bag_closed.png` | 봉투 자리(276, 764)에서 꾹 접힌 뒤 손님 말풍선으로 날아감 | 66 × 62 | 건넬 때 연출 |
 
 ## 하루 정산 영수증 (`Receipt`, 화면 위 어둡게 + 가운데 정렬)
 | 파일 | 위치 | 크기 | 글자 칸 |
