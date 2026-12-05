@@ -68,7 +68,7 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .slot{position:absolute;width:56px;height:39px;margin:-19.5px 0 0 -28px}
 .slot img{inset:0;width:100%;height:100%}
 .stamps{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px;pointer-events:none}
-.stamps img{position:static;width:18px;height:18px}
+.stamps img{position:static;width:22px;height:22px}
 .handle{position:absolute;width:34px;height:40px;margin:-20px 0 0 -17px}
 .handle img{left:11px;top:9.5px;width:12px;height:21px}
 .gauge{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none}
@@ -193,7 +193,7 @@ function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offs
 
 // 붕어빵 = 반죽 색 몸통 + 아래 도장 (저장소 tools/compose_bungeoppang.py와 같은 규칙)
 function bung(batter, fills, w, x = 0, y = 0) {
-  const h = w * 111 / 170, d = h * 0.5, cx = w * 0.45, cy = h * 0.90, gap = w * 0.03;   // 도장 지름 = 몸통 높이 50% (34%는 작아서 안 보임)
+  const h = w * 111 / 170, d = h * (fills.length > 1 ? 0.6 : 0.72), cx = w * 0.45, cy = h * 0.85, gap = w * 0.02;   // 도장 = 몸통 높이 72% (2개면 60%): 작으면 폰에서 안 보임
   const xs = fills.length === 1 ? [cx - d / 2] : [cx - d - gap / 2, cx + gap / 2];
   return `<span class="bung" style="left:${x}px;top:${y}px;width:${w}px;height:${(cy + d / 2).toFixed(1)}px">` +
     `<img src="${A('props/bungeoppang/prop_bung_body_' + batter)}" alt="" style="left:0;top:0;width:${w}px;height:${h.toFixed(1)}px">` +
@@ -533,7 +533,7 @@ function drawShelf() {                           // 줄마다 같은 붕어빵�
   const cap = rackCap();
   g.shelf.forEach((lane, k) => {
     let h = '';
-    for (let j = lane.length - 1; j >= 0; j--) { const w = 44 * (1 - 0.06 * j); h += bung(lane[j].batter, lane[j].fill, w, 28 - w / 2 + 2 * j, 38 - 8 * j); }
+    for (let j = lane.length - 1; j >= 0; j--) { const w = 44 * (1 - 0.06 * j); h += bung(lane[j].batter, lane[j].fill, w, 28 - w / 2 + 2 * j, 34 - 8 * j); }
     if (lane.length) h += `<img data-steam src="${A('ui/baking/fx_steam')}" alt="" style="left:26px;top:26px;width:12px;height:21px">`;
     h += `<span class="cap">${Array.from({length: cap}, (_, j) => `<i class="${j < lane.length ? 'on' : ''}"></i>`).join('')}</span>`;
     g.el.shelf[k].innerHTML = h;
@@ -573,7 +573,7 @@ function bagTag(bag) {                             // 봉투 앞에 붙인 쪽�
       : mini(r.it, 1, 1 + 17 * j) + `<span class="t" style="left:29px;top:${5 + 17 * j}px;font-size:11px">×${r.n}</span>`).join('') + '</span>';
 }
 function mini(it, x, y) {                          // 쪽지용 작은 붕어빵: 도장을 크게 그려 작은 크기에서도 부재료가 보이게
-  const d = it.fill.length > 1 ? 11 : 13, xs = it.fill.length > 1 ? [1.5, 13.5] : [5.2];
+  const d = it.fill.length > 1 ? 12 : 15, xs = it.fill.length > 1 ? [1, 13] : [4.2];
   return `<span class="bung" style="left:${x}px;top:${y}px;width:26px;height:21px"><img src="${A('props/bungeoppang/prop_bung_body_' + it.batter)}" alt="" style="left:0;top:0;width:26px;height:17px">` +
     it.fill.map((f, k) => `<img src="${A('props/bungeoppang/prop_bung_stamp_' + f)}" alt="" style="left:${xs[k]}px;top:${17 - d * .75}px;width:${d}px;height:${d}px">`).join('') + '</span>';
 }
@@ -581,9 +581,9 @@ const countText = keys => Object.entries(keys.reduce((o, k) => (o[k] = (o[k] || 
 function drawCust(k) {
   const c = g.cust[k], el = g.el.cust[k];
   if (!c) { el.innerHTML = ''; el.classList.add('away'); el.setAttribute('aria-label', '빈 자리'); return; }
-  const o = c.order, one = o.length === 1 && o[0].n === 1, H = o.length > 1 ? 96 : 70;   // 말풍선 = 주문 (그림 + 개수)
+  const o = c.order, one = o.length === 1 && o[0].n === 1, H = o.length > 1 ? 104 : 72;   // 말풍선 = 주문 (그림 + 개수)
   const inner = one ? bung(CONFIG.menu[o[0].menu].batter, CONFIG.menu[o[0].menu].fill, 58, 13, 13)
-    : o.map((r, j) => { const m = CONFIG.menu[r.menu], y = o.length > 1 ? 14 + j * 30 : 22;
+    : o.map((r, j) => { const m = CONFIG.menu[r.menu], y = o.length > 1 ? 12 + j * 34 : 20;
       return bung(m.batter, m.fill, 40, 10, y) + `<span class="t" style="left:52px;top:${y + 5}px;font-size:17px">×${r.n}</span>`; }).join('');
   el.innerHTML = `<span data-bub style="position:absolute;left:12px;top:${82 - H}px;width:84px;height:${H}px"><span class="bubbg"></span>${inner}</span>` +
     `<img data-face src="${A('characters/customers/char_cust_' + c.animal + '_normal')}" alt="" style="left:0;top:79px;width:96px;height:111px">`;

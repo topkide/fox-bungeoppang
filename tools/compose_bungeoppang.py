@@ -13,14 +13,14 @@ BATTERS = ['flour', 'corn', 'choco', 'strawberry', 'matcha']
 FILLINGS = ['redbean', 'custard', 'pizza', 'chocohazelnut', 'banana',
             'strawberry', 'matchacream', 'yogurt', 'creamcheese', 'mochi']
 STAMP_X = 0.45          # stamp row centre, fraction of body width (belly, not the tail fin)
-STAMP_Y = 0.90          # stamp centre, fraction of body height: on the bottom edge, under the fish
-STAMP_H = 0.5           # stamp diameter as a fraction of the body height (0.34 was too small to read, 2026-12-05)
-GAP = 0.03              # gap between two stamps, fraction of body width
+STAMP_Y = 0.85          # stamp centre, fraction of body height: on the bottom edge, under the fish
+STAMP_H = {1: 0.72, 2: 0.6}   # stamp diameter / body height, by stamp count (0.34 then 0.5 were too small on a phone, 2026-12-05)
+GAP = 0.02              # gap between two stamps, fraction of body width
 
 
 def stamp_boxes(bw, bh, n):
     """Top-left corners and size of n stamps (1 or 2) under the fish; also used by the docs."""
-    d = round(bh * STAMP_H)
+    d = round(bh * STAMP_H[n])
     cx, cy = bw * STAMP_X, bh * STAMP_Y
     xs = [cx - d / 2] if n == 1 else [cx - d - bw * GAP / 2, cx + bw * GAP / 2]
     return [(round(x), round(cy - d / 2)) for x in xs], d
