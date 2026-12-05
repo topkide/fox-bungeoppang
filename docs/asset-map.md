@@ -81,15 +81,18 @@
 | `props/bungeoppang/combos/prop_bung_*.png` | 가운데 x 40.5 · 103 · 165 · 226 · 288 · 349, 위 287.5 | 44 × 31 | 배경의 진열 칸 6개 위. 껍질 색 = 반죽, 아래 도장 = 부재료 |
 | `ui/baking/fx_steam.png` | 붕어빵 가운데 +4, 280 | 12 × 21 | 따끈한 붕어빵 위 |
 
-### ④ 반죽 · ⑥ 부재료 목록
+### ④ 반죽 서랍 · ⑥ 부재료 서랍 (탭해서 열고 닫기, 고르면 닫힘)
 | 파일 | 위치 | 크기 | 비고 |
 |---|---|---|---|
-| `ui/baking/ui_list_panel.png` | 4, 344 / 318, 344 | 68 × 372 | 9-slice (가장자리 46px 고정) |
-| `ui/baking/ui_bowl_{flour,corn,choco,strawberry,matcha,locked}.png` | 10, 354 + 52 × i | 56 × 47 | 손에 든 반죽은 노란 빛 테두리 |
-| `ui/baking/ui_tub_{redbean,custard,pizza,chocohazelnut,banana,strawberry,matchacream,yogurt,creamcheese,mochi,locked}.png` | 324, 354 + 50 × i | 56 × 48 | 한 번에 6개 |
-| `ui/baking/ui_btn_scroll_down.png` | 14, 678 / 328, 678 | 48 × 29 | |
+| `ui/baking/ui_list_panel.png` (서랍 손잡이 바탕) | 닫힘 4, 334 / 320, 334 · 열림 94, 334 / 168, 334 | 66 × 88 | 9-slice. 안에 지금 고른(또는 마지막) 재료 그림 48 × 40 (9, 10) + 열리는 쪽 화살표 |
+| `ui/baking/ui_btn_scroll_down.png` (손잡이 화살표) | 손잡이 안 18, 59 | 30 × 18 | 닫힘: 서랍이 나오는 쪽, 열림: 반대쪽으로 회전 |
+| `ui/baking/ui_list_panel.png` (서랍) | 반죽 0, 330 / 부재료 228, 330 | 100 × 314 / 162 × 314 | 9-slice |
+| `ui/baking/ui_bowl_{flour,corn,choco,strawberry,matcha,locked}.png` | 서랍 안 22, 18 + 54 × i | 56 × 47 | 1줄 5개. 고른 반죽은 노란 빛 |
+| `ui/baking/ui_tub_{…,locked}.png` | 서랍 안 22 + 62 × (i % 2), 18 + 54 × ⌊i / 2⌋ | 56 × 48 | 2줄 10개, 연 것 먼저 |
+| 서랍 뒤 어둡게 | 0, 326 | 390 × 434 | rgba(30,18,40,.38), 탭하면 서랍 닫힘 |
 
-### ⑤ 원형 틀 (가운데 195, 535 · 원판 지름 230)
+### ⑤ 원형 틀 (가운데 195, 548 · 원판 지름 330 = 아래 230 기준 값 × 1.435)
+아래 표는 원판 230 기준 위치·크기. 화면에는 틀 전체를 가운데 기준으로 ×1.435 해서 놓는다 (재료를 서랍으로 옮겨 틀을 키움)
 | 파일 | 위치 | 크기 | 비고 |
 |---|---|---|---|
 | `props/mold/prop_mold_disc.png` | 80, 420 | 230 × 230 | |
@@ -99,7 +102,7 @@
 | `props/mold/prop_mold_handle.png` / `_glow` | 칸 각도, 반지름 117 | 12 × 21 | 열린 칸만. 뒤집을 때 빛남 |
 | `props/mold/prop_mold_gauge_ring.png` | 칸 각도, 반지름 42.5 | 18 × 18 | 닫힌 칸만. 굽는 시간 표시, 채움은 엔진 |
 | `props/mold/prop_mold_hub.png` | 172, 512 | 46 × 46 | |
-| `props/mold/prop_mold_front_arc.png` | 80, 592 | 230 × 73 | 손 닿는 자리 (맨 아래 칸 3개) |
+| `props/mold/prop_mold_front_arc.png` | 30, 630 (화면 기준) | 330 × 105 (화면 기준) | 손 닿는 자리 (맨 아래 칸 3개) |
 
 ### ⑦ 하단 바
 | 파일 | 위치 | 크기 | 글자 칸 |

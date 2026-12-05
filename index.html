@@ -25,10 +25,10 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .sh{text-shadow:0 2px 0 #8a4b16,1px 0 0 #8a4b16,-1px 0 0 #8a4b16,0 -1px 0 #8a4b16}
 .shg{text-shadow:0 2px 0 #3f7a22,1px 0 0 #3f7a22,-1px 0 0 #3f7a22,0 -1px 0 #3f7a22}
 .bung{position:absolute;display:block;pointer-events:none}
-.dim{opacity:.45;filter:saturate(.6)}
 .shake{animation:shake .32s}
 @keyframes shake{25%{translate:-4px 0}75%{translate:4px 0}}
 .pulse{animation:pulse .9s ease-in-out infinite}
+#glove.pulse,.dtab.pulse{animation:none}#glove.pulse img,.dtab.pulse>img:first-of-type{animation:pulse .9s ease-in-out infinite}  /* 버튼 자리는 그대로, 그림만 두근 */
 @keyframes pulse{50%{scale:1.08}}
 .glow{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a)}
 .float{position:absolute;font-size:20px;color:#fff7e8;pointer-events:none;animation:up .9s ease-out forwards;z-index:9}
@@ -49,15 +49,16 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 <style>
 .listpanel{position:absolute;border-style:solid;border-width:24px;border-image:url(art/ui/baking/ui_list_panel.png) 46 fill/24px stretch}
 .bottompanel{position:absolute;border-style:solid;border-width:22px;border-image:url(art/ui/common/ui_panel_next_upgrade.png) 40 fill/22px stretch}
-.list{position:absolute;width:68px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;padding-top:2px}
 .list::-webkit-scrollbar{display:none}
-.list button{position:relative;display:block;width:56px;height:48px;margin:0 6px 4px}
-.list button img{position:static;width:100%;height:100%;object-fit:contain}
 .handbg{position:absolute;inset:0;box-sizing:border-box;border:33px solid transparent;border-image:url(art/ui/baking/ui_hand_slot.png) 48 fill / 33px stretch}
-#glove.sel img,.list button.sel img{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a);translate:0 -2px}
+#glove.sel img,.dtab.sel>img:first-of-type,.drawer button.sel img{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a);translate:0 -2px}
 .cust{width:96px;height:190px;transition:translate .35s,opacity .35s}
 .cust.away{translate:0 40px;opacity:0}
-#wheel{position:absolute;left:80px;top:420px;width:230px;height:230px}
+#wheel{position:absolute;left:13px;top:13px;width:230px;height:230px}
+.dtab{position:absolute;top:334px;width:66px;height:88px;z-index:6}.dtab>.listpanel{inset:0;box-sizing:border-box}
+.drawer{position:absolute;top:330px;z-index:5}.drawer[hidden]{display:none}.drawer>.listpanel{inset:0;box-sizing:border-box}
+.drawer button{position:absolute;width:56px;height:48px}.drawer button img{position:static;width:100%;height:100%;object-fit:contain}
+#dim{position:absolute;left:0;top:326px;width:390px;height:434px;background:rgba(30,18,40,.38);z-index:4}#dim[hidden]{display:none}
 .slot{position:absolute;width:56px;height:39px;margin:-19.5px 0 0 -28px}
 .slot img{inset:0;width:100%;height:100%}
 .stamps{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px;pointer-events:none}
@@ -404,20 +405,22 @@ pop.addEventListener('click', e => {
 });
 
 /* ================= 굽기 화면 ================= */
-const CX = 195, CY = 535, N = CONFIG.mold.total, STEP = 360 / N;
-const RC = (N <= 8 ? 64 : N <= 10 ? 66 : 70) * 1.15;        // 원형 틀 칸 중심 반지름 (MoldSizes 규칙)
+const K = 330 / 230, CX = 195, CY = 548, N = CONFIG.mold.total, STEP = 360 / N;   // 재료를 서랍으로 옮기고 틀을 키움 (원판 230 -> 330)
+const RC = (N <= 8 ? 64 : N <= 10 ? 66 : 70) * 1.15;        // 원형 틀 칸 중심 반지름 (MoldSizes 규칙, 원판 230 기준)
+const RCS = RC * K;                                          // 화면 좌표에서의 반지름
 const CUST_X = [70, 195, 320], SHELF_X = [40.5, 103, 165, 226, 288, 349];
 const FRONT = [4, 3, 5, 2, 6, 1, 7, 0];                        // 열리는 순서: 앞(아래)부터
 let g = null;
 
 function startDay() {
   const open = new Set(FRONT.slice(0, openCount()));
-  g = {t: 0, earned: 0, spent: 0, sold: {}, soldAmt: {}, waste: {n: 0, cost: 0}, fx: [], hand: null, pick: null, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
+  const ing = unlockedIngredients();
+  g = {t: 0, earned: 0, spent: 0, sold: {}, soldAmt: {}, waste: {n: 0, cost: 0}, fx: [], hand: null, pick: null, drawer: null,
+    last: {batter: [...ing.b][0], fill: [...ing.f][0]}, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
     slots: Array.from({length: N}, (_, i) => ({st: open.has(i) ? 'empty' : 'locked', batter: null, fill: [], p: 0, qa: null})),
     shelf: Array(6).fill(null), cust: [null, null, null], el: {}};
   buildBake();
   mainEl.hidden = true; bakeEl.hidden = false; last = performance.now();
-  ['bList', 'fList'].forEach(id => scrollEnds($(id)));       // 화면이 보인 뒤에 재야 높이가 맞음
 }
 function showMain() { g = null; bakeEl.hidden = true; mainEl.hidden = false; renderMain(); }
 function finishDay() {
@@ -428,12 +431,15 @@ function finishDay() {
 
 function buildBake() {
   const ing = unlockedIngredients();
-  const bowls = Object.keys(BATTERS).map(b => ing.b.has(b)
-    ? `<button data-batter="${b}" aria-label="${BATTERS[b]} 반죽"><img src="${A('ui/baking/ui_bowl_' + b)}" alt=""></button>`
-    : `<button data-locked="1" aria-label="${BATTERS[b]} 반죽, 잠김"><img src="${A('ui/baking/ui_bowl_locked')}" alt=""></button>`).join('');
-  const tubs = Object.keys(FILLS).sort((a, b) => ing.f.has(b) - ing.f.has(a)).map(f => ing.f.has(f)
-    ? `<button data-fill="${f}" aria-label="${FILLS[f]}"><img src="${A('ui/baking/ui_tub_' + f)}" alt=""></button>`
-    : `<button data-locked="1" aria-label="${FILLS[f]}, 잠김"><img src="${A('ui/baking/ui_tub_locked')}" alt=""></button>`).join('');
+  const at = (k, x0, cols) => `left:${x0 + 22 + (k % cols) * 62}px;top:${18 + Math.floor(k / cols) * 54}px`;   // 서랍 안 칸 위치
+  const bowls = Object.keys(BATTERS).map((b, k) => ing.b.has(b)
+    ? `<button data-batter="${b}" aria-label="${BATTERS[b]} 반죽" style="${at(k, 0, 1)}"><img src="${A('ui/baking/ui_bowl_' + b)}" alt=""></button>`
+    : `<button data-locked="1" aria-label="${BATTERS[b]} 반죽, 잠김" style="${at(k, 0, 1)}"><img src="${A('ui/baking/ui_bowl_locked')}" alt=""></button>`).join('');
+  const tubs = Object.keys(FILLS).sort((a, b) => ing.f.has(b) - ing.f.has(a)).map((f, k) => ing.f.has(f)
+    ? `<button data-fill="${f}" aria-label="${FILLS[f]}" style="${at(k, 0, 2)}"><img src="${A('ui/baking/ui_tub_' + f)}" alt=""></button>`
+    : `<button data-locked="1" aria-label="${FILLS[f]}, 잠김" style="${at(k, 0, 2)}"><img src="${A('ui/baking/ui_tub_locked')}" alt=""></button>`).join('');
+  const tab = (id, x, label, rot) => `<button id="${id}" class="dtab" aria-label="${label}" aria-expanded="false" style="left:${x}px">` +
+    `<span class="listpanel"></span><img alt="" style="left:9px;top:10px;width:48px;height:40px"><img src="${A('ui/baking/ui_btn_scroll_down')}" alt="" style="left:18px;top:59px;width:30px;height:18px;rotate:${rot}deg"></button>`;
   let wheel = img('props/mold/prop_mold_disc', 0, 0, 230, 230);
   for (let i = 0; i < N; i++) {
     const a = -90 + STEP * i, d = (-90 + STEP * i + STEP / 2) * Math.PI / 180, r = a * Math.PI / 180;
@@ -453,13 +459,12 @@ function buildBake() {
     `<button id="pauseBtn" aria-label="일시정지" style="left:338px;top:8px;width:44px;height:44px">${img('ui/baking/ui_btn_pause', 0, 0, 44, 44)}</button>` +
     CUST_X.map((x, k) => `<button class="cust away" data-c="${k}" style="left:${x - 48}px;top:82px" aria-label="빈 자리"></button>`).join('') +
     SHELF_X.map((x, k) => `<button data-sh="${k}" aria-label="진열대 ${k + 1}번 칸" style="left:${x - 28}px;top:283px;width:56px;height:38px"></button>`).join('') +
-    [['bList', 4, '반죽', bowls], ['fList', 318, '부재료', tubs]].map(([id, x, name, items]) =>
-      `<div class="listpanel" style="left:${x}px;top:344px;width:68px;height:372px"></div>` +
-      `<button data-scroll="${id}" data-dir="-1" aria-label="${name} 목록 올리기" style="left:${x + 10}px;top:350px;width:48px;height:29px">${img('ui/baking/ui_btn_scroll_down', 0, 0, 48, 29, ';rotate:180deg')}</button>` +
-      `<div class="list" id="${id}" style="left:${x}px;top:384px;height:288px">${items}</div>` +
-      `<button data-scroll="${id}" data-dir="1" aria-label="${name} 목록 내리기" style="left:${x + 10}px;top:680px;width:48px;height:29px">${img('ui/baking/ui_btn_scroll_down', 0, 0, 48, 29)}</button>`).join('') +
-    `<div id="wheelArea" style="position:absolute;left:67px;top:407px;width:256px;height:256px;border-radius:50%;touch-action:none"><div id="wheel" style="left:13px;top:13px">${wheel}</div></div>` +
-    `<img id="arc" src="${A('props/mold/prop_mold_front_arc')}" alt="" style="left:80px;top:${CY + 57}px;width:230px;height:73px">` +
+    `<div id="wheelArea" style="position:absolute;left:${CX - 128}px;top:${CY - 128}px;width:256px;height:256px;border-radius:50%;touch-action:none;scale:${K}"><div id="wheel">${wheel}</div></div>` +
+    `<img id="arc" src="${A('props/mold/prop_mold_front_arc')}" alt="" style="left:${CX - 115 * K}px;top:${CY + 57 * K}px;width:${230 * K}px;height:${73 * K}px">` +
+    `<button id="dim" aria-label="서랍 닫기" hidden></button>` +
+    `<div class="drawer" id="drawerB" style="left:0;width:100px;height:314px" hidden><span class="listpanel"></span>${bowls}</div>` +
+    `<div class="drawer" id="drawerF" style="left:228px;width:162px;height:314px" hidden><span class="listpanel"></span>${tubs}</div>` +
+    tab('tabB', 4, '반죽 서랍', -90) + tab('tabF', 320, '부재료 서랍', 90) +
     `<div class="bottompanel" style="left:6px;top:760px;width:378px;height:80px"></div>` +
     `<button id="trash" aria-label="버리기" style="left:14px;top:768px;width:64px;height:64px">${img('ui/baking/ui_btn_trash', 0, 0, 64, 64)}</button>` +
     `<button id="glove" aria-label="장갑: 뚜껑 닫기·뒤집기·꺼내기" aria-pressed="false" style="left:86px;top:768px;width:64px;height:64px">${img('ui/baking/ui_btn_glove', 0, 0, 64, 64)}</button>` +
@@ -469,11 +474,10 @@ function buildBake() {
   E.slots = [...bakeEl.querySelectorAll('[data-s]')]; E.gauges = [...bakeEl.querySelectorAll('[data-g]')];
   E.handles = [...bakeEl.querySelectorAll('[data-h]')]; E.cust = [...bakeEl.querySelectorAll('[data-c]')];
   E.shelf = [...bakeEl.querySelectorAll('[data-sh]')]; E.stars = [...bakeEl.querySelectorAll('[data-star]')];
-  E.glove = $('glove'); E.hand = $('hand'); E.handIc = $('handIc'); E.handTx = $('handTx');
+  E.tabB = $('tabB'); E.tabF = $('tabF'); E.glove = $('glove'); E.hand = $('hand'); E.handIc = $('handIc'); E.handTx = $('handTx');
   E.arc.hidden = save.reach !== 'front';
   g.slots.forEach((_, i) => drawSlot(i));
   drawPick(); drawShelf(); bindWheel();
-  ['bList', 'fList'].forEach(id => { const l = $(id); l.addEventListener('scroll', () => scrollEnds(l)); });
 }
 
 /* ---- 그리기 ---- */
@@ -499,12 +503,19 @@ function drawHand() {
   else if (p) { E.handIc.innerHTML = img('ui/baking/ui_tub_' + p.id, 18, 9, 52, 45); E.handTx.textContent = FILLS[p.id]; }
   else { E.handIc.innerHTML = ''; E.handTx.textContent = ''; }
 }
-function scrollEnds(l) {                         // 맨 위·맨 아래면 그쪽 화살표를 흐리게
-  const top = l.scrollTop <= 1, end = l.scrollTop + l.clientHeight >= l.scrollHeight - 1;
-  bakeEl.querySelectorAll(`[data-scroll="${l.id}"]`).forEach(b => b.classList.toggle('dim', b.dataset.dir === '-1' ? top : end));
+function setDrawer(d) {                           // d = 'B'(반죽) | 'F'(부재료) | null
+  g.drawer = d;
+  const E = g.el, open = {B: d === 'B', F: d === 'F'};
+  $('dim').hidden = !d; $('drawerB').hidden = !open.B; $('drawerF').hidden = !open.F;
+  E.tabB.style.left = (open.B ? 94 : 4) + 'px'; E.tabF.style.left = (open.F ? 168 : 320) + 'px';   // 열리면 손잡이가 서랍 끝에 붙음
+  E.tabB.lastChild.style.rotate = (open.B ? 90 : -90) + 'deg'; E.tabF.lastChild.style.rotate = (open.F ? -90 : 90) + 'deg';
+  E.tabB.setAttribute('aria-expanded', open.B); E.tabF.setAttribute('aria-expanded', open.F);
 }
 function drawPick() {
-  bakeEl.querySelectorAll('.list button').forEach(b => {
+  const E = g.el, p = g.pick;
+  E.tabB.children[1].src = A('ui/baking/ui_bowl_' + g.last.batter); E.tabF.children[1].src = A('ui/baking/ui_tub_' + g.last.fill);
+  E.tabB.classList.toggle('sel', p?.kind === 'batter'); E.tabF.classList.toggle('sel', p?.kind === 'fill');
+  bakeEl.querySelectorAll('.drawer button').forEach(b => {
     const on = !!g.pick && (b.dataset.batter || b.dataset.fill) === g.pick.id && (g.pick.kind === 'batter') === !!b.dataset.batter;
     b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on);
   });
@@ -596,7 +607,7 @@ function spend(n, i) {                             // 재료를 쓰는 순간 �
   g.spent += n; save.money -= n; persist();
   const a = (-90 + STEP * i + g.rot) * Math.PI / 180;
   g.fx[i]?.remove();                               // 같은 칸에서 연달아 쓰면 숫자가 겹치지 않게 마지막 것만
-  g.fx[i] = floatTxt('-' + won(n), CX + RC * Math.cos(a) - 18, CY + RC * Math.sin(a) - 34, 'cost');
+  g.fx[i] = floatTxt('-' + won(n), CX + RCS * Math.cos(a) - 18, CY + RCS * Math.sin(a) - 40, 'cost');
 }
 function wasted(it) { g.waste.n++; g.waste.cost += itemCost(it); }
 function floatTxt(t, x, y, cls = '') {
@@ -605,7 +616,7 @@ function floatTxt(t, x, y, cls = '') {
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function flyToHand(i, it) {                        // 꺼낸 붕어빵이 아래 '손에 든 것' 칸으로 날아감
-  const tx = 100, ty = 777, a = (-90 + STEP * i + g.rot) * Math.PI / 180, x = CX + RC * Math.cos(a) - 31, y = CY + RC * Math.sin(a) - 22;
+  const tx = 168, ty = 777, a = (-90 + STEP * i + g.rot) * Math.PI / 180, x = CX + RCS * Math.cos(a) - 31, y = CY + RCS * Math.sin(a) - 22;
   if (calm) return;
   const f = document.createElement('span');
   f.style.cssText = `position:absolute;left:0;top:0;width:62px;height:44px;z-index:8;pointer-events:none`;
@@ -627,12 +638,13 @@ bakeEl.addEventListener('click', e => {
   const h = g.hand;
   if (b.id === 'pauseBtn') { sfx('tap'); return openPause(); }
   if (b.id === 'trash') { if (h) { wasted(h); g.hand = null; drawHand(); sfx('trash'); } else shake(b); return; }
-  if (b.dataset.scroll) { const l = $(b.dataset.scroll); l.scrollBy({top: 52 * +b.dataset.dir, behavior: 'smooth'}); return; }
+  if (b.id === 'tabB' || b.id === 'tabF') { setDrawer(g.drawer === b.id[3] ? null : b.id[3]); sfx('tap'); return; }
+  if (b.id === 'dim') { setDrawer(null); return; }
   if (b.dataset.locked) return shake(b);
   if (b.id === 'glove') { g.pick = {kind: 'glove'}; drawPick(); sfx('tap'); return; }
   if (b.dataset.batter || b.dataset.fill) {
     g.pick = b.dataset.batter ? {kind: 'batter', id: b.dataset.batter} : {kind: 'fill', id: b.dataset.fill};
-    drawPick(); sfx('tap'); return;
+    g.last[g.pick.kind] = g.pick.id; setDrawer(null); drawPick(); sfx('tap'); return;   // 고르면 서랍이 닫힘
   }
   if (b.dataset.sh !== undefined) {
     const k = +b.dataset.sh, it = g.shelf[k];
@@ -703,7 +715,8 @@ function step(dt) {
     E.slots[i].classList.toggle('glow', front && (
       (s.st === 'empty' && pk?.kind === 'batter') || canAdd(s, pk) || (glove && (s.st === 'open' || gloveJob))));
   });
-  E.glove.classList.toggle('pulse', !glove && ready);                 // 뒤집거나 꺼낼 칸이 있으면 장갑 버튼이 두근
+  E.glove.classList.toggle('pulse', !glove && ready);
+  E.tabB.classList.toggle('pulse', !pk && !g.drawer);               // 처음엔 반죽 서랍부터                 // 뒤집거나 꺼낼 칸이 있으면 장갑 버튼이 두근
   // 진열대: 김 = 따끈함, 따끈한 개수 = 냄새
   let smell = 0;
   g.shelf.forEach((it, k) => { if (!it) return; const w = warmth(it); if (w > C.warm.smellAt) smell++; const st = E.shelf[k].querySelector('[data-steam]'); if (st) st.style.opacity = w > C.warm.steamAt ? 1 : 0; });
