@@ -68,7 +68,7 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .slot{position:absolute;width:56px;height:39px;margin:-19.5px 0 0 -28px}
 .slot img{inset:0;width:100%;height:100%}
 .stamps{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px;pointer-events:none}
-.stamps img{position:static;width:14px;height:14px}
+.stamps img{position:static;width:18px;height:18px}
 .handle{position:absolute;width:34px;height:40px;margin:-20px 0 0 -17px}
 .handle img{left:11px;top:9.5px;width:12px;height:21px}
 .gauge{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none}
@@ -193,7 +193,7 @@ function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offs
 
 // 붕어빵 = 반죽 색 몸통 + 아래 도장 (저장소 tools/compose_bungeoppang.py와 같은 규칙)
 function bung(batter, fills, w, x = 0, y = 0) {
-  const h = w * 111 / 170, d = h * 0.34, cx = w * 0.45, cy = h * 0.90, gap = w * 0.03;
+  const h = w * 111 / 170, d = h * 0.5, cx = w * 0.45, cy = h * 0.90, gap = w * 0.03;   // 도장 지름 = 몸통 높이 50% (34%는 작아서 안 보임)
   const xs = fills.length === 1 ? [cx - d / 2] : [cx - d - gap / 2, cx + gap / 2];
   return `<span class="bung" style="left:${x}px;top:${y}px;width:${w}px;height:${(cy + d / 2).toFixed(1)}px">` +
     `<img src="${A('props/bungeoppang/prop_bung_body_' + batter)}" alt="" style="left:0;top:0;width:${w}px;height:${h.toFixed(1)}px">` +
@@ -568,14 +568,14 @@ function bagTag(bag) {                             // 봉투 앞에 붙인 쪽�
   bag.forEach(it => { const k = kinds.find(r => sameItem(r.it, it)); k ? k.n++ : kinds.push({it, n: 1}); });
   if (!kinds.length) return '';
   const rows = kinds.length > 3 ? [...kinds.slice(0, 2), {more: kinds.length - 2}] : kinds;
-  return `<span class="tag" style="left:${BAGC - 23}px;top:${rows.length > 2 ? 13 : 17}px;height:${rows.length * 15 + 3}px">` +
-    rows.map((r, j) => r.more ? `<span class="t" style="left:6px;top:${4 + 15 * j}px;font-size:11px">+${r.more}</span>`
-      : mini(r.it, 2, 1 + 15 * j) + `<span class="t" style="left:26px;top:${4 + 15 * j}px;font-size:11px">×${r.n}</span>`).join('') + '</span>';
+  return `<span class="tag" style="left:${BAGC - 23}px;top:${rows.length > 2 ? 9 : 14}px;height:${rows.length * 17 + 3}px">` +
+    rows.map((r, j) => r.more ? `<span class="t" style="left:6px;top:${5 + 17 * j}px;font-size:11px">+${r.more}</span>`
+      : mini(r.it, 1, 1 + 17 * j) + `<span class="t" style="left:29px;top:${5 + 17 * j}px;font-size:11px">×${r.n}</span>`).join('') + '</span>';
 }
 function mini(it, x, y) {                          // 쪽지용 작은 붕어빵: 도장을 크게 그려 작은 크기에서도 부재료가 보이게
-  const d = it.fill.length > 1 ? 8 : 9, xs = it.fill.length > 1 ? [2.5, 11.5] : [6.5];
-  return `<span class="bung" style="left:${x}px;top:${y}px;width:22px;height:16px"><img src="${A('props/bungeoppang/prop_bung_body_' + it.batter)}" alt="" style="left:0;top:0;width:22px;height:14.4px">` +
-    it.fill.map((f, k) => `<img src="${A('props/bungeoppang/prop_bung_stamp_' + f)}" alt="" style="left:${xs[k]}px;top:7px;width:${d}px;height:${d}px">`).join('') + '</span>';
+  const d = it.fill.length > 1 ? 11 : 13, xs = it.fill.length > 1 ? [1.5, 13.5] : [5.2];
+  return `<span class="bung" style="left:${x}px;top:${y}px;width:26px;height:21px"><img src="${A('props/bungeoppang/prop_bung_body_' + it.batter)}" alt="" style="left:0;top:0;width:26px;height:17px">` +
+    it.fill.map((f, k) => `<img src="${A('props/bungeoppang/prop_bung_stamp_' + f)}" alt="" style="left:${xs[k]}px;top:${17 - d * .75}px;width:${d}px;height:${d}px">`).join('') + '</span>';
 }
 const countText = keys => Object.entries(keys.reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {})).map(([k, n]) => `${CONFIG.menu[k] ? menuName(k) : k} ${n}개`).join(', ');
 function drawCust(k) {

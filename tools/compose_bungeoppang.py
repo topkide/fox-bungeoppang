@@ -14,7 +14,7 @@ FILLINGS = ['redbean', 'custard', 'pizza', 'chocohazelnut', 'banana',
             'strawberry', 'matchacream', 'yogurt', 'creamcheese', 'mochi']
 STAMP_X = 0.45          # stamp row centre, fraction of body width (belly, not the tail fin)
 STAMP_Y = 0.90          # stamp centre, fraction of body height: on the bottom edge, under the fish
-STAMP_H = 0.34          # stamp diameter as a fraction of the body height
+STAMP_H = 0.5           # stamp diameter as a fraction of the body height (0.34 was too small to read, 2026-12-05)
 GAP = 0.03              # gap between two stamps, fraction of body width
 
 
