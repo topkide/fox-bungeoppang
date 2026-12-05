@@ -107,6 +107,7 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .rc-thanks{height:62px;display:flex;align-items:center;font-size:15px;color:#9a7a5e}
 .rc-stamp{left:auto;right:4px;bottom:-6px;width:80px;height:78px;opacity:.88;rotate:-14deg;animation:stampIn .32s both}
 .rc-wrap .big{width:300px;animation:rcRow .3s both}
+.rc-wrap.skip *{animation:none!important}
 @keyframes rcIn{from{translate:0 640px}}@keyframes rcRow{from{opacity:0}}@keyframes pop{from{scale:0}70%{scale:1.15}}
 @keyframes stampIn{from{opacity:0;scale:1.9}65%{opacity:.88;scale:.9}}
 .earn{display:flex;align-items:center;justify-content:center;gap:8px;font-size:30px}.earn img{position:static;width:30px;height:30px}
@@ -373,9 +374,13 @@ function openResult() {
   stamp.style.animationDelay = tStamp + 'ms';
   pop.querySelectorAll('[data-star]').forEach((el, i) => el.style.animationDelay = (tStamp + 300 + i * 220) + 'ms');
   pop.querySelector('.big').style.animationDelay = (tStamp + 300) + 'ms';
-  setTimeout(() => sfx('print'), t0);
-  setTimeout(() => sfx('stamp'), tStamp);
-  for (let i = 0; i < n; i++) setTimeout(() => sfx('done'), tStamp + 300 + i * 220);
+  const wrap = pop.querySelector('.rc-wrap'), timers = [setTimeout(() => sfx('print'), t0), setTimeout(() => { sfx('stamp'); stamped = true; }, tStamp)];
+  let stamped = false;
+  for (let i = 0; i < n; i++) timers.push(setTimeout(() => sfx('done'), tStamp + 300 + i * 220));
+  wrap.addEventListener('click', e => {             // 영수증을 탭하면 출력 연출을 건너뜀
+    if (e.target.closest('button') || wrap.classList.contains('skip')) return;
+    timers.forEach(clearTimeout); wrap.classList.add('skip'); if (!stamped) sfx('stamp');
+  });
   pop.querySelector('.big').focus({preventScroll: true});
 }
 pop.addEventListener('click', e => {
