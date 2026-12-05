@@ -71,7 +71,6 @@
 ### ② 손님 (손님 1명 기준, 가운데 x = 70 · 195 · 320)
 | 파일 | 위치 | 크기 | 비고 |
 |---|---|---|---|
-| `ui/baking/ui_patience_{green,yellow,red,empty}.png` | x−31 + 16 × i, 84 | 14 × 8 | 인내심 칸 4개 |
 | `ui/common/ui_bubble.png` | x−30, 94 | 76 × 70 | 주문 말풍선 = 레시피 (레시피 버튼 없음) |
 | `props/bungeoppang/combos/prop_bung_{반죽}_{부재료}[_{부재료}].png` | x−21, 107 | 58 × 41 | 말풍선 안 주문 = 완성 붕어빵 그림 (엔진은 몸통 + 도장 합성) |
 | `characters/customers/char_cust_{rabbit,bear,cat}_{normal,happy,angry}.png` | x−48, 161 | 96 × 111 | 아래 끝이 카운터 윗선 +6 (272). 9장 모두 같은 크기·같은 기준선 |
@@ -98,7 +97,7 @@
 | `props/bungeoppang/prop_bung_stamp_{부재료}.png` | 칸 가운데 (회전 없이 똑바로) | 14 × 14 (2개면 13 × 13, 간격 2) | 칸에 넣은 부재료. 닫힌 칸에도 표시 |
 | `props/mold/prop_mold_divider.png` | 칸 사이 각도, 반지름 66.7 | 6 × 59 | |
 | `props/mold/prop_mold_handle.png` / `_glow` | 칸 각도, 반지름 117 | 12 × 21 | 열린 칸만. 뒤집을 때 빛남 |
-| `props/mold/prop_mold_gauge_ring.png` | 칸 각도, 반지름 42.5 | 18 × 18 | 닫힌 칸만. 채움은 엔진 |
+| `props/mold/prop_mold_gauge_ring.png` | 칸 각도, 반지름 42.5 | 18 × 18 | 닫힌 칸만. 굽는 시간 표시, 채움은 엔진 |
 | `props/mold/prop_mold_hub.png` | 172, 512 | 46 × 46 | |
 | `props/mold/prop_mold_front_arc.png` | 80, 592 | 230 × 73 | 손 닿는 자리 (맨 아래 칸 3개) |
 
