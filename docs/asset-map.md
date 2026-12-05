@@ -107,3 +107,13 @@
 | `ui/common/ui_panel_next_upgrade.png` | 6, 760 | 378 × 80 | 9-slice |
 | `ui/baking/ui_btn_trash.png` | 14, 768 | 64 × 64 | 버리기 |
 | `ui/baking/ui_hand_slot.png` + 든 재료 그림 | 88, 767 / 104, 777 | 288 × 66 / 54 × 46 | 든 재료 이름 "초코 반죽" |
+
+## 하루 정산 영수증 (`Receipt`, 화면 위 어둡게 + 가운데 정렬)
+| 파일 | 위치 | 크기 | 글자 칸 |
+|---|---|---|---|
+| `ui/baking/ui_star_full.png` / `ui_star_empty.png` ×3 | 영수증 위 가운데, 간격 12 | 52 × 52 | |
+| `ui/result/ui_receipt_paper.png` | 가운데, 가로 45 ~ 345 | 300 × 내용 높이 | 9-slice, 안쪽 여백 좌우 21 |
+| `ui/result/ui_receipt_logo.png` | 영수증 위쪽 가운데 | 58 × 59 | 아래에 가게 이름 20pt, 지역 · 날짜 13pt |
+| 판 붕어빵 줄 (붕어빵 그림 조합) | 줄 높이 34 | 40 × 31 | 이름 16pt · ×개수 · 금액 |
+| `ui/result/ui_receipt_stamp.png` | 영수증 오른쪽 아래 (오른쪽 4, 아래 −6), −14° | 80 × 78 | 왼쪽에 "감사합니다 · 또 오세요" |
+| `ui/common/ui_btn_orange_normal.png` | 영수증 아래 12 | 300 × 60 | 메인으로 |

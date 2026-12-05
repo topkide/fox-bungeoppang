@@ -90,13 +90,25 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .scroll-y{overflow-y:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y;padding:2px}
 .seg{display:flex;gap:8px}.seg button{position:relative;flex:1;height:48px;border-radius:12px;border:3px solid #c9a27a;background:#fff9ea;font-size:17px}
 .seg button[aria-pressed=true]{background:#ffd08a;border-color:#6b3f2a}
-.stars{display:flex;justify-content:center;gap:10px;height:56px}.stars img{position:static;width:56px;height:56px}
-.sold{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
-.chip{display:flex;align-items:center;gap:2px;font-size:20px}.chip .ic{position:relative;width:52px;height:40px}
-.ledger{display:flex;flex-direction:column;gap:6px;padding:10px 14px;background:#fff9ea;border:3px solid #c9a27a;border-radius:16px;font-size:19px}
-.ledger>div{display:flex;justify-content:space-between;align-items:center}.ledger b{font-weight:400;display:flex;align-items:center;gap:6px}
-.ledger .minus{color:#c8423f}.ledger .sub{font-size:15px;color:#9a7a5e;padding-left:14px;margin-top:-4px}
-.ledger .total{border-top:2px dashed #c9a27a;padding-top:8px;font-size:26px}.ledger img{position:static;width:26px;height:26px}
+.rc-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.rc-stars{display:flex;gap:12px;height:52px}.rc-stars img{position:static;width:52px;height:52px;animation:pop .35s both}
+.receipt{position:relative;width:300px;box-sizing:border-box;border-style:solid;border-width:22px 7px;border-image:url(art/ui/result/ui_receipt_paper.png) 63 18 64 16 fill / 22px 7px 22px 6px stretch;
+  padding:0 14px 4px;color:#5a3a28;font-size:17px;filter:drop-shadow(0 6px 0 rgba(30,18,40,.35));animation:rcIn .8s cubic-bezier(.2,.7,.3,1) both}
+.receipt>*{animation:rcRow .2s both}
+.rc-logo{position:static;display:block;width:58px;height:59px;margin:0 auto 2px}
+.rc-shop{text-align:center;font-size:20px;line-height:1.2}.rc-sub{text-align:center;font-size:13px;color:#9a7a5e;margin-top:2px}
+.rc-cut{height:0;border-top:2px dashed #c9a27a;margin:8px 0}
+.rc-row{display:flex;align-items:center;gap:6px;height:34px}.rc-row .ic{position:relative;width:40px;height:31px;flex:none}
+.rc-row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}.rc-row .q{width:34px;text-align:right;color:#9a7a5e;font-size:15px}.rc-row b{width:62px;text-align:right;font-weight:400}
+.rc-empty{text-align:center;color:#9a7a5e;font-size:15px;padding:4px 0}
+.rc-line{display:flex;justify-content:space-between;align-items:center;height:28px}.rc-line b{font-weight:400;display:flex;align-items:center;gap:5px}
+.rc-line .minus{color:#c8423f}.rc-line.sub{font-size:14px;color:#9a7a5e;padding-left:12px;height:22px;margin-top:-4px}
+.rc-line.total{font-size:26px;height:40px}.rc-line img{position:static;width:26px;height:26px}
+.rc-thanks{height:62px;display:flex;align-items:center;font-size:15px;color:#9a7a5e}
+.rc-stamp{left:auto;right:4px;bottom:-6px;width:80px;height:78px;opacity:.88;rotate:-14deg;animation:stampIn .32s both}
+.rc-wrap .big{width:300px;animation:rcRow .3s both}
+@keyframes rcIn{from{translate:0 640px}}@keyframes rcRow{from{opacity:0}}@keyframes pop{from{scale:0}70%{scale:1.15}}
+@keyframes stampIn{from{opacity:0;scale:1.9}65%{opacity:.88;scale:.9}}
 .earn{display:flex;align-items:center;justify-content:center;gap:8px;font-size:30px}.earn img{position:static;width:30px;height:30px}
 </style>
 <div id="pop" hidden></div>
@@ -184,9 +196,35 @@ function itemName(b, fills) {
   return id ? menuName(id) : BATTERS[b] + (fills.length ? ' ' + fills.map(f => FILLS[f]).join('·') : '') + ' 붕어빵';
 }
 
+/* ================= 소리 (ElevenLabs로 만든 mp3, Web Audio로 재생) ================= */
+const SFX_VOL = {tap: .45, pour: .8, plop: .9, lid: .6, flip: .7, done: .35, takeout: .7, coin: .6, trash: .7, customer: .45, print: .6, stamp: .9, dayend: .55};
+const BGM_VOL = .32;
+const SND = {ctx: null, buf: {}, bgm: null};
+function audioInit() {                              // 브라우저는 첫 터치 뒤에만 소리를 낼 수 있음
+  if (SND.ctx) return SND.ctx.state === 'suspended' && SND.ctx.resume();
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  SND.ctx = new AC();
+  [...Object.keys(SFX_VOL), 'bgm'].forEach(k => fetch(k === 'bgm' ? 'audio/bgm/bgm_stall_loop.mp3' : `audio/sfx/sfx_${k}.mp3`)
+    .then(r => r.arrayBuffer()).then(b => SND.ctx.decodeAudioData(b)).then(d => { SND.buf[k] = d; if (k === 'bgm') bgmUpdate(); }).catch(() => {}));
+}
+function sfx(k) {
+  const c = SND.ctx, b = SND.buf[k]; if (!save.sfx || !c || !b) return;
+  const src = c.createBufferSource(), gn = c.createGain(); src.buffer = b; gn.gain.value = SFX_VOL[k];
+  src.connect(gn).connect(c.destination); src.start();
+}
+function bgmUpdate() {
+  const c = SND.ctx, b = SND.buf.bgm; if (!c || !b) return;
+  if (save.bgm && !SND.bgm) {
+    const src = c.createBufferSource(), gn = c.createGain(); src.buffer = b; src.loop = true; gn.gain.value = BGM_VOL;
+    src.connect(gn).connect(c.destination); src.start(); SND.bgm = src;
+  } else if (!save.bgm && SND.bgm) { SND.bgm.stop(); SND.bgm = null; }
+}
+document.addEventListener('pointerdown', audioInit, {passive: true});
+document.addEventListener('visibilitychange', () => SND.ctx && (document.hidden ? SND.ctx.suspend() : SND.ctx.resume()));
+
 /* ================= 저장 (이 브라우저에만, 없으면 그냥 처음부터) ================= */
 const KEY = 'fox-bung-proto-v1';
-let save = {money: CONFIG.startMoney, bought: [], reach: CONFIG.reach};
+let save = {money: CONFIG.startMoney, bought: [], reach: CONFIG.reach, bgm: true, sfx: true};
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.bought)) save = Object.assign(save, s); } catch (e) {}
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 const has = id => save.bought.includes(id);
@@ -255,6 +293,7 @@ function renderMain() {
 }
 mainEl.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (!b.getAttribute('aria-disabled')) sfx('tap');
   if (b.id === 'goBake') startDay();
   else if (b.id === 'setBtn') openSettings();
   else if (b.id === 'upArrow') openUpgrades();
@@ -287,39 +326,70 @@ function openSettings() {
   openPop('set', `<h2>설정</h2>
     <div style="font-size:17px;margin:2px 4px -4px">틀에서 탭할 수 있는 칸</div>
     <div class="seg"><button data-reach="front" aria-pressed="${save.reach === 'front'}">앞쪽 3칸만</button><button data-reach="any" aria-pressed="${save.reach === 'any'}">모든 칸</button></div>
+    <div style="font-size:17px;margin:2px 4px -4px">배경음악</div>
+    <div class="seg"><button data-snd="bgm" data-on="1" aria-pressed="${save.bgm}">켜기</button><button data-snd="bgm" data-on="" aria-pressed="${!save.bgm}">끄기</button></div>
+    <div style="font-size:17px;margin:2px 4px -4px">효과음</div>
+    <div class="seg"><button data-snd="sfx" data-on="1" aria-pressed="${save.sfx}">켜기</button><button data-snd="sfx" data-on="" aria-pressed="${!save.sfx}">끄기</button></div>
     <button class="big plain" data-act="cheat"><img src="${A('ui/icons/icon_coin')}" alt="">테스트용 +1,000</button>
     <button class="big plain" data-act="reset">처음부터 다시</button>`);
 }
 function openPause() {
   g.paused = true;
-  openPop('pause', `<h2>잠시 멈춤</h2><button class="big" data-act="resume">계속하기</button><button class="big plain" data-act="end">영업 마치기</button>`, false);
+  const on = save.bgm || save.sfx;
+  openPop('pause', `<h2>잠시 멈춤</h2><button class="big" data-act="resume">계속하기</button><button class="big plain" data-act="sound">${on ? '소리 끄기' : '소리 켜기'}</button><button class="big plain" data-act="end">영업 마치기</button>`, false);
 }
 function openResult() {
-  const net = g.earned - g.spent, n = CONFIG.stars.filter(s => net >= s).length;
-  const sold = Object.entries(g.sold), cnt = sold.reduce((a, [, c]) => a + c, 0);
-  const chips = sold.map(([id, c]) => { const m = CONFIG.menu[id];
-    return `<span class="chip" role="img" aria-label="${esc(menuName(id))} ${c}개"><span class="ic">${bung(m.batter, m.fill, 52)}</span>×${c}</span>`; }).join('');
-  openPop('result', `<h2>오늘 영업 끝</h2>
-    <div class="stars">${[0, 1, 2].map(i => `<img src="${A(i < n ? 'ui/baking/ui_star_full' : 'ui/baking/ui_star_empty')}" alt="">`).join('')}</div>
-    ${chips ? `<div class="sold">${chips}</div>` : ''}
-    <div class="ledger">
-      <div><span>매출 ${cnt}개</span><b>+${won(g.earned)}</b></div>
-      <div><span>재료비</span><b class="minus">-${won(g.spent)}</b></div>
-      ${g.waste.n ? `<div class="sub"><span>못 판 붕어빵 ${g.waste.n}개</span><b>${won(g.waste.cost)}</b></div>` : ''}
-      <div class="total"><span>순이익</span><b class="${net < 0 ? 'minus' : ''}"><img src="${A('ui/icons/icon_coin')}" alt="">${won(net)}</b></div>
+  const net = g.earned - g.spent, n = CONFIG.stars.filter(s => net >= s).length, sold = Object.entries(g.sold);
+  const now = new Date(), two = v => String(v).padStart(2, '0');
+  const when = `${now.getFullYear()}.${two(now.getMonth() + 1)}.${two(now.getDate())} ${two(now.getHours())}:${two(now.getMinutes())}`;
+  const rows = sold.length ? sold.map(([id, c]) => { const m = CONFIG.menu[id];
+    return `<div class="rc-row"><span class="ic">${bung(m.batter, m.fill, 40)}</span><span class="nm">${esc(menuName(id))}</span><span class="q">×${c}</span><b>${won(g.soldAmt[id])}</b></div>`; }).join('')
+    : '<div class="rc-empty">판 붕어빵 없음</div>';
+  pop.dataset.kind = 'result';
+  pop.innerHTML = `<div class="rc-wrap" role="dialog" aria-modal="true" aria-label="오늘 영업 정산">
+    <div class="rc-stars" role="img" aria-label="별 ${n}개">${[0, 1, 2].map(i => `<img data-star src="${A(i < n ? 'ui/baking/ui_star_full' : 'ui/baking/ui_star_empty')}" alt="">`).join('')}</div>
+    <div class="receipt">
+      <img class="rc-logo" src="${A('ui/result/ui_receipt_logo')}" alt="">
+      <div class="rc-shop">여우의 붕어빵 가게</div>
+      <div class="rc-sub">동네 골목 · ${when}</div>
+      <div class="rc-cut"></div>${rows}<div class="rc-cut"></div>
+      <div class="rc-line"><span>매출</span><b>+${won(g.earned)}</b></div>
+      <div class="rc-line"><span>재료비</span><b class="minus">-${won(g.spent)}</b></div>
+      ${g.waste.n ? `<div class="rc-line sub"><span>못 판 붕어빵 ${g.waste.n}개</span><b>${won(g.waste.cost)}</b></div>` : ''}
+      <div class="rc-cut"></div>
+      <div class="rc-line total"><span>순이익</span><b class="${net < 0 ? 'minus' : ''}"><img src="${A('ui/icons/icon_coin')}" alt="">${won(net)}</b></div>
+      <div class="rc-thanks">감사합니다 · 또 오세요</div>
+      <img class="rc-stamp" src="${A('ui/result/ui_receipt_stamp')}" alt="">
     </div>
-    <button class="big" data-act="home">메인으로</button>`, false);
-  pop.querySelector('.stars').setAttribute('aria-label', `별 ${n}개`);
+    <button class="big" data-act="home">메인으로</button>
+  </div>`;
+  pop.hidden = false;
+  // 순서: 마감 종 → 영수증 출력(줄이 하나씩) → 도장 쾅 → 별
+  const items = [...pop.querySelectorAll('.receipt>*:not(.rc-stamp)')], stamp = pop.querySelector('.rc-stamp');
+  const t0 = calm ? 0 : 450, step = calm ? 0 : 80, tStamp = calm ? 0 : t0 + 350 + items.length * step + 150;
+  sfx('dayend');
+  pop.querySelector('.receipt').style.animationDelay = t0 + 'ms';
+  items.forEach((el, i) => el.style.animationDelay = (t0 + 350 + i * step) + 'ms');
+  stamp.style.animationDelay = tStamp + 'ms';
+  pop.querySelectorAll('[data-star]').forEach((el, i) => el.style.animationDelay = (tStamp + 300 + i * 220) + 'ms');
+  pop.querySelector('.big').style.animationDelay = (tStamp + 300) + 'ms';
+  setTimeout(() => sfx('print'), t0);
+  setTimeout(() => sfx('stamp'), tStamp);
+  for (let i = 0; i < n; i++) setTimeout(() => sfx('done'), tStamp + 300 + i * 220);
+  pop.querySelector('.big').focus({preventScroll: true});
 }
 pop.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const act = b.dataset.act;
   if (b.dataset.buy) { const u = CONFIG.upgrades.find(x => x.id === b.dataset.buy); if (u && canBuy(u)) buy(u); return; }
+  sfx('tap');
   if (b.dataset.reach) { save.reach = b.dataset.reach; persist(); openSettings(); return; }
+  if (b.dataset.snd) { save[b.dataset.snd] = !!b.dataset.on; persist(); bgmUpdate(); openSettings(); return; }
+  if (act === 'sound') { const on = !(save.bgm || save.sfx); save.bgm = save.sfx = on; persist(); bgmUpdate(); b.textContent = on ? '소리 끄기' : '소리 켜기'; return; }
   if (act === 'close') closePop();
   else if (act === 'cheat') { save.money += 1000; persist(); renderMain(); }
   else if (act === 'reset') {
-    if (b.dataset.sure) { save = {money: CONFIG.startMoney, bought: [], reach: CONFIG.reach}; persist(); renderMain(); closePop(); }
+    if (b.dataset.sure) { save = {money: CONFIG.startMoney, bought: [], reach: CONFIG.reach, bgm: save.bgm, sfx: save.sfx}; persist(); renderMain(); closePop(); }
     else { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 초기화'; }
   }
   else if (act === 'resume') { closePop(); g.paused = false; }
@@ -336,7 +406,7 @@ let g = null;
 
 function startDay() {
   const open = new Set(FRONT.slice(0, openCount()));
-  g = {t: 0, earned: 0, spent: 0, sold: {}, waste: {n: 0, cost: 0}, fx: [], hand: null, pick: null, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
+  g = {t: 0, earned: 0, spent: 0, sold: {}, soldAmt: {}, waste: {n: 0, cost: 0}, fx: [], hand: null, pick: null, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
     slots: Array.from({length: N}, (_, i) => ({st: open.has(i) ? 'empty' : 'locked', batter: null, fill: [], p: 0, qa: null})),
     shelf: Array(6).fill(null), cust: [null, null, null], el: {}};
   buildBake();
@@ -492,19 +562,19 @@ function outOfReach(i) {
   g.el.arc.classList.remove('nudge'); void g.el.arc.offsetWidth; g.el.arc.classList.add('nudge');
   return true;
 }
-function closeLid(s) { s.st = 'cookA'; s.p = 0; s.T = bakeTime(s.batter, s.fill) / 2; }   // 한 면 = 굽는 시간의 절반
+function closeLid(s) { s.st = 'cookA'; s.p = 0; s.T = bakeTime(s.batter, s.fill) / 2; sfx('lid'); }   // 한 면 = 굽는 시간의 절반
 const canAdd = (s, p) => s.st === 'open' && p && p.kind === 'fill' && s.fill.length < 2 && !s.fill.includes(p.id);
 function tapSlot(i) {
   const s = g.slots[i], p = g.pick, h = g.hand, el = g.el.slots[i];
   if (s.st === 'locked') return shake(el);
   if (outOfReach(i)) return;
-  if (s.st === 'empty' && p && p.kind === 'batter') { Object.assign(s, {st: 'open', batter: p.id, fill: []}); spend(CONFIG.cost.batter[p.id], i); }   // 고른 재료는 그대로 남음
-  else if (canAdd(s, p)) { s.fill.push(p.id); s.fill.sort((a, b) => fillOrder(a) - fillOrder(b)); spend(CONFIG.cost.fill[p.id], i); }
+  if (s.st === 'empty' && p && p.kind === 'batter') { Object.assign(s, {st: 'open', batter: p.id, fill: []}); spend(CONFIG.cost.batter[p.id], i); sfx('pour'); }   // 고른 재료는 그대로 남음
+  else if (canAdd(s, p)) { s.fill.push(p.id); s.fill.sort((a, b) => fillOrder(a) - fillOrder(b)); spend(CONFIG.cost.fill[p.id], i); sfx('plop'); }
   else if (s.st === 'open') closeLid(s);                                           // 더 넣을 게 없는 칸 탭 = 뚜껑 닫기
   else if (s.st === 'cookA' && s.p >= 1) return flip(i);                           // 앞면 다 익은 칸 탭 = 뒤집기 (손잡이와 같음)
   else if (s.st === 'cookB' && s.p >= 1 && !h) {                                   // 다 구워진 칸 탭 = 꺼내기
     g.hand = {kind: 'bung', batter: s.batter, fill: s.fill.slice(), made: g.t};
-    flyToHand(i, g.hand);
+    flyToHand(i, g.hand); sfx('takeout');
     Object.assign(s, {st: 'empty', batter: null, fill: [], p: 0});
   }
   else return shake(el);
@@ -535,7 +605,7 @@ function flyToHand(i, it) {                        // 꺼낸 붕어빵이 아래
 }
 function flip(i) {
   const s = g.slots[i];
-  s.st = 'cookB'; s.p = 0;
+  s.st = 'cookB'; s.p = 0; sfx('flip');
   g.el.slots[i].animate([{scale: '1 1'}, {scale: '1 .1'}, {scale: '1 1'}], {duration: 260});
   drawSlot(i);
 }
@@ -552,20 +622,20 @@ bakeEl.addEventListener('click', e => {
   if (!g || g.paused) return;
   const b = e.target.closest('button'); if (!b || b.closest('#wheelArea')) return;
   const h = g.hand;
-  if (b.id === 'pauseBtn') return openPause();
-  if (b.id === 'trash') { if (h) { wasted(h); g.hand = null; drawHand(); } else shake(b); return; }
+  if (b.id === 'pauseBtn') { sfx('tap'); return openPause(); }
+  if (b.id === 'trash') { if (h) { wasted(h); g.hand = null; drawHand(); sfx('trash'); } else shake(b); return; }
   if (b.dataset.scroll) { const l = $(b.dataset.scroll); l.scrollBy({top: 52 * +b.dataset.dir, behavior: 'smooth'}); return; }
   if (b.dataset.locked) return shake(b);
   if (b.dataset.batter || b.dataset.fill) {
     g.pick = b.dataset.batter ? {kind: 'batter', id: b.dataset.batter} : {kind: 'fill', id: b.dataset.fill};
-    drawPick(); return;
+    drawPick(); sfx('tap'); return;
   }
   if (b.dataset.sh !== undefined) {
     const k = +b.dataset.sh, it = g.shelf[k];
     if (h && !it) { g.shelf[k] = {batter: h.batter, fill: h.fill, made: h.made}; g.hand = null; }
     else if (!h && it) { g.hand = Object.assign({kind: 'bung'}, it); g.shelf[k] = null; }
     else return shake(b);
-    drawShelf(); drawHand(); return;
+    drawShelf(); drawHand(); sfx('tap'); return;
   }
   if (b.dataset.c !== undefined) {
     const k = +b.dataset.c, c = g.cust[k];
@@ -582,7 +652,7 @@ const warmth = it => Math.max(0, 1 - (g.t - it.made) / CONFIG.warm.coolTime);
 function sell(k, it) {
   const c = g.cust[k], m = CONFIG.menu[c.menu];
   const price = Math.round(m.price * (1 + CONFIG.priceStep * priceLevel(c.menu)) * (1 + CONFIG.warm.bonus * warmth(it)) / 10) * 10;
-  g.earned += price; save.money += price; g.sold[c.menu] = (g.sold[c.menu] || 0) + 1; persist(); c.done = true;
+  g.earned += price; save.money += price; g.sold[c.menu] = (g.sold[c.menu] || 0) + 1; g.soldAmt[c.menu] = (g.soldAmt[c.menu] || 0) + price; persist(); c.done = true; sfx('coin');
   g.el.cust[k].querySelector('[data-face]').src = A('characters/customers/char_cust_' + c.animal + '_happy');
   floatTxt('+' + won(price), CUST_X[k] - 30, 130);
   setTimeout(() => leave(k), 700);
@@ -616,7 +686,7 @@ function step(dt) {
       const was = s.p;
       s.p = Math.min(1, s.p + dt / s.T);
       ok = s.p >= 1;
-      if (ok && was < 1) drawSlot(i);                                  // 앞면: 뒤집을 차례 / 뒷면: 뚜껑이 열림
+      if (ok && was < 1) { drawSlot(i); sfx('done'); }                                  // 앞면: 뒤집을 차례 / 뒷면: 뚜껑이 열림
       E.gauges[i].style.background = `conic-gradient(${ok ? '#7bd36b' : '#ffb347'} ${(s.p * 360).toFixed(0)}deg, #5b4a52 0)`;
     }
     const want = s.st === 'locked' ? '' : s.st === 'cookA' && ok ? 'prop_mold_handle_glow' : 'prop_mold_handle';
@@ -637,7 +707,7 @@ function step(dt) {
     if (g.spawnIn <= 0 && free.length) {
       const k = free[Math.floor(Math.random() * free.length)], menus = unlockedMenus();
       g.cust[k] = {animal: ANIMALS[Math.floor(Math.random() * 3)], menu: menus[Math.floor(Math.random() * menus.length)], wait: 0};
-      drawCust(k);
+      drawCust(k); sfx('customer');
       g.spawnIn = C.customer.interval / (1 + C.customer.smellBoost * smell) * (0.7 + Math.random() * 0.6);
     }
   }
