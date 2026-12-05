@@ -46,6 +46,17 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 <style>
 .fox{position:absolute;left:130px;top:234px;width:80px;height:80px;clip-path:inset(0 0 31px 0);background:url(art/characters/fox/frames/char_fox_idle_strip.png) 0 0/320px 80px no-repeat;animation:foxidle .9s steps(4) infinite}
 @keyframes foxidle{to{background-position:-320px 0}}
+.fox.bake{background-image:url(art/characters/fox/frames/char_fox_bake_strip.png)}
+/* 메인 화면 주민: 그림 4장 중 data-p에 맞는 것만, 왼쪽을 보면 몸만 뒤집음 */
+#npcs{position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none}
+.npc{position:absolute;left:0;top:0;height:70px;transform-origin:50% 100%;pointer-events:auto}
+.npc .bd{position:absolute;inset:0}.npc.l .bd{scale:-1 1}
+.npc .bd img{display:none;width:100%;height:100%}
+.npc[data-p=w1] .w1,.npc[data-p=w2] .w2,.npc[data-p=st] .st,.npc[data-p=eat] .eat{display:block}
+.npc .eat~.stm{display:none}.npc[data-p=eat] .stm{display:block}
+.emo{position:absolute;left:50%;top:-26px;width:26px;height:26px;margin-left:-13px;animation:emo 1.4s ease-out forwards}
+.emo.want{width:34px;height:28px;margin-left:-17px;top:-32px;background:#fff7e8;border:2px solid #8a4b16;border-radius:14px;animation:none}
+@keyframes emo{0%{scale:0;opacity:0}15%{scale:1.15;opacity:1}30%{scale:1}80%{opacity:1;translate:0 -8px}100%{opacity:0;translate:0 -14px}}
 </style>
 <section id="main" class="screen" aria-label="메인 화면"></section>
 
@@ -295,6 +306,7 @@ function renderMain() {
     `<svg width="390" height="140" viewBox="0 0 390 140" aria-hidden="true" style="position:absolute;left:0;top:290px;pointer-events:none">` +
     `<path d="M150 18 C 120 40, 96 10, 70 34 S 30 52, 4 44" fill="none" stroke="#fff6e4" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10" opacity=".9"/>` +
     `<path d="M240 18 C 270 42, 292 12, 318 36 S 360 56, 388 46" fill="none" stroke="#fff6e4" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10" opacity=".9"/></svg>` +
+    `<div id="npcs"></div>` +
     img('ui/common/ui_topbar_bg', 6, 6, 378, 52) +
     img('ui/common/ui_level_badge', 12, 12, 58, 34) + txt('Lv.' + (done + 1), 12, 20, 58, 17, 'text-align:center') +
     txt('동네 골목', 76, 13, 96, 15, 'color:#fff1d6') +
@@ -308,6 +320,7 @@ function renderMain() {
     `<button class="dim" aria-label="꾸미기 (준비 중)" aria-disabled="true" style="left:8px;top:762px;width:70px;height:70px">${img('ui/common/ui_btn_square_small', 0, 0, 70, 70)}${img('ui/icons/icon_deco', 12, 8, 46, 28)}${txt('꾸미기', 0, 44, 70, 14, 'text-align:center')}</button>` +
     `<button id="goBake" aria-label="붕어빵 만들기" style="left:86px;top:762px;width:296px;height:72px">${img('ui/common/ui_btn_orange_normal', 0, 0, 296, 72)}${img('ui/icons/icon_mold', 16, 12, 40, 44)}${txt('붕어빵 만들기', 60, 24, 220, 24, 'text-align:center;color:#fff7e8')}</button>`;
   mainEl.querySelectorAll('.t').forEach(t => { if (t.closest('#goBake')) t.classList.add('sh'); if (t.closest('#upBuy')) t.classList.add('shg'); });
+  mainEl.querySelector('#npcs').replaceWith(town.layer);
 }
 mainEl.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -913,6 +926,94 @@ function step(dt) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && g && !g.paused) openPause(); });
 
+/* ---- 메인 화면 주민: 지나가기 → 냄새 맡고 멈춤 → 줄 서기 → 붕어빵 받아 먹으며 떠나기, 아래 광장은 산책 ---- */
+const TOWN = {
+  qx: 200, qy: 396, gap: 54,              // 줄: 맨 앞 발 위치(가게 가운데), 뒤로 오른쪽으로 54씩
+  walkY: 366,                             // 가게 앞 인도 (줄보다 안쪽)
+  plaza: [40, 350, 480, 650],             // 아래 광장 산책 범위 x1 x2 y1 y2
+  sniff: [110, 170],                      // 이 x 사이(줄 왼쪽)에서 냄새 맡고 멈춤
+  serve: [5, 8], spawn: [2.5, 4.5], max: 7,
+  W: {bear: 60, cat: 57, rabbit: 49},     // 높이 70일 때 폭 (그림 비율)
+};
+const town = {layer: Object.assign(document.createElement('div'), {id: 'npcs'}), npcs: [], spawnIn: 1, serveIn: 4, started: false};
+town.layer.setAttribute('aria-hidden', 'true');   // 분위기용 (화면 읽기에서 빼기)
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const queueCap = () => Math.min(4, 3 + Math.floor(save.bought.length / 8));   // 가게가 클수록 줄이 길어짐 (3 → 4)
+const queue = () => town.npcs.filter(n => n.slot !== undefined).sort((a, b) => a.slot - b.slot);
+function npc(a, x, y, dir) {
+  const el = document.createElement('span'), R = p => `<img class="${p}" src="${A('characters/residents/char_res_' + a + '_' + {w1: 'walk1', w2: 'walk2', st: 'stand', eat: 'eat'}[p])}" alt="">`;
+  el.className = 'npc'; el.style.width = TOWN.W[a] + 'px';
+  el.innerHTML = `<span class="bd">${R('w1')}${R('w2')}${R('st')}${R('eat')}<img class="stm" src="${A('ui/baking/fx_steam')}" alt="" style="left:62%;top:8%;width:12px;height:20px;display:none"></span>`;
+  const n = {a, el, x, y, dir, p: 'st', t: 0, step: 0, path: []};
+  el.onpointerdown = () => { emote(n, 'heart'); !calm && el.animate([{translate: el.style.translate}, {translate: el.style.translate.replace(/(-?[\d.]+)px$/, (m, v) => (v - 10) + 'px')}, {translate: el.style.translate}], {duration: 260}); sfx('tap'); };
+  town.layer.append(el); town.npcs.push(n); place(n);
+  return n;
+}
+function place(n) {                               // 발 위치(x, y) → 그림 위치, 멀수록(y 작을수록) 작게
+  const sc = 0.85 + (n.y - TOWN.walkY) * 0.0011, w = TOWN.W[n.a], bob = n.p === 'w2' ? -2 : 0;
+  n.el.dataset.p = n.p; n.el.classList.toggle('l', n.dir < 0);
+  n.el.style.translate = `${(n.x - w / 2).toFixed(1)}px ${(n.y - 70 + bob).toFixed(1)}px`; n.el.style.scale = sc.toFixed(3); n.el.style.zIndex = Math.round(n.y);
+}
+function emote(n, kind) {                         // 머리 위 작은 표시: 하트(좋아함) / 붕어빵(사고 싶음)
+  n.el.querySelector('.emo')?.remove();
+  const e = document.createElement('span'); e.className = 'emo' + (kind === 'want' ? ' want' : '');
+  e.innerHTML = kind === 'want' ? bung('flour', ['redbean'], 26, 3, 2) : `<img src="${A('ui/common/ui_heart')}" alt="" style="left:0;top:0;width:26px;height:26px">`;
+  n.el.append(e); if (kind !== 'want') setTimeout(() => e.remove(), 1400);
+}
+const go = (n, x, y, then) => n.path.push({x, y, then});   // 걸어가기 (도착하면 then)
+const wait = (n, s, then) => n.path.push({wait: s, then});
+const walkOff = (n, side = n.x < 195 ? -1 : 1) => go(n, side < 0 ? -40 : 430, n.y, () => { n.el.remove(); town.npcs.splice(town.npcs.indexOf(n), 1); });
+function joinQueue(n) { n.slot = queue().length; emote(n, 'heart'); wait(n, 1.1, () => go(n, TOWN.qx + n.slot * TOWN.gap, TOWN.qy, () => { n.dir = -1; })); }
+function spawnPasser(midway) {                    // 인도를 지나가는 주민. 가게 앞에서 반쯤은 냄새를 맡고 줄을 섬
+  const dir = pick([1, -1]), n = npc(pick(['bear', 'cat', 'rabbit']), midway ? rnd(40, 350) : dir > 0 ? -40 : 430, TOWN.walkY, dir);
+  n.v = rnd(26, 38); n.buy = Math.random() < 0.5;
+  const sx = rnd(...TOWN.sniff);
+  if (n.buy && (dir > 0 ? n.x < sx : n.x > sx)) go(n, sx, TOWN.walkY, () => queue().length < queueCap() ? joinQueue(n) : walkOff(n));
+  else walkOff(n);
+}
+function spawnStroller() {                        // 아래 광장을 산책: 아무 데나 걸어가 잠깐 멈추기 2~3번 → 떠남
+  const [x1, x2, y1, y2] = TOWN.plaza, dir = pick([1, -1]), n = npc(pick(['bear', 'cat', 'rabbit']), dir > 0 ? -40 : 430, rnd(y1, y2), dir);
+  n.v = rnd(20, 30);
+  let hops = 2 + Math.floor(Math.random() * 2);
+  const next = () => hops-- > 0 ? go(n, rnd(x1, x2), rnd(y1, y2), () => wait(n, rnd(1.2, 2.6), () => { if (Math.random() < .3) emote(n, 'heart'); next(); })) : walkOff(n);
+  next();
+}
+function serveFront() {                           // 맨 앞 손님이 붕어빵을 받아 먹으며 떠나고, 뒤가 한 칸씩 당김
+  const q = queue(), f = q[0];
+  if (!f || f.path.length || f.x !== TOWN.qx) return;
+  const fox = mainEl.querySelector('.fox'); fox?.classList.add('bake'); setTimeout(() => fox?.classList.remove('bake'), 1100);
+  f.el.querySelector('.emo')?.remove(); delete f.slot; f.eat = true; f.dir = -1;
+  wait(f, 1.1, () => { emote(f, 'heart'); walkOff(f, -1); });   // 줄 반대쪽(왼쪽)으로 떠남
+  q.slice(1).forEach(n => { n.slot--; n.path = []; go(n, TOWN.qx + n.slot * TOWN.gap, TOWN.qy, () => { n.dir = -1; }); });
+}
+function townStart() {                            // 처음 볼 때 비어 보이지 않게: 줄 2명 + 지나가는 1명 + 산책 1명
+  town.started = true;
+  for (let i = 0; i < Math.min(2, queueCap()); i++) { const n = npc(pick(['bear', 'cat', 'rabbit']), TOWN.qx + i * TOWN.gap, TOWN.qy, -1); n.slot = i; }
+  if (calm) return;                               // 움직임 줄이기: 줄만 서 있음
+  spawnPasser(true); spawnStroller();
+}
+let townLast = 0;
+function townLoop(now) {
+  requestAnimationFrame(townLoop);
+  const dt = Math.min(0.1, (now - townLast) / 1000); townLast = now;
+  if (mainEl.hidden || document.hidden) return;
+  if (!town.started) townStart();
+  if (calm) return;
+  if ((town.spawnIn -= dt) <= 0) { town.spawnIn = rnd(...TOWN.spawn); if (town.npcs.length < TOWN.max) Math.random() < .6 ? spawnPasser() : spawnStroller(); }
+  if ((town.serveIn -= dt) <= 0) { town.serveIn = rnd(...TOWN.serve); serveFront(); }
+  const q0 = queue()[0]; if (q0 && !q0.path.length && q0.x === TOWN.qx && !q0.el.querySelector('.emo.want')) emote(q0, 'want');   // 맨 앞: 주문 중
+  for (const n of [...town.npcs]) {
+    const s = n.path[0];
+    if (!s) { n.p = n.eat ? 'eat' : 'st'; place(n); continue; }
+    if (s.wait !== undefined) { n.p = n.eat ? 'eat' : 'st'; if ((s.wait -= dt) <= 0) { n.path.shift(); s.then?.(); } place(n); continue; }
+    const dx = s.x - n.x, dy = s.y - n.y, d = Math.hypot(dx, dy), v = n.v || 30;
+    if (d <= v * dt) { n.x = s.x; n.y = s.y; n.path.shift(); s.then?.(); }
+    else { n.x += dx / d * v * dt; n.y += dy / d * v * dt; if (Math.abs(dx) > 1) n.dir = Math.sign(dx); }
+    n.step += dt; n.p = n.eat ? 'eat' : Math.floor(n.step / 0.18) % 2 ? 'w2' : 'w1';
+    place(n);
+  }
+}
+requestAnimationFrame(townLoop);
 renderMain();
 requestAnimationFrame(frame);
 }

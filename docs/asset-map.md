@@ -17,7 +17,9 @@
 | `backgrounds/region03_station/bg_region03_station_phone.png` | 0, 0 | 390 × 844 | 역 앞. 만드는 법 같음 |
 | `backgrounds/region04_ski/bg_region04_ski_phone.png` | 0, 0 | 390 × 844 | 스키장. 만드는 법 같음 |
 | `characters/fox/frames/char_fox_idle_01~04.png` | 발 기준 195, 318 | 80 × 80 | 노점 카운터 뒤. 카운터 윗선(y 287) 아래는 가림 |
-| (손님·알바) | 인도 y 327~422 | — | 캐릭터 시트 정리 후 추가 |
+| `characters/residents/char_res_{bear,cat,rabbit}_{walk1,walk2,stand,eat}.png` | 발 기준. 줄: 맨 앞 200, 396 → 오른쪽으로 54씩 (처음 3명, 최대 4) · 지나가는 길 y 366 · 냄새 맡는 곳 x 110~170 · 광장 x 40~350, y 480~650 | 높이 70 × 폭 곰 60 · 고양이 57 · 토끼 49, 배율 = 0.85 + (발 y − 366) × 0.0011 (멀수록 작게) | **메인 화면 주민**. 모두 오른쪽 보기, 왼쪽은 뒤집기. 걷기 2장을 0.18초마다 바꿈(걷기 2에서 2 위로). 먹기 = 붕어빵 들고 웃음 + 손 위 김(`ui/baking/fx_steam`). 겹침 순서 = 발 y. 원본 시트 `art/reference/ref_residents_sheet.png` |
+| `ui/common/ui_heart.png` (머리 위) / 붕어빵 말풍선 | 주민 머리 위 26 / 34 × 28 | 26 × 26 | 하트 = 냄새 맡음·탭·받고 기뻐함(1.4초 떠오르며 사라짐), 붕어빵 말풍선 = 줄 맨 앞 주문 중(크림색 둥근 칸 + 팥 붕어빵 26) |
+| `characters/fox/frames/char_fox_bake_*` | 여우와 같은 자리 | 80 × 80 | 맨 앞 주민에게 붕어빵을 줄 때 1.1초 굽기 동작 |
 
 ### 상단 바
 | 파일 | 위치 (x, y) | 크기 | 글자 칸 |
