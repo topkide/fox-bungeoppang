@@ -32,6 +32,7 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 @keyframes pulse{50%{scale:1.08}}
 .glow{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a)}
 .float{position:absolute;font-size:20px;color:#fff7e8;pointer-events:none;animation:up .9s ease-out forwards;z-index:9}
+.float.cost{font-size:18px;color:#fff7e8;text-shadow:0 2px 0 #9e2f2a,1px 0 0 #9e2f2a,-1px 0 0 #9e2f2a,0 -1px 0 #9e2f2a}
 @keyframes up{to{translate:0 -36px;opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -90,6 +91,12 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 .seg{display:flex;gap:8px}.seg button{position:relative;flex:1;height:48px;border-radius:12px;border:3px solid #c9a27a;background:#fff9ea;font-size:17px}
 .seg button[aria-pressed=true]{background:#ffd08a;border-color:#6b3f2a}
 .stars{display:flex;justify-content:center;gap:10px;height:56px}.stars img{position:static;width:56px;height:56px}
+.sold{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
+.chip{display:flex;align-items:center;gap:2px;font-size:20px}.chip .ic{position:relative;width:52px;height:40px}
+.ledger{display:flex;flex-direction:column;gap:6px;padding:10px 14px;background:#fff9ea;border:3px solid #c9a27a;border-radius:16px;font-size:19px}
+.ledger>div{display:flex;justify-content:space-between;align-items:center}.ledger b{font-weight:400;display:flex;align-items:center;gap:6px}
+.ledger .minus{color:#c8423f}.ledger .sub{font-size:15px;color:#9a7a5e;padding-left:14px;margin-top:-4px}
+.ledger .total{border-top:2px dashed #c9a27a;padding-top:8px;font-size:26px}.ledger img{position:static;width:26px;height:26px}
 .earn{display:flex;align-items:center;justify-content:center;gap:8px;font-size:30px}.earn img{position:static;width:30px;height:30px}
 </style>
 <div id="pop" hidden></div>
@@ -106,7 +113,12 @@ const CONFIG = {
   cook: {defaultTime: 8},                // 메뉴에 없는 조합의 굽는 시간(초, 앞면+뒷면). 타는 것 없음
   warm: {coolTime: 45, bonus: 0.3, steamAt: 0.5, smellAt: 0.3}, // 다 식는 시간(초), 온기 보너스 최대 +30%
   customer: {max: 3, interval: 9, smellBoost: 0.35, buyDelay: 1.2}, // 인내심 없음(받을 때까지 기다림). 냄새 1단계마다 35% 더 자주
-  stars: [300, 700, 1200],               // 하루 매출 별 기준
+  startMoney: 200,                       // 처음 시작 돈(창업 자금). 첫날 재료비를 낼 수 있게
+  cost: {                                // 재료비: 반죽을 붓거나 부재료를 넣는 순간 바로 빠짐. 메뉴 가격의 약 30%
+    batter: {flour: 20, corn: 30, choco: 40, strawberry: 50, matcha: 50},
+    fill: {redbean: 15, custard: 20, pizza: 30, chocohazelnut: 30, banana: 25, strawberry: 30, matchacream: 30, yogurt: 25, creamcheese: 30, mochi: 25},
+  },
+  stars: [200, 500, 850],                // 하루 순이익(매출 - 재료비) 별 기준
   priceStep: 0.1,                        // 가격 강화 1단계 +10%
   menu: {                                // 반죽 + 부재료(최대 2) + 기본 가격 + 굽는 시간(초, 앞뒤 합). 높은 붕어빵일수록 오래. redbean은 처음부터 열림
     redbean:   {batter: 'flour', fill: ['redbean'], price: 100, time: 6},
@@ -174,7 +186,7 @@ function itemName(b, fills) {
 
 /* ================= 저장 (이 브라우저에만, 없으면 그냥 처음부터) ================= */
 const KEY = 'fox-bung-proto-v1';
-let save = {money: 0, bought: [], reach: CONFIG.reach};
+let save = {money: CONFIG.startMoney, bought: [], reach: CONFIG.reach};
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.bought)) save = Object.assign(save, s); } catch (e) {}
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 const has = id => save.bought.includes(id);
@@ -283,10 +295,19 @@ function openPause() {
   openPop('pause', `<h2>잠시 멈춤</h2><button class="big" data-act="resume">계속하기</button><button class="big plain" data-act="end">영업 마치기</button>`, false);
 }
 function openResult() {
-  const n = CONFIG.stars.filter(s => g.earned >= s).length;
+  const net = g.earned - g.spent, n = CONFIG.stars.filter(s => net >= s).length;
+  const sold = Object.entries(g.sold), cnt = sold.reduce((a, [, c]) => a + c, 0);
+  const chips = sold.map(([id, c]) => { const m = CONFIG.menu[id];
+    return `<span class="chip" role="img" aria-label="${esc(menuName(id))} ${c}개"><span class="ic">${bung(m.batter, m.fill, 52)}</span>×${c}</span>`; }).join('');
   openPop('result', `<h2>오늘 영업 끝</h2>
     <div class="stars">${[0, 1, 2].map(i => `<img src="${A(i < n ? 'ui/baking/ui_star_full' : 'ui/baking/ui_star_empty')}" alt="">`).join('')}</div>
-    <div class="earn"><img src="${A('ui/icons/icon_coin')}" alt="">${won(g.earned)}</div>
+    ${chips ? `<div class="sold">${chips}</div>` : ''}
+    <div class="ledger">
+      <div><span>매출 ${cnt}개</span><b>+${won(g.earned)}</b></div>
+      <div><span>재료비</span><b class="minus">-${won(g.spent)}</b></div>
+      ${g.waste.n ? `<div class="sub"><span>못 판 붕어빵 ${g.waste.n}개</span><b>${won(g.waste.cost)}</b></div>` : ''}
+      <div class="total"><span>순이익</span><b class="${net < 0 ? 'minus' : ''}"><img src="${A('ui/icons/icon_coin')}" alt="">${won(net)}</b></div>
+    </div>
     <button class="big" data-act="home">메인으로</button>`, false);
   pop.querySelector('.stars').setAttribute('aria-label', `별 ${n}개`);
 }
@@ -298,7 +319,7 @@ pop.addEventListener('click', e => {
   if (act === 'close') closePop();
   else if (act === 'cheat') { save.money += 1000; persist(); renderMain(); }
   else if (act === 'reset') {
-    if (b.dataset.sure) { save = {money: 0, bought: [], reach: CONFIG.reach}; persist(); renderMain(); closePop(); }
+    if (b.dataset.sure) { save = {money: CONFIG.startMoney, bought: [], reach: CONFIG.reach}; persist(); renderMain(); closePop(); }
     else { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 초기화'; }
   }
   else if (act === 'resume') { closePop(); g.paused = false; }
@@ -315,7 +336,7 @@ let g = null;
 
 function startDay() {
   const open = new Set(FRONT.slice(0, openCount()));
-  g = {t: 0, earned: 0, hand: null, pick: null, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
+  g = {t: 0, earned: 0, spent: 0, sold: {}, waste: {n: 0, cost: 0}, fx: [], hand: null, pick: null, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
     slots: Array.from({length: N}, (_, i) => ({st: open.has(i) ? 'empty' : 'locked', batter: null, fill: [], p: 0, qa: null})),
     shelf: Array(6).fill(null), cust: [null, null, null], el: {}};
   buildBake();
@@ -323,7 +344,11 @@ function startDay() {
   ['bList', 'fList'].forEach(id => scrollEnds($(id)));       // 화면이 보인 뒤에 재야 높이가 맞음
 }
 function showMain() { g = null; bakeEl.hidden = true; mainEl.hidden = false; renderMain(); }
-function finishDay() { if (!g || g.over) return; g.over = true; g.paused = true; persist(); openResult(); }
+function finishDay() {
+  if (!g || g.over) return; g.over = true; g.paused = true;
+  [g.hand, ...g.shelf, ...g.slots.filter(s => s.batter)].forEach(it => it && wasted(it));   // 남은 붕어빵·굽던 칸 = 못 판 것
+  persist(); openResult();
+}
 
 function buildBake() {
   const ing = unlockedIngredients();
@@ -473,8 +498,8 @@ function tapSlot(i) {
   const s = g.slots[i], p = g.pick, h = g.hand, el = g.el.slots[i];
   if (s.st === 'locked') return shake(el);
   if (outOfReach(i)) return;
-  if (s.st === 'empty' && p && p.kind === 'batter') Object.assign(s, {st: 'open', batter: p.id, fill: []});   // 고른 재료는 그대로 남음
-  else if (canAdd(s, p)) { s.fill.push(p.id); s.fill.sort((a, b) => fillOrder(a) - fillOrder(b)); }
+  if (s.st === 'empty' && p && p.kind === 'batter') { Object.assign(s, {st: 'open', batter: p.id, fill: []}); spend(CONFIG.cost.batter[p.id], i); }   // 고른 재료는 그대로 남음
+  else if (canAdd(s, p)) { s.fill.push(p.id); s.fill.sort((a, b) => fillOrder(a) - fillOrder(b)); spend(CONFIG.cost.fill[p.id], i); }
   else if (s.st === 'open') closeLid(s);                                           // 더 넣을 게 없는 칸 탭 = 뚜껑 닫기
   else if (s.st === 'cookA' && s.p >= 1) return flip(i);                           // 앞면 다 익은 칸 탭 = 뒤집기 (손잡이와 같음)
   else if (s.st === 'cookB' && s.p >= 1 && !h) {                                   // 다 구워진 칸 탭 = 꺼내기
@@ -484,6 +509,18 @@ function tapSlot(i) {
   }
   else return shake(el);
   drawSlot(i); drawHand();
+}
+const itemCost = it => CONFIG.cost.batter[it.batter] + it.fill.reduce((a, f) => a + CONFIG.cost.fill[f], 0);
+function spend(n, i) {                             // 재료를 쓰는 순간 돈이 빠짐 (진짜 가게처럼)
+  g.spent += n; save.money -= n; persist();
+  const a = (-90 + STEP * i + g.rot) * Math.PI / 180;
+  g.fx[i]?.remove();                               // 같은 칸에서 연달아 쓰면 숫자가 겹치지 않게 마지막 것만
+  g.fx[i] = floatTxt('-' + won(n), CX + RC * Math.cos(a) - 18, CY + RC * Math.sin(a) - 34, 'cost');
+}
+function wasted(it) { g.waste.n++; g.waste.cost += itemCost(it); }
+function floatTxt(t, x, y, cls = '') {
+  const f = document.createElement('span'); f.className = 'float sh ' + cls; f.textContent = t;
+  f.style.left = x + 'px'; f.style.top = y + 'px'; bakeEl.append(f); setTimeout(() => f.remove(), 950); return f;
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function flyToHand(i, it) {                        // 꺼낸 붕어빵이 아래 '손에 든 것' 칸으로 날아감
@@ -516,7 +553,7 @@ bakeEl.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.closest('#wheelArea')) return;
   const h = g.hand;
   if (b.id === 'pauseBtn') return openPause();
-  if (b.id === 'trash') { if (h) { g.hand = null; drawHand(); } else shake(b); return; }
+  if (b.id === 'trash') { if (h) { wasted(h); g.hand = null; drawHand(); } else shake(b); return; }
   if (b.dataset.scroll) { const l = $(b.dataset.scroll); l.scrollBy({top: 52 * +b.dataset.dir, behavior: 'smooth'}); return; }
   if (b.dataset.locked) return shake(b);
   if (b.dataset.batter || b.dataset.fill) {
@@ -545,10 +582,9 @@ const warmth = it => Math.max(0, 1 - (g.t - it.made) / CONFIG.warm.coolTime);
 function sell(k, it) {
   const c = g.cust[k], m = CONFIG.menu[c.menu];
   const price = Math.round(m.price * (1 + CONFIG.priceStep * priceLevel(c.menu)) * (1 + CONFIG.warm.bonus * warmth(it)) / 10) * 10;
-  g.earned += price; save.money += price; persist(); c.done = true;
+  g.earned += price; save.money += price; g.sold[c.menu] = (g.sold[c.menu] || 0) + 1; persist(); c.done = true;
   g.el.cust[k].querySelector('[data-face]').src = A('characters/customers/char_cust_' + c.animal + '_happy');
-  const f = document.createElement('span'); f.className = 'float sh'; f.textContent = '+' + won(price);
-  f.style.left = (CUST_X[k] - 30) + 'px'; f.style.top = '130px'; bakeEl.append(f); setTimeout(() => f.remove(), 950);
+  floatTxt('+' + won(price), CUST_X[k] - 30, 130);
   setTimeout(() => leave(k), 700);
 }
 function leave(k) {
@@ -621,8 +657,9 @@ function step(dt) {
   });
   // 상단 바
   const mt = won(save.money); if (E.money.textContent !== mt) E.money.textContent = mt;
-  E.fill.style.width = Math.max(2, 152 * Math.min(1, g.earned / C.stars[2])).toFixed(1) + 'px';
-  E.stars.forEach((s, i) => { const want = A(g.earned >= C.stars[i] ? 'ui/baking/ui_star_full' : 'ui/baking/ui_star_empty'); if (!s.src.endsWith(want)) s.src = want; });
+  const net = g.earned - g.spent;
+  E.fill.style.width = Math.max(2, 152 * Math.min(1, Math.max(0, net) / C.stars[2])).toFixed(1) + 'px';
+  E.stars.forEach((s, i) => { const want = A(net >= C.stars[i] ? 'ui/baking/ui_star_full' : 'ui/baking/ui_star_empty'); if (!s.src.endsWith(want)) s.src = want; });
   const left = Math.max(0, 1 - g.t / C.dayLength);
   E.clock.style.background = `conic-gradient(${left < 0.2 ? '#e0525a' : '#ffb347'} ${(left * 360).toFixed(0)}deg, #fff1d6 0)`;
   if (g.t >= C.dayLength) finishDay();
