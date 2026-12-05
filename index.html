@@ -32,6 +32,8 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 @keyframes pulse{50%{scale:1.08}}
 .glow{filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 4px #ffd84a)}
 #ghost{position:absolute;left:0;top:0;z-index:20;pointer-events:none;filter:drop-shadow(0 6px 4px rgba(60,30,10,.35))}.hot{scale:1.07}
+.slot *,[data-sh] *,[data-bag] *{pointer-events:none}  /* 손가락이 늘 버튼을 잡게: 끄는 중 안쪽을 다시 그려도 손가락을 놓치지 않음 */
+.tag{position:absolute;width:46px;box-sizing:border-box;background:#fff7e8;border:1.5px solid #8a4b16;border-radius:5px;box-shadow:0 1px 0 rgba(90,45,30,.25)}
 .float{position:absolute;font-size:20px;color:#fff7e8;pointer-events:none;animation:up .9s ease-out forwards;z-index:9}
 .float.cost{font-size:18px;color:#fff7e8;text-shadow:0 2px 0 #9e2f2a,1px 0 0 #9e2f2a,-1px 0 0 #9e2f2a,0 -1px 0 #9e2f2a}
 @keyframes up{to{translate:0 -36px;opacity:0}}
@@ -135,7 +137,7 @@ const CONFIG = {
     orderSize: [50, 30, 15, 5],          // 한 손님 주문 개수 1·2·3·4개 확률(%)
     twoKinds: 0.35},                     // 2개 이상 주문할 때 두 종류로 나눠 주문할 확률
   rack: {start: 3},                      // 진열대 한 줄(같은 붕어빵)에 놓을 수 있는 개수, '진열대' 강화마다 +1
-  bag: {max: 6},                         // 포장 봉투에 넣을 수 있는 개수
+  bag: {max: 6, slots: 3},               // 봉투 하나에 넣을 수 있는 개수, 하단 바 봉투 자리 수
   startMoney: 200,                       // 처음 시작 돈(창업 자금). 첫날 재료비를 낼 수 있게
   cost: {                                // 재료비: 반죽을 붓거나 부재료를 넣는 순간 바로 빠짐. 메뉴 가격의 약 30%
     batter: {flour: 20, corn: 30, choco: 40, strawberry: 50, matcha: 50},
@@ -431,7 +433,7 @@ function startDay() {
   g = {t: 0, earned: 0, spent: 0, sold: {}, soldAmt: {}, waste: {n: 0, cost: 0}, fx: [], pick: null, drawer: null,
     last: {batter: [...ing.b][0], fill: [...ing.f][0]}, paused: false, over: false, rot: 0, rotTo: 0, spawnIn: 0.8,
     slots: Array.from({length: N}, (_, i) => ({st: open.has(i) ? 'empty' : 'locked', batter: null, fill: [], p: 0, qa: null})),
-    shelf: Array.from({length: 6}, () => []), bag: [], cust: [null, null, null], el: {}};   // shelf = 종류별 줄 6개 (앞 = 먼저 놓은 것)
+    shelf: Array.from({length: 6}, () => []), bags: Array.from({length: CONFIG.bag.slots}, () => []), cust: [null, null, null], el: {}};   // shelf = 종류별 줄 6개 (앞 = 먼저 놓은 것)
   buildBake();
   mainEl.hidden = true; bakeEl.hidden = false; last = performance.now();
 }
@@ -439,7 +441,7 @@ function showMain() { g = null; bakeEl.hidden = true; mainEl.hidden = false; ren
 function finishDay() {
   if (!g || g.over) return; g.over = true; g.paused = true;
   if (drag?.items) { drag.gh.remove(); unlift(drag.src, drag.items); } drag = kbd = null;   // 끌던 것은 제자리로 돌려놓고 셈
-  [...g.shelf.flat(), ...g.bag, ...g.slots.filter(s => s.batter)].forEach(wasted);   // 남은 붕어빵·봉투·굽던 칸 = 못 판 것
+  [...g.shelf.flat(), ...g.bags.flat(), ...g.slots.filter(s => s.batter)].forEach(wasted);   // 남은 붕어빵·봉투·굽던 칸 = 못 판 것
   persist(); openResult();
 }
 
@@ -481,17 +483,17 @@ function buildBake() {
     tab('tabB', 4, '반죽 서랍', -90) + tab('tabF', 320, '부재료 서랍', 90) +
     `<div class="bottompanel" style="left:6px;top:760px;width:378px;height:80px"></div>` +
     `<button id="trash" aria-label="버리기" style="left:14px;top:768px;width:64px;height:64px">${img('ui/baking/ui_btn_trash', 0, 0, 64, 64)}</button>` +
-    `<button id="glove" aria-label="장갑: 뚜껑 닫기·뒤집기·꺼내기" aria-pressed="false" style="left:86px;top:768px;width:64px;height:64px">${img('ui/baking/ui_btn_glove', 0, 0, 64, 64)}</button>` +
-    `<button id="bag" style="left:${BAG_X}px;top:767px;width:218px;height:66px"><span class="handbg"></span><span id="bagIn"></span></button>`;
+    BAG_X.map((x, b) => `<button data-bag="${b}" style="left:${x}px;top:731px;width:70px;height:102px"><span style="position:absolute;left:0;top:36px;width:70px;height:66px"><span class="handbg"></span><span data-bin></span></span></button>`).join('') +   // 위 36은 쌓인 붕어빵까지 잡히게
+    `<button id="glove" aria-label="장갑: 뚜껑 닫기·뒤집기·끌어서 꺼내기" aria-pressed="false" style="left:312px;top:768px;width:64px;height:64px">${img('ui/baking/ui_btn_glove', 0, 0, 64, 64)}</button>`;   // 오른손 엄지 자리
   const E = g.el;
   E.money = $('hudMoney'); E.fill = $('hudFill'); E.clock = $('clock'); E.wheel = $('wheel'); E.arc = $('arc');
   E.slots = [...bakeEl.querySelectorAll('[data-s]')]; E.gauges = [...bakeEl.querySelectorAll('[data-g]')];
   E.handles = [...bakeEl.querySelectorAll('[data-h]')]; E.cust = [...bakeEl.querySelectorAll('[data-c]')];
   E.shelf = [...bakeEl.querySelectorAll('[data-sh]')]; E.stars = [...bakeEl.querySelectorAll('[data-star]')];
-  E.tabB = $('tabB'); E.tabF = $('tabF'); E.glove = $('glove'); E.bag = $('bag'); E.bagIn = $('bagIn');
+  E.tabB = $('tabB'); E.tabF = $('tabF'); E.glove = $('glove'); E.bags = [...bakeEl.querySelectorAll('[data-bag]')]; E.bagIn = [...bakeEl.querySelectorAll('[data-bin]')];
   E.arc.hidden = save.reach !== 'front';
   g.slots.forEach((_, i) => drawSlot(i));
-  drawPick(); drawShelf(); drawBag(); bindWheel();
+  drawPick(); drawShelf(); g.bags.forEach((_, b) => drawBag(b)); bindWheel();
 }
 
 /* ---- 그리기 ---- */
@@ -538,28 +540,42 @@ function drawShelf() {                           // 줄마다 같은 붕어빵�
     g.el.shelf[k].setAttribute('aria-label', `진열대 ${k + 1}번 줄: ` + (lane.length ? `${itemName(lane[0].batter, lane[0].fill)} ${lane.length}/${cap}` : `비어 있음 (${cap}개까지)`));
   });
 }
-const BAG_X = 158, BAGC = 109;                                     // 봉투 칸 왼쪽, 칸 안 봉투 가운데
+const BAG_X = [84, 160, 236], BAGC = 35, BAG_Y = 767;              // 봉투 자리 왼쪽 x, 자리 안 봉투 가운데, 봉투 바닥 기준 y
 const PILE = {dx: [0, -8, 7, -4, 9, -9], rot: [-4, 10, -11, 5, -14, 13]};   // 봉투 속 붕어빵이 엇갈려 쌓이는 자리 (아래부터, 위로 갈수록 삐딱하게)
-const pileXY = j => [BAGC - 19 + PILE.dx[j % 6], -4 - 5 * j];     // #bag 안 왼쪽 위, 붕어빵 38px
-function drawBag(from) {                         // 봉투 뒤판 → 쌓인 붕어빵 → 봉투 앞판 (앞판이 아래쪽을 가림). from = 날아올 자리 [x, y]
-  const n = g.bag.length, sc = 1 + .03 * n, s = `;transform-origin:50% 100%;scale:${sc} 1`;   // 많이 담을수록 봉투가 불룩
-  g.el.bagIn.innerHTML = img('ui/baking/ui_bag_open', BAGC - 33, -4, 66, 64, s) +
-    g.bag.map((it, j) => { const [x, y] = pileXY(j); return `<span data-j="${j}" style="position:absolute;left:${x}px;top:${y}px;width:38px;height:27px;rotate:${PILE.rot[j % 6]}deg">${bung(it.batter, it.fill, 38)}</span>`; }).join('') +
+const pileXY = j => [BAGC - 19 + PILE.dx[j % 6], -4 - 5 * j];     // 봉투 바닥(BAG_Y) 기준 왼쪽 위, 붕어빵 38px
+function drawBag(b, from) {                      // 봉투 뒤판 → 쌓인 붕어빵 → 봉투 앞판(아래쪽을 가림) → 쪽지. from = 날아올 자리 [x, y]
+  const bag = g.bags[b], n = bag.length, sc = 1 + .03 * n, s = `;transform-origin:50% 100%;scale:${sc} 1`;   // 많이 담을수록 봉투가 불룩
+  g.el.bagIn[b].innerHTML = img('ui/baking/ui_bag_open', BAGC - 33, -4, 66, 64, s) +
+    bag.map((it, j) => { const [x, y] = pileXY(j); return `<span data-j="${j}" style="position:absolute;left:${x}px;top:${y}px;width:38px;height:27px;rotate:${PILE.rot[j % 6]}deg">${bung(it.batter, it.fill, 38)}</span>`; }).join('') +
     (n ? `<img data-steam src="${A('ui/baking/fx_steam')}" alt="" style="left:${BAGC - 6}px;top:${pileXY(n - 1)[1] - 18}px;width:12px;height:21px;opacity:0">` : '') +
-    img('ui/baking/ui_bag_open_front', BAGC - 33, -4, 66, 64, s);
-  g.el.bag.setAttribute('aria-label', '포장 봉투: ' + (n ? countText(g.bag.map(it => menuOf(it.batter, it.fill) || itemName(it.batter, it.fill))) : '비어 있음'));
+    img('ui/baking/ui_bag_open_front', BAGC - 33, -4, 66, 64, s) + bagTag(bag);
+  g.el.bags[b].setAttribute('aria-label', `포장 봉투 ${b + 1}: ` + (n ? countText(bag.map(it => menuOf(it.batter, it.fill) || itemName(it.batter, it.fill))) : '비어 있음'));
   if (!from) return;
   setTimeout(() => sfx('bag'), calm ? 0 : 280);  // 소리 앞 0.19초가 바스락 → '툭'이 착지(0.47초)에 맞음
   if (calm) return;
-  const [x, y] = pileXY(n - 1), dx = from[0] - (BAG_X + x + 19), dy = from[1] - (767 + y + 13);
-  g.el.bagIn.querySelector(`[data-j="${n - 1}"]`).animate([         // 봉투 입구 위까지 날아와서 쏙 떨어져 눌림
+  const [x, y] = pileXY(n - 1), dx = from[0] - (BAG_X[b] + x + 19), dy = from[1] - (BAG_Y + y + 13);
+  g.el.bagIn[b].querySelector(`[data-j="${n - 1}"]`).animate([         // 봉투 입구 위까지 날아와서 쏙 떨어져 눌림
     {transform: `translate(${dx}px, ${dy}px) scale(1.3)`},
     {transform: `translate(${dx * .25}px, -54px) scale(1.1)`, offset: .55},
     {transform: 'translate(0, -30px)', offset: .72, easing: 'ease-in'},
     {transform: 'translate(0, 2px) scale(1.12, .82)', offset: .9},
     {transform: 'none'}], {duration: 520});
-  setTimeout(() => g && g.el.bagIn.querySelectorAll('img[src*="ui_bag_open"]').forEach(b =>   // 착지: 봉투가 꾹 눌렸다 펴짐
-    b.animate([{scale: `${sc} 1`}, {scale: `${sc + .08} .9`}, {scale: `${sc} 1`}], {duration: 220})), 470);
+  setTimeout(() => g && g.el.bagIn[b].querySelectorAll('img[src*="ui_bag_open"]').forEach(el =>   // 착지: 봉투가 꾹 눌렸다 펴짐
+    el.animate([{scale: `${sc} 1`}, {scale: `${sc + .08} .9`}, {scale: `${sc} 1`}], {duration: 220})), 470);
+}
+function bagTag(bag) {                             // 봉투 앞에 붙인 쪽지: 담은 붕어빵 종류 × 개수 (3종류 넘으면 2줄 + "+n")
+  const kinds = [];
+  bag.forEach(it => { const k = kinds.find(r => sameItem(r.it, it)); k ? k.n++ : kinds.push({it, n: 1}); });
+  if (!kinds.length) return '';
+  const rows = kinds.length > 3 ? [...kinds.slice(0, 2), {more: kinds.length - 2}] : kinds;
+  return `<span class="tag" style="left:${BAGC - 23}px;top:${rows.length > 2 ? 13 : 17}px;height:${rows.length * 15 + 3}px">` +
+    rows.map((r, j) => r.more ? `<span class="t" style="left:6px;top:${4 + 15 * j}px;font-size:11px">+${r.more}</span>`
+      : mini(r.it, 2, 1 + 15 * j) + `<span class="t" style="left:26px;top:${4 + 15 * j}px;font-size:11px">×${r.n}</span>`).join('') + '</span>';
+}
+function mini(it, x, y) {                          // 쪽지용 작은 붕어빵: 도장을 크게 그려 작은 크기에서도 부재료가 보이게
+  const d = it.fill.length > 1 ? 8 : 9, xs = it.fill.length > 1 ? [2.5, 11.5] : [6.5];
+  return `<span class="bung" style="left:${x}px;top:${y}px;width:22px;height:16px"><img src="${A('props/bungeoppang/prop_bung_body_' + it.batter)}" alt="" style="left:0;top:0;width:22px;height:14.4px">` +
+    it.fill.map((f, k) => `<img src="${A('props/bungeoppang/prop_bung_stamp_' + f)}" alt="" style="left:${xs[k]}px;top:7px;width:${d}px;height:${d}px">`).join('') + '</span>';
 }
 const countText = keys => Object.entries(keys.reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {})).map(([k, n]) => `${CONFIG.menu[k] ? menuName(k) : k} ${n}개`).join(', ');
 function drawCust(k) {
@@ -660,7 +676,7 @@ bakeEl.addEventListener('click', e => {
   if (!g || g.paused) return;
   const b = e.target.closest('button'); if (!b || b.closest('#wheelArea')) return;
   if (b.id === 'pauseBtn') { sfx('tap'); return openPause(); }
-  if (b.id === 'trash' || b.id === 'bag' || b.dataset.sh !== undefined || b.dataset.c !== undefined) return e.detail === 0 && keyDrop(b);   // 손가락·마우스는 끌어다 놓기, 키보드는 Enter로 집고 Enter로 놓기
+  if (b.id === 'trash' || b.dataset.bag !== undefined || b.dataset.sh !== undefined || b.dataset.c !== undefined) return e.detail === 0 && keyDrop(b);   // 손가락·마우스는 끌어다 놓기, 키보드는 Enter로 집고 Enter로 놓기
   if (b.id === 'tabB' || b.id === 'tabF') { setDrawer(g.drawer === b.id[3] ? null : b.id[3]); sfx('tap'); return; }
   if (b.id === 'dim') { setDrawer(null); return; }
   if (b.dataset.locked) return shake(b);
@@ -674,15 +690,15 @@ bakeEl.addEventListener('click', e => {
 /* ---- 끌어다 놓기: 틀의 다 구운 붕어빵(장갑) · 진열 줄 맨 앞 · 봉투 맨 위 붕어빵 · 봉투째 → 손님 · 진열 줄 · 봉투 · 버리기 ---- */
 let drag = null, kbd = null;                       // drag = {src, p0, id, items, gh, hot}, kbd = 키보드로 집은 것
 const LIFT = 26;                                   // 끄는 그림을 손가락보다 조금 위에 (손가락에 가리지 않게)
-const TARGETS = '[data-c], [data-sh], #bag, #trash';
+const TARGETS = '[data-c], [data-sh], [data-bag], #trash';
 const hop = el => !calm && el.animate([{scale: 1}, {scale: 1.1}, {scale: 1}], {duration: 220});
 function srcXY(src) {                              // 집은 곳의 가운데 (제자리로 돌아갈 때)
   if (src.from === 'slot') { const a = (-90 + STEP * src.i + g.rot) * Math.PI / 180; return [CX + RCS * Math.cos(a), CY + RCS * Math.sin(a)]; }
   if (src.from === 'lane') return [SHELF_X[src.i], 301];
-  if (src.from === 'top') { const [x, y] = pileXY(g.bag.length); return [BAG_X + x + 19, 767 + y + 13]; }
-  return [BAG_X + BAGC, 795];
+  if (src.from === 'top') { const [x, y] = pileXY(g.bags[src.b].length); return [BAG_X[src.b] + x + 19, BAG_Y + y + 13]; }
+  return [BAG_X[src.b] + BAGC, BAG_Y + 28];
 }
-const stillThere = src => src.from === 'slot' ? g.slots[src.i].st === 'cookB' && g.slots[src.i].p >= 1 : src.from === 'lane' ? g.shelf[src.i].length > 0 : g.bag.length > 0;
+const stillThere = src => src.from === 'slot' ? g.slots[src.i].st === 'cookB' && g.slots[src.i].p >= 1 : src.from === 'lane' ? g.shelf[src.i].length > 0 : g.bags[src.b].length > 0;
 function lift(src) {                               // 집은 곳에서 빼냄 → 놓을 곳이 아니면 unlift로 되돌림
   if (src.from === 'slot') {
     const s = g.slots[src.i]; src.keep = {...s, fill: s.fill.slice()};
@@ -690,28 +706,31 @@ function lift(src) {                               // 집은 곳에서 빼냄 �
     return [{batter: src.keep.batter, fill: src.keep.fill, made: g.t}];
   }
   if (src.from === 'lane') { const it = g.shelf[src.i].shift(); drawShelf(); sfx('tap'); return [it]; }
-  if (src.from === 'top') { const it = g.bag.pop(); drawBag(); sfx('bag'); return [it]; }
-  const items = g.bag; g.bag = []; drawBag(); sfx('fold'); return items;   // 봉투째: 입구를 접어서 듦
+  if (src.from === 'top') { const it = g.bags[src.b].pop(); drawBag(src.b); sfx('bag'); return [it]; }
+  const items = g.bags[src.b]; g.bags[src.b] = []; drawBag(src.b); sfx('fold'); return items;   // 봉투째: 입구를 접어서 듦
 }
 function unlift(src, items) {
   if (src.from === 'slot') { Object.assign(g.slots[src.i], src.keep); drawSlot(src.i); }
   else if (src.from === 'lane') { g.shelf[src.i].unshift(items[0]); drawShelf(); }
-  else { g.bag.push(...items); drawBag(); }
+  else { g.bags[src.b].push(...items); drawBag(src.b); }
 }
 function canDrop(t, d) {
   if (!t) return false;
   const one = d.src.from !== 'bag', it = d.items[0];
   if (t.id === 'trash') return true;
-  if (t.id === 'bag') return one && d.src.from !== 'top' && g.bag.length < CONFIG.bag.max;
+  if (t.dataset.bag !== undefined) {               // 봉투 자리: 붕어빵은 넣기, 봉투째는 빈 자리로 옮기기
+    const tb = +t.dataset.bag, bag = g.bags[tb];
+    return one ? !(d.src.from === 'top' && d.src.b === tb) && bag.length < CONFIG.bag.max : tb !== d.src.b && !bag.length;
+  }
   if (t.dataset.sh !== undefined) {
     const k = +t.dataset.sh, lane = g.shelf[k];
     return one && !(d.src.from === 'lane' && d.src.i === k) && lane.length < rackCap() && (!lane.length || sameItem(lane[0], it));
   }
   const c = g.cust[+t.dataset.c]; return !!c && !c.done && fits(c, d.items);   // 손님: 주문과 똑같을 때만 (1개 주문은 붕어빵 하나, 여러 개는 봉투째)
 }
-function put(t, items, at) {                       // at = 놓은 자리 [x, y]
+function put(t, items, src, at) {                  // at = 놓은 자리 [x, y]
   if (t.id === 'trash') { items.forEach(wasted); sfx('trash'); }
-  else if (t.id === 'bag') { g.bag.push(items[0]); drawBag(at); }
+  else if (t.dataset.bag !== undefined) { const tb = +t.dataset.bag; if (src.from === 'bag') { g.bags[tb] = items; drawBag(tb); sfx('bag'); } else { g.bags[tb].push(items[0]); drawBag(tb, at); } }
   else if (t.dataset.sh !== undefined) { g.shelf[+t.dataset.sh].push(items[0]); drawShelf(); sfx('tap'); }
   else sell(+t.dataset.c, items);
 }
@@ -726,14 +745,18 @@ function hitAt(e) {                                // 끄는 그림 아래의 �
   const s = stage.getBoundingClientRect().width / 390;
   return document.elementFromPoint(e.clientX, e.clientY - LIFT * s)?.closest(TARGETS) || null;
 }
-function grab(e, src) { if (!drag) drag = {src, p0: toStage(e), id: e.pointerId}; }
+function grab(e, src) {                          // 끝날 때까지 손가락을 화면(stage)이 붙잡음: 집은 곳을 다시 그려도 끌기가 끊기지 않게
+  if (drag) return;
+  drag = {src, p0: toStage(e), id: e.pointerId};
+  try { stage.setPointerCapture(e.pointerId); } catch {}
+}
 bakeEl.addEventListener('pointerdown', e => {      // 진열 줄 · 봉투에서 집기 (틀은 bindWheel에서)
   if (!g || g.paused) return;
-  const b = e.target.closest('[data-sh], #bag'); if (!b) return;
-  if (b.dataset.sh !== undefined) return g.shelf[+b.dataset.sh].length && grab(e, {from: 'lane', i: +b.dataset.sh});
-  if (!g.bag.length) return;
-  const p = toStage(e), [x, y] = pileXY(g.bag.length - 1);
-  grab(e, {from: p.y < 767 + y + 18 && Math.abs(p.x - (BAG_X + x + 19)) < 26 ? 'top' : 'bag'});   // 맨 위 붕어빵을 잡으면 그것만, 봉투를 잡으면 봉투째
+  const t = e.target.closest('[data-sh], [data-bag]'); if (!t) return;
+  if (t.dataset.sh !== undefined) return g.shelf[+t.dataset.sh].length && grab(e, {from: 'lane', i: +t.dataset.sh});
+  const b = +t.dataset.bag, n = g.bags[b].length; if (!n) return;
+  const p = toStage(e), [x, y] = pileXY(n - 1);
+  grab(e, {from: p.y < BAG_Y + y + 18 && Math.abs(p.x - (BAG_X[b] + x + 19)) < 26 ? 'top' : 'bag', b});   // 맨 위 붕어빵을 잡으면 그것만, 봉투를 잡으면 봉투째
 });
 document.addEventListener('pointermove', e => {
   const d = drag; if (!d || e.pointerId !== d.id) return;
@@ -750,16 +773,18 @@ document.addEventListener('pointermove', e => {
 document.addEventListener('pointerup', e => {
   const d = drag; if (!d || e.pointerId !== d.id) return;
   drag = null;
-  if (!d.items) return d.src.from === 'slot' ? tapSlot(d.src.i) : hop(d.src.from === 'lane' ? g.el.shelf[d.src.i] : g.el.bag);   // 그냥 탭: 끌 수 있다고 톡
+  if (!d.items) return d.src.from === 'slot' ? tapSlot(d.src.i) : hop(d.src.from === 'lane' ? g.el.shelf[d.src.i] : g.el.bags[d.src.b]);   // 그냥 탭: 끌 수 있다고 톡
   drop(d, hitAt(e), toStage(e));
 });
-document.addEventListener('pointercancel', e => { const d = drag; if (d && e.pointerId === d.id) { drag = null; d.items && drop(d, null); } });
+const cancelDrag = e => { const d = drag; if (d && e.pointerId === d.id) { drag = null; d.items && drop(d, null); } };   // 끌기가 끊기면 제자리로
+document.addEventListener('pointercancel', cancelDrag);
+stage.addEventListener('lostpointercapture', cancelDrag);
 function drop(d, t, p) {
   bakeEl.querySelectorAll(TARGETS).forEach(x => x.classList.remove('glow', 'hot'));
   const gh = d.gh, from = gh.style.translate;
   if (canDrop(t, d)) {
-    put(t, d.items, [p.x, p.y - LIFT]);
-    if (t.id === 'bag') return gh.remove();        // 봉투가 받아서 쏙 떨어뜨림 (drawBag)
+    put(t, d.items, d.src, [p.x, p.y - LIFT]);
+    if (t.dataset.bag !== undefined) return gh.remove();   // 봉투가 받아서 쏙 떨어뜨림 (drawBag)
     const [x, y] = t.dataset.c !== undefined ? [CUST_X[+t.dataset.c], 150] : [p.x, p.y - LIFT];
     gh.animate([{translate: from}, {translate: `${x}px ${y}px`, scale: .5, opacity: 0}], {duration: 220, easing: 'ease-in'}).onfinish = () => gh.remove();
   } else {                                         // 놓을 곳이 아니면 제자리로
@@ -770,10 +795,10 @@ function drop(d, t, p) {
 function keyDrop(b) {                              // 키보드: Enter로 집고(진열 줄 · 봉투 · 장갑 낀 틀 칸) Enter로 놓기
   if (kbd && stillThere(kbd)) {
     const d = {src: kbd}; kbd = null; d.items = lift(d.src);
-    if (canDrop(b, d)) put(b, d.items, srcXY(d.src)); else { unlift(d.src, d.items); shake(b); }
+    if (canDrop(b, d)) put(b, d.items, d.src, srcXY(d.src)); else { unlift(d.src, d.items); shake(b); }
     return;
   }
-  kbd = b.dataset.sh !== undefined && g.shelf[+b.dataset.sh].length ? {from: 'lane', i: +b.dataset.sh} : b.id === 'bag' && g.bag.length ? {from: 'bag'} : null;
+  kbd = b.dataset.sh !== undefined && g.shelf[+b.dataset.sh].length ? {from: 'lane', i: +b.dataset.sh} : b.dataset.bag !== undefined && g.bags[+b.dataset.bag].length ? {from: 'bag', b: +b.dataset.bag} : null;
   kbd ? hop(b) : shake(b);
 }
 
@@ -859,7 +884,7 @@ function step(dt) {
     lane.forEach(it => { if (warmth(it) > C.warm.smellAt) smell++; });
     const st = E.shelf[k].querySelector('[data-steam]'); if (st) st.style.opacity = warmth(lane[0]) > C.warm.steamAt ? 1 : 0;   // 김 = 맨 앞 것의 따끈함
   });
-  const bs = E.bag.querySelector('[data-steam]'); if (bs) bs.style.opacity = Math.max(...g.bag.map(warmth)) > C.warm.steamAt ? 1 : 0;   // 봉투 김 = 제일 따끈한 것
+  g.bags.forEach((bag, b) => { const bs = E.bags[b].querySelector('[data-steam]'); if (bs) bs.style.opacity = Math.max(...bag.map(warmth)) > C.warm.steamAt ? 1 : 0; });   // 봉투 김 = 제일 따끈한 것
   smell = Math.min(smell, C.customer.maxSmell);
   // 손님
   if (!g.over && g.t < C.dayLength) {
@@ -874,7 +899,7 @@ function step(dt) {
   }
   g.cust.forEach((c, k) => {
     if (!c || c.done) return;
-    const ok = g.bag.length > 0 && fits(c, g.bag);   // 봉투째 건네면 되는 손님의 말풍선이 두근
+    const ok = g.bags.some(bag => bag.length > 0 && fits(c, bag));   // 봉투째 건네면 되는 손님의 말풍선이 두근
     E.cust[k].querySelector('[data-bub]').classList.toggle('pulse', ok);
   });
   // 상단 바
