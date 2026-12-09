@@ -44,9 +44,11 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px;border-radius:
 <div id="wrap"><div id="stage">
 
 <style>
-.fox{position:absolute;left:130px;top:234px;width:80px;height:80px;clip-path:inset(0 0 31px 0);background:url(art/characters/fox/frames/char_fox_idle_strip.png) 0 0/320px 80px no-repeat;animation:foxidle .9s steps(4) infinite}
-@keyframes foxidle{to{background-position:-320px 0}}
-.fox.bake{background-image:url(art/characters/fox/frames/char_fox_bake_strip.png)}
+.fox{position:absolute;left:130px;top:234px;width:80px;height:80px;clip-path:inset(0 0 31px 0);background:url(art/characters/fox/frames/char_fox_idle_strip.png) 0 0/320px 80px no-repeat;animation:foxidle 1s steps(1,end) infinite}
+/* 디자이너 숨쉬기 24장(24fps) = 자세 4개: 기본 4 · 들이쉼 4 · 반 감음 2 · 감음 2 · 들이쉼 4 · 기본 8 */
+@keyframes foxidle{0%,66.667%{background-position:0 0}16.667%,50%{background-position:-80px 0}33.333%{background-position:-160px 0}41.667%{background-position:-240px 0}}
+.fox.bake{background-image:url(art/characters/fox/frames/char_fox_bake_strip.png);animation:foxbake .9s steps(4) infinite}
+@keyframes foxbake{to{background-position:-320px 0}}
 /* 메인 화면 주민: 그림 4장 중 data-p에 맞는 것만, 왼쪽을 보면 몸만 뒤집음 */
 #npcs{position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none}
 .npc{position:absolute;left:0;top:0;height:70px;transform-origin:50% 100%;pointer-events:auto}
