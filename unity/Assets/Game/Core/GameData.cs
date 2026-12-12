@@ -85,7 +85,7 @@ public class GameData
         {
             Int(town, tw, "townQueueStart", v => Config.TownQueueStart = v);
             Int(town, tw, "townQueueMax", v => Config.TownQueueMax = v);
-            Int(town, tw, "townQueueGrowEvery", v => Config.TownQueueGrowEvery = v);
+            if (Int(town, tw, "townQueueGrowEvery", v => Config.TownQueueGrowEvery = v) <= 0) Errors.Add($"{town.Name} / townQueueGrowEvery: 0보다 커야 함");   // 줄 길이 계산에서 나눔
             Int(town, tw, "townMax", v => Config.TownMax = v);
             Flt(town, tw, "townSpawnMin", v => Config.TownSpawnMin = v);
             Flt(town, tw, "townSpawnMax", v => Config.TownSpawnMax = v);

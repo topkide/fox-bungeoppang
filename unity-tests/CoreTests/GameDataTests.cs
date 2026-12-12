@@ -132,6 +132,10 @@ public class GameDataTests
     }
 
     [Test]
+    public void Error_TownQueueGrowEveryZero() =>
+        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "3,townQueueGrowEvery,8,", "3,townQueueGrowEvery,0,")), "Town", "townQueueGrowEvery");
+
+    [Test]
     public void Error_ResidentFileMissing()
     {
         var g = GameData.Read(Fixtures.Numbers(), Fixtures.Resources(), path => !path.EndsWith("char_res_cat_eat.png"));
