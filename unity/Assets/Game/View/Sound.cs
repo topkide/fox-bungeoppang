@@ -17,6 +17,7 @@ public static class Sound
 
     public static void Init(GameObject host)
     {
+        clips.Clear();   // Play 사이에 넣은 소리 파일도 새로 읽음 (Vol 표는 지우면 안 돼서 클래스 전체 정리는 안 씀)
         sfx = host.AddComponent<AudioSource>();
         bgm = host.AddComponent<AudioSource>();
         sfx.playOnAwake = bgm.playOnAwake = false;

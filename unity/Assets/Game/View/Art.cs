@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-[NoAutoStaticsCleanup]   // 불러온 그림은 에셋이라 Play가 바뀌어도 그대로 써도 됨
-public static class Art
+[AutoStaticsCleanup]   // Play마다 비움: 그 사이 넣은 그림이 보이고, 여전히 없으면 다시 경고
+public static partial class Art
 {
     static readonly Dictionary<string, Texture2D> tex = new Dictionary<string, Texture2D>();
     static readonly Dictionary<string, Sprite> sliced = new Dictionary<string, Sprite>();
