@@ -77,6 +77,10 @@ public partial class Game : MonoBehaviour
         return new Vector2(p.x + 195, 422 - p.y);
     }
 
+    // ToStage의 반대: 무대 px (왼쪽 위 0,0, 아래로 +) → 화면 좌표
+    public static Vector2 ToScreen(Vector2 stage) =>
+        RectTransformUtility.WorldToScreenPoint(null, I.Stage.TransformPoint(new Vector3(stage.x - 195, 422 - stage.y, 0)));
+
     // 한 프레임: 하루 영업을 진행하고 굽기 화면을 맞춤 (프로토타입 frame())
     void Update()
     {

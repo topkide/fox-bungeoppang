@@ -28,6 +28,12 @@ GLOWS = [
     ("ui/baking/ui_bowl_*", 56, "#ffd84a", 2, 2),
     ("ui/baking/ui_tub_*", 56, "#ffd84a", 2, 2),
     ("props/mold/prop_mold_front_arc", 330, "#ffb347", 3, 1.5),
+    # 3단계 놓을 곳 (끄는 동안 놓을 수 있는 곳이 빛남)
+    ("ui/baking/ui_btn_trash", 64, "#ffd84a", 2, 2),
+    ("ui/baking/ui_bag_open", 66, "#ffd84a", 2, 2),
+    ("props/bungeoppang/prop_bung_body_*", 44, "#ffd84a", 2, 2),
+    ("characters/customers/char_cust_*_normal", 96, "#ffd84a", 2, 2),
+    ("ui/common/ui_bubble", 84, "#ffd84a", 2, 2),
 ]
 
 # 이름: (바탕, 테두리 색, 테두리 두께, 둥글기, 그림자 높이, 그림자 색) — index.html의 .panel · .row · .buy · .big · .seg · .ic · .tag
@@ -42,6 +48,7 @@ BOXES = {
     "seg_off":    ("#fff9ea", "#c9a27a", 3, 12, 0, None),
     "ic":         ("#f3dfb8", "#f3dfb8", 0, 12, 0, None),   # .row .ic 아이콘 바탕
     "tag":        ("#e0525a", "#e0525a", 0, 8, 0, None),    # .row .tag 빨간 꼬리표
+    "note":       ("#fff7e8", "#8a4b16", 1.5, 5, 1, "#d9c3ae"),   # 봉투 쪽지 .tag (그림자 rgba(90,45,30,.25)를 크림 위 색으로)
 }
 
 

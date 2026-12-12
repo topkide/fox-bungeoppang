@@ -1,5 +1,7 @@
 // 작은 움직임: 흔들기(.shake 0.32초 좌우 4px), 두근(.pulse 0.9초 1 → 1.08 → 1 반복), 크기 키(뒤집기 · 톡)
 // 크기는 CSS transform-origin처럼 가운데 기준: 피벗이 어디든 자리를 옮겨 가운데를 고정
+// 옮기기(Move): 자리 · 크기 · 투명도를 함께 바꿈 (끄는 그림이 돌아가거나 날아감, 손님이 오고 감)
+using System;
 using UnityEngine;
 
 public static class Tween
@@ -23,6 +25,15 @@ public static class Tween
         f.keys = scales;
         f.kt = 0;
         f.kdur = dur;
+    }
+
+    // 지금 자리 · 크기 · 투명도에서 to(부모 안 px, 아래로 +) · scaleTo · alphaTo로. easeIn = t², 아니면 smoothstep(CSS ease 대신)
+    public static void Move(RectTransform r, Vector2 to, float dur, float scaleTo = 1, float alphaTo = 1, bool easeIn = false, Action done = null)
+    {
+        var m = r.TryGetComponent(out MoveFx f) ? f : r.gameObject.AddComponent<MoveFx>();
+        var g = r.TryGetComponent(out CanvasGroup cg) ? cg : r.gameObject.AddComponent<CanvasGroup>();
+        g.blocksRaycasts = false;   // 투명도만 바꿈 (누름은 바탕 노드가 받음)
+        m.Go(new Vector2(to.x, -to.y), dur, scaleTo, alphaTo, easeIn, done);
     }
 
     static TweenFx Fx(RectTransform r) => r.TryGetComponent(out TweenFx f) ? f : r.gameObject.AddComponent<TweenFx>();
@@ -74,5 +85,41 @@ public class TweenFx : MonoBehaviour
         var r = (RectTransform)transform;
         r.localScale = new Vector3(s.x, s.y, 1);
         r.anchoredPosition = home + off + Vector2.Scale(Vector2.Scale(r.pivot - new Vector2(.5f, .5f), r.rect.size), s - Vector2.one);
+    }
+}
+
+// TweenFx와 따로: TweenFx는 Awake 때 자리를 기준으로 삼아서, 자리를 옮기는 움직임과 섞으면 서로 덮어씀
+public class MoveFx : MonoBehaviour
+{
+    Vector2 p0, p1;
+    float s0, s1, a0, a1, t = -1, dur;
+    bool easeIn;
+    Action done;
+
+    public void Go(Vector2 to, float d, float scaleTo, float alphaTo, bool ein, Action onDone)
+    {
+        var r = (RectTransform)transform;
+        p0 = r.anchoredPosition; p1 = to;
+        s0 = r.localScale.x; s1 = scaleTo;
+        a0 = GetComponent<CanvasGroup>().alpha; a1 = alphaTo;
+        dur = d; easeIn = ein; done = onDone; t = 0;
+    }
+
+    void Update()
+    {
+        if (t < 0) return;
+        t += Time.deltaTime;
+        var k = dur > 0 ? Mathf.Clamp01(t / dur) : 1;
+        var e = easeIn ? k * k : k * k * (3 - 2 * k);
+        var r = (RectTransform)transform;
+        r.anchoredPosition = Vector2.LerpUnclamped(p0, p1, e);
+        var s = Mathf.LerpUnclamped(s0, s1, e);
+        r.localScale = new Vector3(s, s, 1);
+        GetComponent<CanvasGroup>().alpha = Mathf.LerpUnclamped(a0, a1, e);
+        if (k < 1) return;
+        t = -1;
+        var cb = done;
+        done = null;
+        cb?.Invoke();
     }
 }
