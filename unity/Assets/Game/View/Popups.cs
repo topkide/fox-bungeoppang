@@ -166,13 +166,13 @@ public static partial class Popups
     public static void Pause()
     {
         var day = Game.I.Today;
-        if (day == null) return;
+        if (day == null || day.Over) return;   // 끝난 날: 영수증을 덮지 않음 (시간 끝과 같은 프레임에 눌려도)
         day.Paused = true;
         Show("pause", panel =>
         {
             var s = Game.I.P.Save;
             float y = H2(panel, "잠시 멈춤") + Gap;
-            Big(panel, y, "계속하기", false, _ => { Close(); day.Paused = false; }, true);
+            Big(panel, y, "계속하기", false, _ => { if (!IsOpen("pause")) return; Close(); day.Paused = false; }, true);
             y += 60 + Gap;
             Big(panel, y, s.bgm || s.sfx ? "소리 끄기" : "소리 켜기", false, label =>
             {
