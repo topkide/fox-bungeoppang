@@ -77,6 +77,10 @@ public static partial class Popups
 
         var stamp = Ui.Center(paper, 249, H - 55, 80, 78, -14, "stamp");   // 오른쪽 아래 (right 4, bottom -6), 비스듬히
         Ui.Img(stamp, "ui/result/ui_receipt_stamp", 0, 0, 80, 78).color = new Color(1, 1, 1, .88f);
+        // 도장 그림자: 프로토타입은 영수증 전체에 drop-shadow라 종이 밖으로 나온 도장 아래에도 그림자 (종이 그림자 바로 위, 진짜 종이 아래)
+        var stampSh = Ui.Center(paper, 249, H - 55 + 6, 80, 78, -14, "stamp-shadow");
+        Ui.Img(stampSh, "ui/result/ui_receipt_stamp", 0, 0, 80, 78).color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .35f * .88f);
+        stampSh.SetSiblingIndex(shadow.transform.GetSiblingIndex() + 1);
 
         var stars = new RectTransform[3];
         for (int i = 0; i < 3; i++)
@@ -96,10 +100,11 @@ public static partial class Popups
         anim.Sfx(t0, "print");
         for (int i = 0; i < lines.Count; i++) Fade(anim, lines[i], t0 + .35f + i * .08f, .2f);
         var sg = stamp.gameObject.AddComponent<CanvasGroup>();
+        var shg = stampSh.gameObject.AddComponent<CanvasGroup>();
         anim.Track(tStamp, .32f, p =>
         {
-            sg.alpha = ReceiptAnim.Key(p, .65f, 0, 1, 1);   // 그림이 이미 .88
-            stamp.localScale = Vector3.one * ReceiptAnim.Key(p, .65f, 1.9f, .9f, 1);
+            sg.alpha = shg.alpha = ReceiptAnim.Key(p, .65f, 0, 1, 1);   // 그림이 이미 .88
+            stamp.localScale = stampSh.localScale = Vector3.one * ReceiptAnim.Key(p, .65f, 1.9f, .9f, 1);
         });
         anim.Sfx(tStamp, "stamp", true);
         for (int i = 0; i < 3; i++)

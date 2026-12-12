@@ -225,12 +225,13 @@ public class DragSource : MonoBehaviour, IInitializePotentialDragHandler, IPoint
     public From from;
     public int i;
 
-    static Drag D => Game.I.Bake.Drag;
+    static Drag D => Game.I.Bake?.Drag;   // 메인으로 간 직후(굽기 화면이 없음)에 남은 입력은 무시
 
     public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
 
     public void OnPointerDown(PointerEventData e)
     {
+        if (D == null) return;
         var f = from;
         if (from != From.Lane)
         {
@@ -241,6 +242,6 @@ public class DragSource : MonoBehaviour, IInitializePotentialDragHandler, IPoint
         D.Down(new Src { From = f, I = i }, e);
     }
 
-    public void OnDrag(PointerEventData e) => D.Move(e);
-    public void OnPointerUp(PointerEventData e) => D.Up(e);
+    public void OnDrag(PointerEventData e) => D?.Move(e);
+    public void OnPointerUp(PointerEventData e) => D?.Up(e);
 }

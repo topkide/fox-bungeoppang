@@ -171,8 +171,11 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
 
     public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
 
+    bool Gone => Game.I.Bake?.Wheel != w;   // 메인으로 간 직후 남은 입력: 지난 화면의 틀을 건드리지 않음
+
     public void OnPointerDown(PointerEventData e)
     {
+        if (Gone) return;
         var dr = Game.I.Bake.Drag;
         if ((active && e.pointerId != id) || dr.Active || d.Paused) return;   // 다른 손가락이 돌리거나 끄는 중 (같은 손가락이면 뗌을 못 받고 남은 것이라 새로 시작)
         var go = e.pointerPressRaycast.gameObject;
@@ -189,7 +192,7 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
 
     public void OnDrag(PointerEventData e)
     {
-        if (!active || e.pointerId != id) return;
+        if (!active || e.pointerId != id || Gone) return;
         if (grabbing) { Game.I.Bake.Drag.Move(e); return; }
         if (d.Paused) return;   // 누른 채 일시정지되면 돌리지 않음
         var p = Game.ToStage(e.position);
@@ -202,7 +205,7 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
 
     public void OnPointerUp(PointerEventData e)
     {
-        if (!active || e.pointerId != id) return;
+        if (!active || e.pointerId != id || Gone) return;
         active = false;
         if (grabbing) { grabbing = false; Game.I.Bake.Drag.Up(e); return; }
         if (drag) d.Snap();               // 칸 하나가 정면에 오게 맞춤 (멈춘 동안 뗐어도 자리는 맞춤)
