@@ -36,13 +36,16 @@ public static partial class Art
     }
 
     // CSS border-image용: 네 변을 slice px로 자르고, 그 slice가 화면에서 border px가 되게 pixelsPerUnit을 맞춤 (캔버스 100 기준)
-    public static Sprite Border(string path, int slice, float border)
+    public static Sprite Border(string path, int slice, float border) => Border(path, Vector4.one * slice, border);
+
+    // 네 변이 다른 slice (왼, 아래, 오른, 위 그림 px): 위 변이 화면에서 top px, 나머지 변은 같은 비율
+    public static Sprite Border(string path, Vector4 slice, float top)
     {
-        var key = path + "|" + slice + "|" + border;
+        var key = path + "|" + slice + "|" + top;
         if (border9.TryGetValue(key, out var s) && s) return s;
         var t = Tex(path);
         if (t == null) return null;
-        return border9[key] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f * slice / border, 0, SpriteMeshType.FullRect, Vector4.one * slice);
+        return border9[key] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f * slice.w / top, 0, SpriteMeshType.FullRect, slice);
     }
 
     // borders.json = {"이름": [왼, 아래, 오른, 위]} (JsonUtility는 사전을 못 읽어서 직접)
