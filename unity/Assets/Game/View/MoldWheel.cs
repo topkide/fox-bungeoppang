@@ -156,6 +156,9 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
 
     public void Init(Day day, MoldWheel wheel) { d = day; w = wheel; }
 
+    // 일시정지되면 누름을 잊음: 뗌을 못 받고 남은 누름(다른 손가락 번호로 오는 다음 누름을 계속 막음)이 여기서 풀림
+    void Update() { if (d != null && d.Paused) active = grabbing = false; }
+
     static float Ang(Vector2 p) => Mathf.Atan2(p.y - 548, p.x - 195) * Mathf.Rad2Deg;
 
     public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
