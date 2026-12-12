@@ -5,10 +5,15 @@ using UnityEngine.UI;
 
 public class MainScreen
 {
+    const string FoxIdle = "characters/fox/frames/char_fox_idle_strip", FoxBaking = "characters/fox/frames/char_fox_bake_strip";
+    public RawImage Fox;
+    StripAnim foxAnim;
+    bool foxBaking;
+
     public void Render()
     {
         var root = Game.I.MainLayer;
-        foreach (Transform c in root) Object.Destroy(c.gameObject);
+        foreach (Transform c in root) if (c != Game.I.TownView.transform) Object.Destroy(c.gameObject);   // 주민 층은 남김 (걷던 주민이 이어서)
         var p = Game.I.P;
         int total = Config.Upgrades.Length, done = p.Save.bought.Count;
 
@@ -17,10 +22,12 @@ public class MainScreen
         // 여우: 80 × 80 그림의 위 49px만 (clip-path: inset(0 0 31px 0)), 숨쉬기 24fps 기준 4·4·2·2·4·8장
         var clip = Ui.Node(root, 130, 234, 80, 49, "fox");
         clip.gameObject.AddComponent<RectMask2D>();
-        var fox = Ui.Img(clip, "characters/fox/frames/char_fox_idle_strip", 0, 0, 80, 80);
-        StripAnim.Play(fox, 4, new[] { 0, 1, 2, 3, 1, 0 }, new[] { 4f, 4, 2, 2, 4, 8 }.Select(d => d / 24).ToArray());
+        Fox = Ui.Img(clip, FoxIdle, 0, 0, 80, 80);
+        foxAnim = null;
+        FoxBake(foxBaking);
 
         Ui.Img(root, "ui/gen/smell_paths", 0, 290, 390, 140);
+        Game.I.TownView.transform.SetAsLastSibling();   // 냄새 길 위, 상단 바 아래
 
         // 상단 바
         Ui.Img(root, "ui/common/ui_topbar_bg", 6, 6, 378, 52);
@@ -48,8 +55,9 @@ public class MainScreen
 
         // 다음 강화 바
         Ui.Img(root, "ui/common/ui_panel_next_upgrade", 8, 688, 374, 66);
+        Ui.Btn(root, 8, 688, 374, 66, Popups.Upgrades);   // 바 어디를 눌러도 강화 창 ('강화하기' 버튼은 위에 있어서 따로 동작)
         var nu = p.NextUpgrade();
-        var arrow = Ui.Btn(root, 14, 694, 54, 54, Popups.Upgrades).transform;
+        var arrow = Ui.Node(root, 14, 694, 54, 54, "arrow");
         Ui.Img(arrow, "ui/common/ui_btn_square_small", 0, 0, 54, 54);
         if (nu != null)
         {
@@ -83,6 +91,17 @@ public class MainScreen
         Ui.Img(go, "ui/common/ui_btn_orange_normal", 0, 0, 296, 72);
         Ui.Img(go, "ui/icons/icon_mold", 16, 12, 40, 44);
         Ui.Outline(Ui.Txt(go, "붕어빵 만들기", 60, 24, 220, 24, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShBrown);
+    }
+
+    // 여우: 숨쉬기 24fps 기준 4·4·2·2·4·8장 / 굽기(주민에게 건넬 붕어빵) 4장 0.9초 반복 (.fox.bake)
+    public void FoxBake(bool on)
+    {
+        foxBaking = on;
+        if (!Fox) return;
+        if (foxAnim) { foxAnim.enabled = false; Object.Destroy(foxAnim); }   // Destroy는 프레임 끝이라 이번 프레임에 둘이 돌지 않게
+        Fox.texture = Art.Tex(on ? FoxBaking : FoxIdle);
+        foxAnim = on ? StripAnim.Play(Fox, 4, new[] { 0, 1, 2, 3 }, new[] { .225f, .225f, .225f, .225f })
+                     : StripAnim.Play(Fox, 4, new[] { 0, 1, 2, 3, 1, 0 }, new[] { 4f, 4, 2, 2, 4, 8 }.Select(d => d / 24).ToArray());
     }
 
     static void Quick(Transform root, string icon, float x, float y, string caption = "", bool dot = false)
