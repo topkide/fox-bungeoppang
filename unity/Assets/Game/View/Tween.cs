@@ -36,7 +36,84 @@ public static class Tween
         m.Go(new Vector2(to.x, -to.y), dur, scaleTo, alphaTo, easeIn, done);
     }
 
+    // 키 여러 개로 자리 · 크기 (CSS 키프레임처럼). 칸 사이는 선형, EaseIn 키는 다음 키까지 t². origin = 크기 기준점(피벗 좌표, (.5, 0) = 바닥 가운데). 끝나면 원래 자리 · 크기
+    public static void Path(RectTransform r, float dur, Vector2 origin, params PathKey[] keys)
+    {
+        var f = r.TryGetComponent(out PathFx p) ? p : r.gameObject.AddComponent<PathFx>();
+        f.Go(dur, origin, keys);
+    }
+
+    // s초 뒤에 a (r에 붙은 타이머: r이 지워지면 안 불림)
+    public static void After(RectTransform r, float s, Action a)
+    {
+        var f = r.gameObject.AddComponent<AfterFx>();
+        f.t = s;
+        f.a = a;
+    }
+
     static TweenFx Fx(RectTransform r) => r.TryGetComponent(out TweenFx f) ? f : r.gameObject.AddComponent<TweenFx>();
+}
+
+public struct PathKey
+{
+    public float At;          // 0~1
+    public Vector2 Pos;       // 원래 자리에서 px, 아래가 +
+    public Vector2 Scale;
+    public bool EaseIn;       // 이 키부터 다음 키까지 t²
+    public PathKey(float at, float x, float y, float sx, float sy, bool easeIn = false) { At = at; Pos = new Vector2(x, y); Scale = new Vector2(sx, sy); EaseIn = easeIn; }
+}
+
+public class PathFx : MonoBehaviour
+{
+    PathKey[] keys;
+    Vector2 home, homeScale, origin;
+    float t = -1, dur;
+
+    public void Go(float d, Vector2 o, PathKey[] k)
+    {
+        var r = (RectTransform)transform;
+        if (t >= 0) Set(Vector2.zero, Vector2.one);   // 하던 것은 원래 자리에서 다시
+        else { home = r.anchoredPosition; homeScale = r.localScale; }
+        dur = d; origin = o; keys = k; t = 0;
+        Set(k[0].Pos, k[0].Scale);
+    }
+
+    void Update()
+    {
+        if (t < 0) return;
+        t += Time.deltaTime;
+        float p = dur > 0 ? Mathf.Clamp01(t / dur) : 1;
+        int i = 0;
+        while (i < keys.Length - 2 && p > keys[i + 1].At) i++;
+        var a = keys[i]; var b = keys[i + 1];
+        float u = b.At > a.At ? Mathf.Clamp01((p - a.At) / (b.At - a.At)) : 1;
+        if (a.EaseIn) u *= u;
+        Set(Vector2.Lerp(a.Pos, b.Pos, u), Vector2.Lerp(a.Scale, b.Scale, u));
+        if (p < 1) return;
+        t = -1;
+        Set(Vector2.zero, Vector2.one);
+    }
+
+    void Set(Vector2 pos, Vector2 s)
+    {
+        var r = (RectTransform)transform;
+        var sc = Vector2.Scale(homeScale, s);
+        r.localScale = new Vector3(sc.x, sc.y, 1);
+        r.anchoredPosition = home + new Vector2(pos.x, -pos.y) + Vector2.Scale(Vector2.Scale(r.pivot - origin, r.rect.size), s - Vector2.one);
+    }
+}
+
+public class AfterFx : MonoBehaviour
+{
+    public float t;
+    public Action a;
+
+    void Update()
+    {
+        if ((t -= Time.deltaTime) > 0) return;
+        Destroy(this);
+        a?.Invoke();
+    }
 }
 
 public class TweenFx : MonoBehaviour

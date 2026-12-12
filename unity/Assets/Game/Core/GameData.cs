@@ -85,7 +85,7 @@ public class GameData
         {
             Int(town, tw, "townQueueStart", v => Config.TownQueueStart = v);
             Int(town, tw, "townQueueMax", v => Config.TownQueueMax = v);
-            Int(town, tw, "townQueueGrowEvery", v => Config.TownQueueGrowEvery = v);
+            if (Int(town, tw, "townQueueGrowEvery", v => Config.TownQueueGrowEvery = v) <= 0) Errors.Add($"{town.Name} / townQueueGrowEvery: 0보다 커야 함");   // 줄 길이 계산에서 나눔
             Int(town, tw, "townMax", v => Config.TownMax = v);
             Flt(town, tw, "townSpawnMin", v => Config.TownSpawnMin = v);
             Flt(town, tw, "townSpawnMax", v => Config.TownSpawnMax = v);
@@ -279,6 +279,7 @@ public class GameData
         need.Add(("Ingredient", "locked", "bowl"));
         need.Add(("Ingredient", "locked", "tub"));
         foreach (var a in animals) { need.Add(("Customer", a, "normal")); need.Add(("Customer", a, "happy")); }
+        foreach (var a in Town.Animals) foreach (var p in new[] { "walk1", "walk2", "stand", "eat" }) need.Add(("Customer", a, p));   // 메인 화면 주민
         need.Add(("Sound", regionId, "-"));
         foreach (var k in SfxKeys) need.Add(("Sound", k, "-"));
 
@@ -298,7 +299,7 @@ public class GameData
 
     // ── 바뀐 값 목록 (저장 전 파일과 비교) ──────────────────────────
 
-    static readonly string[] UnusedSections = { "BaseConfig / Town", "BaseConfig / OutfitRule", "Outfit / " };
+    static readonly string[] UnusedSections = { "BaseConfig / OutfitRule", "Outfit / " };
     static readonly string[] UnusedKeys = { "nextRegionGoal", "moveRewardGem", "buyAnyOrder" };
 
     // "BaseConfig / Alley / dayLength : 120 → 100". 지난번에 있던 강화 Key가 사라졌거나, 게임이 아직 안 쓰는 값이 바뀌면 경고도 남김

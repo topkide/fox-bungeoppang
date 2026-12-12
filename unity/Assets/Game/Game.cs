@@ -11,6 +11,8 @@ public partial class Game : MonoBehaviour
     [System.NonSerialized] public Progress P;   // 저장은 Store가 PlayerPrefs로
     public RectTransform Stage, MainLayer, PopLayer, BakeLayer;
     [System.NonSerialized] public MainScreen Main;
+    [System.NonSerialized] public Town Town;          // 메인 화면 주민 (메인 층에 한 번만)
+    [System.NonSerialized] public TownView TownView;
     [System.NonSerialized] public Day Today;        // 굽는 중이면 그날 영업, 메인이면 null
     [System.NonSerialized] public BakeScreen Bake;
 
@@ -61,6 +63,8 @@ public partial class Game : MonoBehaviour
         Stage.gameObject.AddComponent<RectMask2D>();
         MainLayer = Ui.Node(Stage, 0, 0, 390, 844, "Main");
         PopLayer = Ui.Node(Stage, 0, 0, 390, 844, "Pop");
+        Town = new Town();
+        TownView = TownView.Build(MainLayer, Town);
 
         Sound.Init(gameObject);
         Sound.UpdateBgm();

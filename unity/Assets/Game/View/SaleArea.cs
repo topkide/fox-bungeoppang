@@ -16,7 +16,7 @@ public class SaleArea
     // 배열은 최대 자리 수(Day.CustX · ShelfX · BagX). 실제 자리 수는 d.Cust · Shelf · Bags 길이 (시트 값)
     readonly RectTransform[] custRoot = new RectTransform[3], custAway = new RectTransform[3], custVis = new RectTransform[3];
     readonly RectTransform[] laneRoot = new RectTransform[6], laneVis = new RectTransform[6];
-    readonly RectTransform[] bagRoot = new RectTransform[3], bagVis = new RectTransform[3];
+    readonly RectTransform[] bagRoot = new RectTransform[3], bagVis = new RectTransform[3], bagBack = new RectTransform[3], bagFront = new RectTransform[3];
     RectTransform trashVis;
     readonly RectTransform[] bubble = new RectTransform[3];
     readonly RawImage[] laneSteam = new RawImage[6], bagSteam = new RawImage[3];
@@ -118,7 +118,8 @@ public class SaleArea
     }
 
     // 손 자리 → 봉투 뒤판 → 쌓인 붕어빵 → 김 → 봉투 앞판(아래쪽을 가림) → 쪽지. 봉투 안쪽 기준 (0, 36) = 화면 y BagY
-    public void DrawBag(int b)
+    // from = 붕어빵 하나를 놓은 무대 좌표: 맨 위 붕어빵이 거기서 포물선으로 봉투에 쏙 → 바스락 → 봉투가 꾹 (프로토타입 drawBag)
+    public void DrawBag(int b, Vector2? from = null)
     {
         var v = bagVis[b];
         Clear(v);
@@ -128,15 +129,30 @@ public class SaleArea
         float sc = 1 + 0.03f * n, bx = 35 - 33 * sc, bw = 66 * sc;   // 많이 담을수록 가로로 불룩 (가운데 기준)
         Ui.Panel9(v, "ui/baking/ui_hand_slot", 48, 33, 0, 36, 70, 66);
         g.Add(Ui.Glow(v, Bag, bx, 32, bw, 64));
-        Ui.Img(v, Bag, bx, 32, bw, 64);
+        bagBack[b] = Ui.Img(v, Bag, bx, 32, bw, 64).rectTransform;
         for (int j = 0; j < n; j++)
         {
             var (x, y) = Day.PileXY(j);
             var holder = Ui.Center(v, x + 19, 36 + y + 13.5f, 38, 27, Day.PileRot[j % 6], "pile");
             Ui.Bung(holder, bag[j].Batter, bag[j].Fill, 38);
+            if (j == n - 1 && from.HasValue)
+            {
+                var at = Game.ToStage(RectTransformUtility.WorldToScreenPoint(null, holder.position));
+                float dx = from.Value.x - at.x, dy = from.Value.y - at.y;
+                Tween.Path(holder, .52f, new Vector2(.5f, .5f),
+                    new PathKey(0, dx, dy, 1.3f, 1.3f), new PathKey(.55f, dx * .25f, -54, 1.1f, 1.1f),
+                    new PathKey(.72f, 0, -30, 1, 1, true), new PathKey(.9f, 0, 2, 1.12f, .82f), new PathKey(1, 0, 0, 1, 1));
+                Tween.After(v, .28f, () => Sound.Sfx("bag"));
+                Tween.After(v, .47f, () =>   // 그때 있는 봉투 그림(사이에 다시 그렸으면 새 그림)
+                {
+                    float k = 1 + 0.03f * d.Bags[b].Count, sx = (k + .08f) / k;
+                    foreach (var part in new[] { bagBack[b], bagFront[b] })
+                        if (part) Tween.Path(part, .22f, new Vector2(.5f, 0), new PathKey(0, 0, 0, 1, 1), new PathKey(.5f, 0, 0, sx, .9f), new PathKey(1, 0, 0, 1, 1));
+                });
+            }
         }
         bagSteam[b] = n > 0 ? Ui.Img(v, Steam, 29, 36 + Day.PileXY(n - 1).y - 18, 12, 21) : null;
-        Ui.Img(v, Bag + "_front", bx, 32, bw, 64);
+        bagFront[b] = Ui.Img(v, Bag + "_front", bx, 32, bw, 64).rectTransform;
         Tag(v, bag);
         Apply(g, onBag[b]);
     }

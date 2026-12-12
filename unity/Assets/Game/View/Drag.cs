@@ -158,13 +158,20 @@ public class Drag
         if (hit.HasValue && d.CanDrop(hit.Value, from, its))
         {
             var t = hit.Value;
+            int earned = d.Earned;
             d.Put(t, from, its);
             switch (t.To)
             {
                 case To.Trash: Sound.Sfx("trash"); break;
-                case To.Bag: Sound.Sfx("bag"); s.Sale.DrawBag(t.I); break;   // 봉투에 쏙 떨어지는 곡선은 5단계
+                case To.Bag:
+                    if (from.From == From.Bag) { Sound.Sfx("bag"); s.Sale.DrawBag(t.I); }   // 봉투째: 바로
+                    else s.Sale.DrawBag(t.I, new Vector2(p.x, p.y - Lift));                // 하나: 놓은 자리에서 봉투로 쏙 (소리는 착지에 맞춰)
+                    break;
                 case To.Lane: Sound.Sfx("tap"); s.Sale.DrawLane(t.I); break;
-                case To.Cust: Sound.Sfx("coin"); Game.I.Persist(); s.Sale.DrawCust(t.I); break;
+                case To.Cust:
+                    Sound.Sfx("coin"); Game.I.Persist(); s.Sale.DrawCust(t.I);
+                    Ui.Float(s.Fx, "+" + Names.Won(d.Earned - earned), Day.CustX[t.I] - 30, 130);
+                    break;
             }
             if (t.To == To.Bag) { Object.Destroy(g.gameObject); return; }   // 봉투가 받음
             var to = t.To == To.Cust ? new Vector2(Day.CustX[t.I], 150) : new Vector2(p.x, p.y - Lift);
@@ -218,12 +225,13 @@ public class DragSource : MonoBehaviour, IInitializePotentialDragHandler, IPoint
     public From from;
     public int i;
 
-    static Drag D => Game.I.Bake.Drag;
+    static Drag D => Game.I.Bake?.Drag;   // 메인으로 간 직후(굽기 화면이 없음)에 남은 입력은 무시
 
     public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
 
     public void OnPointerDown(PointerEventData e)
     {
+        if (D == null) return;
         var f = from;
         if (from != From.Lane)
         {
@@ -234,6 +242,6 @@ public class DragSource : MonoBehaviour, IInitializePotentialDragHandler, IPoint
         D.Down(new Src { From = f, I = i }, e);
     }
 
-    public void OnDrag(PointerEventData e) => D.Move(e);
-    public void OnPointerUp(PointerEventData e) => D.Up(e);
+    public void OnDrag(PointerEventData e) => D?.Move(e);
+    public void OnPointerUp(PointerEventData e) => D?.Up(e);
 }

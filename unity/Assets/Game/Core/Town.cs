@@ -1,0 +1,174 @@
+// 메인 화면 주민: 지나가기 → 냄새 맡고 멈춤 → 줄 서기 → 붕어빵 받아 먹으며 떠나기, 아래 광장은 산책 (프로토타입 townLoop, 순수 C#)
+// 수치는 시트(Config.Town*), 배치는 프로토타입 TOWN 그대로. 그리기는 TownView
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Npc
+{
+    public string Animal;
+    public float X, Y, V = 30, Step;   // 발 위치, 속도(px/초), 걷기 그림 시간
+    public int Dir;                    // 1 오른쪽, -1 왼쪽
+    public string Pose = "stand";      // stand · walk1 · walk2 · eat (그림 이름 그대로)
+    public int Slot = -1;              // 줄 자리 (-1 = 줄 아님)
+    public bool Eat;
+    public string Emo;                 // null · heart · want (머리 위 표시)
+    public float EmoT;                 // 표시가 뜬 뒤 지난 초
+    internal readonly List<(float x, float y, float wait, Action then)> Path = new List<(float, float, float, Action)>();   // wait < 0 = 걷기
+    public bool Busy => Path.Count > 0;
+}
+
+#if UNITY_5_3_OR_NEWER
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // 읽기 전용 배치 표뿐
+#endif
+public class Town
+{
+    public const float Qx = 200, Qy = 396, Gap = 54, WalkY = 366;   // 줄 맨 앞 발 위치(가게 가운데), 뒤로 오른쪽으로 54씩 / 가게 앞 인도
+    public static readonly float[] Plaza = { 40, 350, 480, 650 }, Sniff = { 110, 170 };   // 광장 x1 x2 y1 y2 / 냄새 맡고 멈추는 x
+    public static readonly string[] Animals = { "bear", "cat", "rabbit" };
+    public static readonly Dictionary<string, float> W = new Dictionary<string, float> { ["bear"] = 60, ["cat"] = 57, ["rabbit"] = 49 };   // 높이 70일 때 폭
+
+    public readonly List<Npc> Npcs = new List<Npc>();
+    public Func<double> Rnd = new Random().NextDouble;
+    public float SpawnIn = 1, ServeIn = 4, Baking;   // Baking > 0 = 여우가 굽는 모습
+    public bool Started;
+    int bought;
+
+    public static int QueueCap(int bought) => Math.Min(Config.TownQueueMax, Config.TownQueueStart + bought / Config.TownQueueGrowEvery);   // 가게가 클수록 줄이 길어짐
+    public static float Scale(float y) => 0.85f + (y - WalkY) * 0.0011f;   // 멀수록(y 작을수록) 작게
+    public List<Npc> Queue() => Npcs.Where(n => n.Slot >= 0).OrderBy(n => n.Slot).ToList();
+
+    float R(float a, float b) => a + (float)Rnd() * (b - a);
+    T Pick<T>(T[] a) => a[Math.Min(a.Length - 1, (int)Math.Floor(Rnd() * a.Length))];
+
+    public Npc Add(string animal, float x, float y, int dir)
+    {
+        var n = new Npc { Animal = animal, X = x, Y = y, Dir = dir };
+        Npcs.Add(n);
+        return n;
+    }
+
+    public void Go(Npc n, float x, float y, Action then = null) => n.Path.Add((x, y, -1, then));
+    public void Wait(Npc n, float s, Action then = null) => n.Path.Add((0, 0, s, then));
+    public void Poke(Npc n) { n.Emo = "heart"; n.EmoT = 0; }
+    void Show(Npc n, string kind) { n.Emo = kind; n.EmoT = 0; }
+
+    public void WalkOff(Npc n, int side = 0)
+    {
+        if (side == 0) side = n.X < 195 ? -1 : 1;
+        Go(n, side < 0 ? -40 : 430, n.Y, () => Npcs.Remove(n));
+    }
+
+    public void JoinQueue(Npc n)
+    {
+        n.Slot = Queue().Count;
+        Show(n, "heart");
+        Wait(n, 1.1f, () => Go(n, Qx + n.Slot * Gap, Qy, () => n.Dir = -1));
+    }
+
+    // 인도를 지나가는 주민. 가게 앞에서 TownBuyChance만큼 냄새를 맡고 줄을 섬 (줄이 꽉 차면 그냥 감)
+    public Npc SpawnPasser(bool midway)
+    {
+        int dir = Pick(new[] { 1, -1 });
+        var a = Pick(Animals);
+        var n = Add(a, midway ? R(40, 350) : dir > 0 ? -40 : 430, WalkY, dir);
+        n.V = R(26, 38);
+        bool buy = Rnd() < Config.TownBuyChance;
+        float sx = R(Sniff[0], Sniff[1]);
+        if (buy && (dir > 0 ? n.X < sx : n.X > sx)) Go(n, sx, WalkY, () => { if (Queue().Count < QueueCap(bought)) JoinQueue(n); else WalkOff(n); });
+        else WalkOff(n);
+        return n;
+    }
+
+    // 아래 광장 산책: 아무 데나 걸어가 잠깐 멈추기 2~3번 → 떠남
+    public Npc SpawnStroller()
+    {
+        int dir = Pick(new[] { 1, -1 });
+        var a = Pick(Animals);
+        var n = Add(a, dir > 0 ? -40 : 430, R(Plaza[2], Plaza[3]), dir);
+        n.V = R(20, 30);
+        int hops = 2 + (int)Math.Floor(Rnd() * 2);
+        void Next()
+        {
+            if (hops-- > 0) Go(n, R(Plaza[0], Plaza[1]), R(Plaza[2], Plaza[3]), () => Wait(n, R(1.2f, 2.6f), () => { if (Rnd() < .3) Show(n, "heart"); Next(); }));
+            else WalkOff(n);
+        }
+        Next();
+        return n;
+    }
+
+    // 맨 앞 손님이 붕어빵을 받아 먹으며 떠나고, 뒤가 한 칸씩 당김
+    public void ServeFront()
+    {
+        var q = Queue();
+        var f = q.FirstOrDefault();
+        if (f == null || f.Busy || f.X != Qx) return;
+        Baking = 1.1f;
+        f.Emo = null;
+        f.Slot = -1;
+        f.Eat = true;
+        f.Dir = -1;
+        Wait(f, 1.1f, () => { Show(f, "heart"); WalkOff(f, -1); });   // 줄 반대쪽(왼쪽)으로 떠남
+        foreach (var n in q.Skip(1))
+        {
+            n.Slot--;
+            n.Path.Clear();
+            var m = n;
+            Go(m, Qx + m.Slot * Gap, Qy, () => m.Dir = -1);
+        }
+    }
+
+    // 처음 볼 때 비어 보이지 않게: 줄 2명 + 지나가는 1명 + 산책 1명
+    public void Start(int bought)
+    {
+        Started = true;
+        this.bought = bought;
+        for (int i = 0; i < Math.Min(2, QueueCap(bought)); i++) Add(Pick(Animals), Qx + i * Gap, Qy, -1).Slot = i;
+        SpawnPasser(true);
+        SpawnStroller();
+    }
+
+    public void Tick(float dt, int bought)
+    {
+        dt = Math.Min(0.1f, dt);   // 굽기 화면에서 돌아온 첫 프레임에 순간이동하지 않게
+        this.bought = bought;
+        if (!Started) Start(bought);
+        Baking = Math.Max(0, Baking - dt);
+        foreach (var n in Npcs)
+        {
+            n.EmoT += dt;
+            if (n.Emo == "heart" && n.EmoT >= 1.4f) n.Emo = null;
+        }
+        if ((SpawnIn -= dt) <= 0)
+        {
+            SpawnIn = R(Config.TownSpawnMin, Config.TownSpawnMax);
+            if (Npcs.Count < Config.TownMax) { if (Rnd() < Config.TownPasserChance) SpawnPasser(false); else SpawnStroller(); }
+        }
+        if ((ServeIn -= dt) <= 0)
+        {
+            ServeIn = R(Config.TownServeMin, Config.TownServeMax);
+            ServeFront();
+        }
+        var q0 = Queue().FirstOrDefault();
+        if (q0 != null && !q0.Busy && q0.X == Qx && q0.Emo != "want") Show(q0, "want");   // 맨 앞: 주문 중
+
+        foreach (var n in Npcs.ToList())
+        {
+            if (!n.Busy) { n.Pose = n.Eat ? "eat" : "stand"; continue; }
+            var s = n.Path[0];
+            if (s.wait >= 0)
+            {
+                n.Pose = n.Eat ? "eat" : "stand";
+                s.wait -= dt;
+                n.Path[0] = s;
+                if (s.wait <= 0) { n.Path.RemoveAt(0); s.then?.Invoke(); }
+                continue;
+            }
+            float dx = s.x - n.X, dy = s.y - n.Y, d = (float)Math.Sqrt(dx * dx + dy * dy);
+            if (d <= n.V * dt) { n.X = s.x; n.Y = s.y; n.Path.RemoveAt(0); s.then?.Invoke(); }
+            else { n.X += dx / d * n.V * dt; n.Y += dy / d * n.V * dt; if (Math.Abs(dx) > 1) n.Dir = Math.Sign(dx); }
+            n.Step += dt;
+            n.Pose = n.Eat ? "eat" : (int)Math.Floor(n.Step / 0.18f) % 2 == 1 ? "walk2" : "walk1";
+        }
+    }
+}

@@ -55,5 +55,13 @@ public class GameResTests
         Assert.That(GameRes.Face("cat", "normal"), Is.EqualTo("characters/customers/char_cust_cat_normal"));
         Assert.That(GameRes.Sfx("tap"), Is.EqualTo("audio/sfx/sfx_tap"));
         Assert.That(GameRes.Bgm("region01_alley"), Is.EqualTo("audio/bgm/bgm_region01_alley"));
+        Assert.That(GameRes.Resident("cat", "eat"), Is.EqualTo("characters/residents/char_res_cat_eat"));
+    }
+
+    [Test]
+    public void Path_FindsResidentPose()
+    {
+        var r = GameRes.Read(Fixtures.Resources());
+        Assert.That(r.Get("Customer", "bear", "walk2"), Is.EqualTo("characters/residents/char_res_bear_walk2"));
     }
 }

@@ -147,6 +147,17 @@ public static class Ui
     // .sh (갈색) / .shg (초록): text-shadow 0 2px, 1px 0, -1px 0, 0 -1px
     public static void Outline(Text t, Color c) => t.gameObject.AddComponent<TextShadows>().color = c;
 
+    // 떠오르는 글자 (.float · up): (x, y)에서 0.9초 동안 위로 36 올라가며 투명해짐, 0.95초에 지움. cost = 재료비(작고 빨간 테두리)
+    public static RectTransform Float(Transform layer, string s, float x, float y, bool cost = false)
+    {
+        var t = Txt(layer, s, x, y, 80, cost ? 18 : 20, TextAnchor.MiddleLeft, Cream);
+        Outline(t, Hex(cost ? "#9e2f2a" : "#8a4b16"));
+        var r = t.rectTransform;
+        Tween.Move(r, new Vector2(x, y - 36), .9f, 1, 0);
+        Tween.After(r, .95f, () => UnityEngine.Object.Destroy(r.gameObject));
+        return r;
+    }
+
     // 투명한 누름 영역. 비활성이면 소리 없이 흔들기 (프로토타입 aria-disabled)
     public static Button Btn(Transform p, float x, float y, float w, float h, Action onClick, bool disabled = false, string sfx = "tap")
     {
