@@ -13,7 +13,7 @@ import cairo
 S = 3   # 3배로 그림
 OUT = Path(__file__).resolve().parent.parent / "unity" / "Assets" / "Resources" / "art" / "ui" / "gen"
 
-# 이름: (바탕, 테두리 색, 테두리 두께, 둥글기, 그림자 높이, 그림자 색) — index.html의 .panel · .row · .buy · .big · .seg
+# 이름: (바탕, 테두리 색, 테두리 두께, 둥글기, 그림자 높이, 그림자 색) — index.html의 .panel · .row · .buy · .big · .seg · .ic · .tag
 BOXES = {
     "panel":      ("#fff1d6", "#6b3f2a", 4, 22, 8, "#3a2416"),
     "row":        ("#fff9ea", "#c9a27a", 3, 16, 0, None),
@@ -23,6 +23,8 @@ BOXES = {
     "btn_plain":  ("#fff9ea", "#6b3f2a", 3, 14, 4, "#6b3f2a"),
     "seg_on":     ("#ffd08a", "#6b3f2a", 3, 12, 0, None),
     "seg_off":    ("#fff9ea", "#c9a27a", 3, 12, 0, None),
+    "ic":         ("#f3dfb8", "#f3dfb8", 0, 12, 0, None),   # .row .ic 아이콘 바탕
+    "tag":        ("#e0525a", "#e0525a", 0, 8, 0, None),    # .row .tag 빨간 꼬리표
 }
 
 

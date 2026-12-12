@@ -10,6 +10,7 @@ public partial class Game : MonoBehaviour
     public static Game I;
     [System.NonSerialized] public Progress P;   // 저장은 Store가 PlayerPrefs로
     public RectTransform Stage, MainLayer, PopLayer;
+    [System.NonSerialized] public MainScreen Main;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -61,7 +62,17 @@ public partial class Game : MonoBehaviour
 
         Sound.Init(gameObject);
         Sound.UpdateBgm();
+        Main = new MainScreen();
+        Main.Render();
     }
 
     public void Persist() => Store.Save(P.Save);
+
+    // 돈 · 강화가 바뀐 뒤: 저장 → 메인 화면 → 강화 팝업이 열려 있으면 그것도 다시 (프로토타입 buy())
+    public void Refresh()
+    {
+        Persist();
+        Main.Render();
+        if (Popups.IsOpen("up")) Popups.Upgrades();
+    }
 }

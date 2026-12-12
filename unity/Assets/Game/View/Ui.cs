@@ -59,13 +59,11 @@ public static class Ui
         return t;
     }
 
-    // 여러 줄 글자 (white-space:normal + word-break:keep-all): 띄어쓰기에서만 줄을 바꿈, 첫 줄은 indent만큼 비움
-    public static int Lines(Transform p, string s, float x, float y, float w, float size, float lineH, float indent = 0, Color? c = null)
+    // 여러 줄 글자: Wrap으로 나눈 줄을 lineH 간격으로 (줄 높이 가운데에 글자, 첫 줄은 indent만큼 비움)
+    public static void Lines(Transform p, List<string> lines, float x, float y, float w, float size, float lineH, float indent = 0, Color? c = null)
     {
-        var lines = Wrap(s, Mathf.RoundToInt(size), w, indent);
         for (int i = 0; i < lines.Count; i++)
             Txt(p, lines[i], x + (i == 0 ? indent : 0), y + i * lineH + (lineH - size) / 2, w, size, TextAnchor.MiddleLeft, c);
-        return lines.Count;
     }
 
     public static float Width(string s, int size)
@@ -77,7 +75,8 @@ public static class Ui
         return w;
     }
 
-    static List<string> Wrap(string s, int size, float w, float indent)
+    // white-space:normal + word-break:keep-all: 띄어쓰기에서만 줄을 바꿈 (유니티 Text는 한글 낱자에서도 끊어서 직접)
+    public static List<string> Wrap(string s, int size, float w, float indent = 0)
     {
         var lines = new List<string>();
         var cur = "";
@@ -109,6 +108,14 @@ public static class Ui
             onClick?.Invoke();
         });
         return b;
+    }
+
+    // 강화 아이콘 (프로토타입 upInfo의 그림 부분): 틀 / 붕어빵 2개 / 그 메뉴 붕어빵
+    public static void UpIcon(Transform p, UpgradeDef u)
+    {
+        if (u.Kind == "slot") Img(p, "ui/icons/icon_mold", 7, 4, 38, 42);
+        else if (u.Kind == "rack") { Bung(p, "flour", new[] { "redbean" }, 36, 12, 4); Bung(p, "flour", new[] { "redbean" }, 40, 6, 16); }
+        else { var m = Config.Menu[u.Menu]; Bung(p, m.Batter, m.Fill, 44, 4, 10); }
     }
 
     // 붕어빵 = 반죽 색 몸통 + 아래 도장 (프로토타입 bung()과 같은 규칙)
