@@ -27,6 +27,13 @@ public static class Config
     public const int DayLength = 120;                  // 하루 영업 시간(초)
     public const int MoldTotal = 8, MoldStartOpen = 4; // 동네 골목: 8칸 중 4칸 열고 시작
     public const string Reach = "front";               // front = 앞쪽 3칸만 탭 / any = 아무 칸 (설정에서 바꿈)
+
+    // 지금 지역과 지역별 배경음악 (docs/dev/2026-12-12-bgm-region01-alley.md). 지역 이동이 생기면 Region은 저장 데이터로 옮김
+    public const string Region = "region01_alley";
+    public static readonly Dictionary<string, string> RegionBgm = new Dictionary<string, string>
+    {
+        ["region01_alley"] = "audio/bgm/bgm_region01_alley",   // 시장 · 역 앞 · 스키장은 곡이 정해지면 추가
+    };
     public const float CookDefaultTime = 8;            // 메뉴에 없는 조합의 굽는 시간(초, 앞면+뒷면). 타는 것 없음
 
     // 온기: 다 식는 시간(초), 온기 보너스 최대 +30%, 김이 나는 온기, 냄새가 나는 온기

@@ -41,7 +41,7 @@ def art_files(statics, prefixes):
 def audio_files(keys):
     for k in keys:
         yield ROOT / "audio" / "sfx" / f"sfx_{k}.mp3"
-    yield ROOT / "audio" / "bgm" / "bgm_stall_loop.mp3"
+    yield ROOT / "audio" / "bgm" / "bgm_region01_alley.wav"   # 유니티에는 압축 안 된 원본 (docs/dev/2026-12-12-bgm-region01-alley.md)
 
 
 def check(statics, prefixes, keys):
