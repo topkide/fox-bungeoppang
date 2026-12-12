@@ -1,4 +1,4 @@
-// 수치는 전부 여기. 프로토타입 index.html의 CONFIG를 이름 · 값 그대로 옮김 (UnityEngine 없이 테스트하려고 순수 C#)
+// 수치는 전부 여기. 프로토타입 index.html의 CONFIG를 이름 · 값 그대로 옮김 → 지금은 구글 시트 값으로 덮어씀 (UnityEngine 없이 테스트하려고 순수 C#)
 using System.Collections.Generic;
 
 public class MenuDef
@@ -20,92 +20,125 @@ public class UpgradeDef
 }
 
 #if UNITY_5_3_OR_NEWER
-[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // 읽기 전용 수치라 Play마다 비울 것 없음 (테스트는 유니티 없이 컴파일)
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // Play마다 GameDataBoot가 Reset 후 시트 값을 다시 넣음 (테스트는 유니티 없이 컴파일)
 #endif
 public static class Config
 {
-    public const int DayLength = 120;                  // 하루 영업 시간(초)
-    public const int MoldTotal = 8, MoldStartOpen = 4; // 동네 골목: 8칸 중 4칸 열고 시작
-    public const string Reach = "front";               // front = 앞쪽 3칸만 탭 / any = 아무 칸 (설정에서 바꿈)
-
-    // 지금 지역과 지역별 배경음악 (docs/dev/2026-12-12-bgm-region01-alley.md). 지역 이동이 생기면 Region은 저장 데이터로 옮김
-    public const string Region = "region01_alley";
-    public static readonly Dictionary<string, string> RegionBgm = new Dictionary<string, string>
-    {
-        ["region01_alley"] = "audio/bgm/bgm_region01_alley",   // 시장 · 역 앞 · 스키장은 곡이 정해지면 추가
-    };
-    public const float CookDefaultTime = 8;            // 메뉴에 없는 조합의 굽는 시간(초, 앞면+뒷면). 타는 것 없음
-
-    // 온기: 다 식는 시간(초), 온기 보너스 최대 +30%, 김이 나는 온기, 냄새가 나는 온기
-    public const float WarmCoolTime = 45, WarmBonus = 0.3f, WarmSteamAt = 0.5f, WarmSmellAt = 0.3f;
+    // 아래 값은 기본값 (Reset). 게임은 시작할 때 Resources/data/ CSV(구글 시트에서 불러온 것)로 덮어씀 → GameData
+    // docs/dev/2026-12-13-google-sheet-import.md 5절 연결표
+    public static string Region, RegionName;           // 지금 지역 (지역 이동이 생기면 저장 데이터로 옮김)
+    public static int DayLength;                       // 하루 영업 시간(초)
+    public static int StartMoney;                      // 처음 시작 돈(창업 자금). 첫날 재료비를 낼 수 있게
+    public static string StarterMenu;                  // 처음부터 열린 붕어빵
+    public static int MoldTotal, MoldStartOpen;        // 틀 칸 수 · 처음 연 칸 수
+    public static string Reach;                        // front = 앞쪽 3칸만 탭 / any = 아무 칸 (설정에서 바꿈)
+    public static int RackRows, RackStart;             // 진열대 줄 수 · 한 줄에 놓을 수 있는 개수('진열대' 강화마다 +1)
+    public static int BagSlots, BagMax;                // 하단 바 봉투 자리 수 · 봉투 하나에 넣을 수 있는 개수
 
     // 손님: 인내심 없음(받을 때까지 기다림). 따끈한 진열 붕어빵 1개마다 35% 더 자주(최대 6개분)
-    public const int CustomerMax = 3;
-    public const float CustomerInterval = 9, CustomerSmellBoost = 0.35f;
-    public const int CustomerMaxSmell = 6;
-    public static readonly int[] OrderSize = { 50, 30, 15, 5 };   // 한 손님 주문 개수 1·2·3·4개 확률(%)
-    public const float TwoKinds = 0.35f;                           // 2개 이상 주문할 때 두 종류로 나눠 주문할 확률
+    public static int CustomerMax, CustomerMaxSmell;
+    public static float FirstCustomerDelay, CustomerInterval, CustomerIntervalRandom, CustomerSmellBoost;
+    public static int[] OrderSize;                     // 한 손님 주문 개수 1 · 2 · 3 · 4개 비율
+    public static float TwoKinds;                      // 2개 이상 주문할 때 두 종류로 나눠 주문할 확률
+    public static int[] Stars;                         // 하루 순이익(매출 - 재료비) 별 기준
+    public static float CookDefaultTime;               // 메뉴에 없는 조합의 굽는 시간(초, 앞면+뒷면). 타는 것 없음
 
-    public const int RackStart = 3;                    // 진열대 한 줄(같은 붕어빵)에 놓을 수 있는 개수, '진열대' 강화마다 +1
-    public const int BagMax = 6, BagSlots = 3;         // 봉투 하나에 넣을 수 있는 개수, 하단 바 봉투 자리 수
-    public const int StartMoney = 200;                 // 처음 시작 돈(창업 자금). 첫날 재료비를 낼 수 있게
+    public static float PriceStep;                     // 가격 강화 1단계 +10%
+    public static int PriceRound;                      // 팔 때 이 단위(원)로 반올림
+    public static bool BuyAnyOrder;                    // 강화 창에서 순서와 상관없이 사기 (강화 팝업을 만들 때 씀)
+
+    // 온기: 다 식는 시간(초), 온기 보너스 최대 +30%, 김이 나는 온기, 냄새가 나는 온기
+    public static float WarmCoolTime, WarmBonus, WarmSteamAt, WarmSmellAt;
+
+    // 메인 화면 주민 (유니티로 옮길 때 씀)
+    public static int TownQueueStart, TownQueueMax, TownQueueGrowEvery, TownMax;
+    public static float TownSpawnMin, TownSpawnMax, TownPasserChance, TownBuyChance, TownServeMin, TownServeMax;
 
     // 재료비: 반죽을 붓거나 부재료를 넣는 순간 바로 빠짐. 메뉴 가격의 약 30%
-    public static readonly Dictionary<string, int> BatterCost = new Dictionary<string, int>
-        { ["flour"] = 20, ["corn"] = 30, ["choco"] = 40, ["strawberry"] = 50, ["matcha"] = 50 };
-    public static readonly Dictionary<string, int> FillCost = new Dictionary<string, int>
-    {
-        ["redbean"] = 15, ["custard"] = 20, ["pizza"] = 30, ["chocohazelnut"] = 30, ["banana"] = 25,
-        ["strawberry"] = 30, ["matchacream"] = 30, ["yogurt"] = 25, ["creamcheese"] = 30, ["mochi"] = 25,
-    };
+    public static Dictionary<string, int> BatterCost, FillCost;
 
-    public static readonly int[] Stars = { 200, 500, 850 };   // 하루 순이익(매출 - 재료비) 별 기준
-    public const float PriceStep = 0.1f;                      // 가격 강화 1단계 +10%
+    // 반죽 + 부재료(최대 2) + 기본 가격 + 굽는 시간. 높은 붕어빵일수록 오래
+    public static string[] MenuIds;
+    public static Dictionary<string, MenuDef> Menu;
+    public static UpgradeDef[] Upgrades;               // 이 순서대로 메인 화면 다음 강화 바에 뜬다
 
-    // 반죽 + 부재료(최대 2) + 기본 가격 + 굽는 시간. 높은 붕어빵일수록 오래. redbean은 처음부터 열림
-    public static readonly string[] MenuIds = { "redbean", "custard", "cornbean", "chocobana", "beancream", "berry" };
-    public static readonly Dictionary<string, MenuDef> Menu = new Dictionary<string, MenuDef>
-    {
-        ["redbean"] = new MenuDef("flour", new[] { "redbean" }, 100, 6),
-        ["custard"] = new MenuDef("flour", new[] { "custard" }, 130, 7),
-        ["cornbean"] = new MenuDef("corn", new[] { "redbean" }, 150, 8),
-        ["chocobana"] = new MenuDef("choco", new[] { "banana" }, 180, 10),
-        ["beancream"] = new MenuDef("flour", new[] { "redbean", "custard" }, 220, 12),
-        ["berry"] = new MenuDef("strawberry", new[] { "strawberry" }, 240, 14),
-    };
+    public static (string id, string ko)[] Batters, Fills;
+    public static string[] Animals;
+    public static Dictionary<string, string> AnimalKo;
+    public static Dictionary<string, float> AnimalWeight;   // 나중에 뽑기 확률 (지금은 모두 1)
 
-    // 이 순서대로 메인 화면 다음 강화 바에 뜬다
-    public static readonly UpgradeDef[] Upgrades =
-    {
-        new UpgradeDef("p_redbean1", "price", "redbean", 200),
-        new UpgradeDef("u_custard", "unlock", "custard", 400),
-        new UpgradeDef("rack4", "rack", null, 450),
-        new UpgradeDef("slot5", "slot", null, 600),
-        new UpgradeDef("p_custard1", "price", "custard", 500),
-        new UpgradeDef("u_cornbean", "unlock", "cornbean", 800),
-        new UpgradeDef("p_redbean2", "price", "redbean", 700),
-        new UpgradeDef("slot6", "slot", null, 1200),
-        new UpgradeDef("rack5", "rack", null, 1300),
-        new UpgradeDef("u_chocobana", "unlock", "chocobana", 1500),
-        new UpgradeDef("p_cornbean1", "price", "cornbean", 1100),
-        new UpgradeDef("u_beancream", "unlock", "beancream", 2000),
-        new UpgradeDef("slot7", "slot", null, 2500),
-        new UpgradeDef("rack6", "rack", null, 2800),
-        new UpgradeDef("u_berry", "unlock", "berry", 3000),
-        new UpgradeDef("p_chocobana1", "price", "chocobana", 2600),
-        new UpgradeDef("slot8", "slot", null, 4000),
-    };
+    static Config() => Reset();
 
-    public static readonly (string id, string ko)[] Batters =
-        { ("flour", "밀가루"), ("corn", "옥수수"), ("choco", "초코"), ("strawberry", "딸기"), ("matcha", "말차") };
-    public static readonly (string id, string ko)[] Fills =
+    // 기본값 = 시트를 처음 만들 때의 값 (CSV가 없거나 깨졌을 때 이 값으로 동작)
+    public static void Reset()
     {
-        ("redbean", "팥"), ("custard", "슈크림"), ("pizza", "피자"), ("chocohazelnut", "초코헤이즐넛"), ("banana", "바나나"),
-        ("strawberry", "딸기"), ("matchacream", "말차크림"), ("yogurt", "요거트 크림"), ("creamcheese", "크림치즈"), ("mochi", "찹쌀떡"),
-    };
-    public static readonly string[] Animals = { "rabbit", "bear", "cat" };
-    public static readonly Dictionary<string, string> AnimalKo = new Dictionary<string, string>
-        { ["rabbit"] = "토끼", ["bear"] = "곰", ["cat"] = "고양이" };
+        Region = "region01_alley"; RegionName = "동네 골목";
+        DayLength = 120;
+        StartMoney = 200;
+        StarterMenu = "redbean";
+        MoldTotal = 8; MoldStartOpen = 4;
+        Reach = "front";
+        RackRows = 6; RackStart = 3;
+        BagSlots = 3; BagMax = 6;
+        CustomerMax = 3; CustomerMaxSmell = 6;
+        FirstCustomerDelay = 0.8f; CustomerInterval = 9; CustomerIntervalRandom = 0.3f; CustomerSmellBoost = 0.35f;
+        OrderSize = new[] { 50, 30, 15, 5 };
+        TwoKinds = 0.35f;
+        Stars = new[] { 200, 500, 850 };
+        CookDefaultTime = 8;
+        PriceStep = 0.1f; PriceRound = 10; BuyAnyOrder = true;
+        WarmCoolTime = 45; WarmBonus = 0.3f; WarmSteamAt = 0.5f; WarmSmellAt = 0.3f;
+        TownQueueStart = 3; TownQueueMax = 4; TownQueueGrowEvery = 8; TownMax = 7;
+        TownSpawnMin = 2.5f; TownSpawnMax = 4.5f; TownPasserChance = 0.6f; TownBuyChance = 0.5f; TownServeMin = 5; TownServeMax = 8;
+
+        BatterCost = new Dictionary<string, int> { ["flour"] = 20, ["corn"] = 30, ["choco"] = 40, ["strawberry"] = 50, ["matcha"] = 50 };
+        FillCost = new Dictionary<string, int>
+        {
+            ["redbean"] = 15, ["custard"] = 20, ["pizza"] = 30, ["chocohazelnut"] = 30, ["banana"] = 25,
+            ["strawberry"] = 30, ["matchacream"] = 30, ["yogurt"] = 25, ["creamcheese"] = 30, ["mochi"] = 25,
+        };
+
+        MenuIds = new[] { "redbean", "custard", "cornbean", "chocobana", "beancream", "berry" };
+        Menu = new Dictionary<string, MenuDef>
+        {
+            ["redbean"] = new MenuDef("flour", new[] { "redbean" }, 100, 6),
+            ["custard"] = new MenuDef("flour", new[] { "custard" }, 130, 7),
+            ["cornbean"] = new MenuDef("corn", new[] { "redbean" }, 150, 8),
+            ["chocobana"] = new MenuDef("choco", new[] { "banana" }, 180, 10),
+            ["beancream"] = new MenuDef("flour", new[] { "redbean", "custard" }, 220, 12),
+            ["berry"] = new MenuDef("strawberry", new[] { "strawberry" }, 240, 14),
+        };
+        Upgrades = new[]
+        {
+            new UpgradeDef("p_redbean1", "price", "redbean", 200),
+            new UpgradeDef("u_custard", "unlock", "custard", 400),
+            new UpgradeDef("rack4", "rack", null, 450),
+            new UpgradeDef("slot5", "slot", null, 600),
+            new UpgradeDef("p_custard1", "price", "custard", 500),
+            new UpgradeDef("u_cornbean", "unlock", "cornbean", 800),
+            new UpgradeDef("p_redbean2", "price", "redbean", 700),
+            new UpgradeDef("slot6", "slot", null, 1200),
+            new UpgradeDef("rack5", "rack", null, 1300),
+            new UpgradeDef("u_chocobana", "unlock", "chocobana", 1500),
+            new UpgradeDef("p_cornbean1", "price", "cornbean", 1100),
+            new UpgradeDef("u_beancream", "unlock", "beancream", 2000),
+            new UpgradeDef("slot7", "slot", null, 2500),
+            new UpgradeDef("rack6", "rack", null, 2800),
+            new UpgradeDef("u_berry", "unlock", "berry", 3000),
+            new UpgradeDef("p_chocobana1", "price", "chocobana", 2600),
+            new UpgradeDef("slot8", "slot", null, 4000),
+        };
+
+        Batters = new[] { ("flour", "밀가루"), ("corn", "옥수수"), ("choco", "초코"), ("strawberry", "딸기"), ("matcha", "말차") };
+        Fills = new[]
+        {
+            ("redbean", "팥"), ("custard", "슈크림"), ("pizza", "피자"), ("chocohazelnut", "초코헤이즐넛"), ("banana", "바나나"),
+            ("strawberry", "딸기"), ("matchacream", "말차크림"), ("yogurt", "요거트 크림"), ("creamcheese", "크림치즈"), ("mochi", "찹쌀떡"),
+        };
+        Animals = new[] { "rabbit", "bear", "cat" };
+        AnimalKo = new Dictionary<string, string> { ["rabbit"] = "토끼", ["bear"] = "곰", ["cat"] = "고양이" };
+        AnimalWeight = new Dictionary<string, float> { ["rabbit"] = 1, ["bear"] = 1, ["cat"] = 1 };
+    }
 
     public static string BatterKo(string id) { foreach (var b in Batters) if (b.id == id) return b.ko; return id; }
     public static string FillKo(string id) { foreach (var f in Fills) if (f.id == id) return f.ko; return id; }

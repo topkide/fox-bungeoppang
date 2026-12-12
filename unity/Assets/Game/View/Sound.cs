@@ -32,15 +32,15 @@ public static class Sound
     public static void Sfx(string key)
     {
         if (sfx == null || !Game.I.P.Save.sfx) return;
-        if (!clips.TryGetValue(key, out var c)) clips[key] = c = Resources.Load<AudioClip>("audio/sfx/sfx_" + key);
+        if (!clips.TryGetValue(key, out var c)) clips[key] = c = Resources.Load<AudioClip>(GameRes.Sfx(key));
         if (c) sfx.PlayOneShot(c, Vol.TryGetValue(key, out var v) ? v : 1);
     }
 
-    // 지역 → 곡 표(Config.RegionBgm)에서 지금 지역 곡을 골라 설정대로 재생 · 멈춤. 표에 없거나 파일이 없으면 조용히 (경고 한 번)
+    // 리소스 테이블(Sound / Bgm)에서 지금 지역 곡을 골라 설정대로 재생 · 멈춤. 파일이 없으면 조용히 (경고 한 번)
     public static void UpdateBgm()
     {
         if (bgm == null) return;
-        Config.RegionBgm.TryGetValue(Config.Region, out var path);
+        var path = GameRes.Bgm(Config.Region);
         if (path != bgmPath)
         {
             bgmPath = path;

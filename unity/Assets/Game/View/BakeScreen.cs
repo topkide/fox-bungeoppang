@@ -99,8 +99,8 @@ public class BakeScreen
         // 서랍: 어두운 막(누르면 닫힘, 소리 없음) · 반죽 1열 · 부재료 2열(열린 것 먼저)
         dim = (RectTransform)Ui.Btn(layer, 0, 326, 390, 434, () => SetDrawer(null), false, null).transform;
         dim.GetComponent<Image>().color = Dim;
-        drawerB = Drawer(layer, 0, 100, "batter", "ui_bowl_", 1, Config.Batters.Select(b => b.id), d.Unlocked.batters);
-        drawerF = Drawer(layer, 228, 162, "fill", "ui_tub_", 2, Config.Fills.Select(f => f.id).OrderBy(f => d.Unlocked.fills.Contains(f) ? 0 : 1), d.Unlocked.fills);
+        drawerB = Drawer(layer, 0, 100, "batter", GameRes.Bowl, 1, Config.Batters.Select(b => b.id), d.Unlocked.batters);
+        drawerF = Drawer(layer, 228, 162, "fill", GameRes.Tub, 2, Config.Fills.Select(f => f.id).OrderBy(f => d.Unlocked.fills.Contains(f) ? 0 : 1), d.Unlocked.fills);
         tabB = Tab(layer, "B", 4, -90, out tabPicB, out arrowB);
         tabF = Tab(layer, "F", 320, 90, out tabPicF, out arrowF);
 
@@ -120,7 +120,7 @@ public class BakeScreen
         Tick(null);
     }
 
-    RectTransform Drawer(Transform layer, float x, float w, string kind, string pic, int cols, IEnumerable<string> ids, HashSet<string> open)
+    RectTransform Drawer(Transform layer, float x, float w, string kind, System.Func<string, string> pic, int cols, IEnumerable<string> ids, HashSet<string> open)
     {
         var dr = Ui.Node(layer, x, 330, w, 314, "drawer-" + kind);
         Ui.Panel9(dr, "ui/baking/ui_list_panel", 46, 24, 0, 0, w, 314).raycastTarget = true;   // 칸 사이 · 여백을 눌러도 뒤의 어두운 막이 서랍을 닫지 않게
@@ -129,8 +129,8 @@ public class BakeScreen
         {
             bool ok = open.Contains(id);
             var b = Ui.Btn(dr, 22 + (k % cols) * 62, 18 + (k / cols) * 54, 56, 48, () => { if (d.Choose(kind, id)) { SetDrawer(null); DrawPick(); } }, !ok).transform;
-            if (ok) items.Add((kind, id, new Pickable(b, "ui/baking/" + pic + id, 0, 0, 56, 48, true)));
-            else Ui.Contain(b, "ui/baking/" + pic + "locked", 0, 0, 56, 48);   // 잠긴 것은 빛나지 않음
+            if (ok) items.Add((kind, id, new Pickable(b, pic(id), 0, 0, 56, 48, true)));
+            else Ui.Contain(b, pic("locked"), 0, 0, 56, 48);   // 잠긴 것은 빛나지 않음
             k++;
         }
         return dr;
@@ -140,7 +140,7 @@ public class BakeScreen
     {
         var t = (RectTransform)Ui.Btn(layer, x, 334, 66, 88, () => { d.ToggleDrawer(which); SetDrawer(d.Drawer); }).transform;
         Ui.Panel9(t, "ui/baking/ui_list_panel", 46, 24, 0, 0, 66, 88);
-        pic = new Pickable(t, which == "B" ? "ui/baking/ui_bowl_" + d.LastBatter : "ui/baking/ui_tub_" + d.LastFill, 9, 10, 48, 40, false);
+        pic = new Pickable(t, which == "B" ? GameRes.Bowl(d.LastBatter) : GameRes.Tub(d.LastFill), 9, 10, 48, 40, false);
         arrow = Ui.Center(t, 33, 68, 30, 18, rot, "arrow");
         var a = arrow.gameObject.AddComponent<RawImage>();
         a.texture = Art.Tex("ui/baking/ui_btn_scroll_down");
@@ -166,8 +166,8 @@ public class BakeScreen
     public void DrawPick()
     {
         var p = d.Pick;
-        tabPicB.Swap("ui/baking/ui_bowl_" + d.LastBatter);
-        tabPicF.Swap("ui/baking/ui_tub_" + d.LastFill);
+        tabPicB.Swap(GameRes.Bowl(d.LastBatter));
+        tabPicF.Swap(GameRes.Tub(d.LastFill));
         tabPicB.Sel(p?.Kind == "batter");
         tabPicF.Sel(p?.Kind == "fill");
         foreach (var (kind, id, pic) in items) pic.Sel(p != null && p.Kind == kind && p.Id == id);

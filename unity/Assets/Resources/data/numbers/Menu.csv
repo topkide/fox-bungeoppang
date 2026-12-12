@@ -1,0 +1,18 @@
+Sub:Menu,,,,,,,
+MenuId,Key,Name,Batter,Fill1,Fill2,비고,
+M01,redbean,팥 붕어빵,flour,redbean,-,밀가루 반죽 + 팥,
+M02,custard,슈크림 붕어빵,flour,custard,-,밀가루 반죽 + 슈크림,
+M03,cornbean,옥수수 팥 붕어빵,corn,redbean,-,옥수수 반죽 + 팥,
+M04,chocobana,초코 바나나 붕어빵,choco,banana,-,초코 반죽 + 바나나,
+M05,beancream,팥·슈크림 붕어빵,flour,redbean,custard,밀가루 반죽 + 팥 + 슈크림,
+M06,berry,딸기 붕어빵,strawberry,strawberry,-,딸기 반죽 + 딸기,
+,,,,,,,
+,,,,,,,
+Sub:Alley,,,,,,,
+MenuId,Key,Price,Time,UnlockBy,Cost,Margin,비고
+M01,redbean,100,6,start,35,65,앞면 3초 + 뒷면 3초. 처음부터 열림
+M02,custard,130,7,u_custard,40,90,앞면 3.5초 + 뒷면 3.5초
+M03,cornbean,150,8,u_cornbean,45,105,앞면 4초 + 뒷면 4초
+M04,chocobana,180,10,u_chocobana,65,115,앞면 5초 + 뒷면 5초
+M05,beancream,220,12,u_beancream,55,165,앞면 6초 + 뒷면 6초
+M06,berry,240,14,u_berry,80,160,앞면 7초 + 뒷면 7초

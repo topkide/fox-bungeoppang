@@ -115,7 +115,7 @@ public class Drag
         else
         {
             var it = items[0];
-            Ui.Img(g, "props/bungeoppang/prop_bung_body_" + it.Batter, -28, -14, 56, 56 * 111 / 170f).color = Shadow;
+            Ui.Img(g, GameRes.Body(it.Batter), -28, -14, 56, 56 * 111 / 170f).color = Shadow;
             Ui.Bung(g, it.Batter, it.Fill, 56, -28, -20);
         }
         return g;

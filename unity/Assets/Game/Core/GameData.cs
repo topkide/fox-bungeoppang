@@ -1,0 +1,441 @@
+// 구글 시트 탭 CSV 묶음 → 검사 → Config (docs/dev/2026-12-13-google-sheet-import.md 5 · 7절). UnityEngine 없이 테스트
+// 오류가 하나라도 있으면 Apply하지 않음 (불러오기는 아무 파일도 저장하지 않고, 게임은 기본값으로)
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+#if UNITY_5_3_OR_NEWER
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // 읽기 전용 표뿐
+#endif
+public class GameData
+{
+    public static readonly string[] NumberTabs = { "BaseConfig", "Menu", "Ingredient", "Upgrade", "Customer", "Outfit" };
+    public static readonly string[] ResourceTabs = { "Setting", "Bungeoppang", "Ingredient", "Customer", "Fox", "Background", "Sound" };
+    public static readonly string[] SfxKeys = { "tap", "pour", "plop", "lid", "flip", "done", "takeout", "coin", "trash", "customer", "print", "stamp", "dayend", "bag", "fold" };
+    static readonly string[] UpgradeKinds = { "price", "unlock", "rack", "slot" };
+    static readonly string[] SkipCols = { "No", "설명", "비고", "Image" };   // 바뀐 값 목록에서 빼는 열
+
+    public readonly List<string> Errors = new List<string>(), Warnings = new List<string>();
+    public GameRes Res;
+    public string Region;   // 지금 지역 칸 제목 (Alley)
+
+    readonly List<SheetSection> sections = new List<SheetSection>();
+    readonly List<Action> sets = new List<Action>();   // 검사를 통과하면 Apply가 차례로 Config에 넣음
+    readonly List<string> upgradeKeys = new List<string>(), batters = new List<string>(), fills = new List<string>(), animals = new List<string>();
+    string regionId;
+
+    // exists(유니티 프로젝트 기준 파일 경로): 에디터 불러오기에서만 (게임 안에서는 null = 파일 검사 안 함)
+    public static GameData Read(IDictionary<string, string> numbers, IDictionary<string, string> resources, Func<string, bool> exists = null)
+    {
+        var g = new GameData();
+        var tabs = new Dictionary<string, List<SheetSection>>();
+        foreach (var t in NumberTabs)
+        {
+            if (numbers == null || !numbers.TryGetValue(t, out var csv) || csv == null) { g.Errors.Add($"수치 테이블: {t} 탭 없음"); continue; }
+            var ss = SheetCsv.Sections(t, csv);
+            foreach (var dup in ss.GroupBy(s => s.Title).Where(x => x.Count() > 1)) g.Errors.Add($"{t} / {dup.Key}: 같은 칸 제목(Sub:{dup.Key})이 두 번");
+            tabs[t] = ss;
+            g.sections.AddRange(ss);
+        }
+        if (g.Errors.Count == 0) g.ReadNumbers(tabs);
+        g.Res = GameRes.Read(resources ?? new Dictionary<string, string>());
+        g.Errors.AddRange(g.Res.Errors);
+        g.sections.AddRange(g.Res.Sections);
+        if (g.Errors.Count == 0) g.CheckResources(exists);
+        return g;
+    }
+
+    public void Apply()
+    {
+        if (Errors.Count > 0) throw new InvalidOperationException("오류가 있는 시트는 적용하지 않음: " + Errors[0]);
+        Config.Reset();
+        foreach (var s in sets) s();
+        GameRes.Current = Res;
+    }
+
+    // ── 수치 테이블 ──────────────────────────────────────────────
+
+    void ReadNumbers(Dictionary<string, List<SheetSection>> tabs)
+    {
+        // 지역 칸: regionId 값이 지금 지역인 BaseConfig 칸의 제목 (Menu · Upgrade · Customer도 같은 제목 칸을 읽음)
+        var region = tabs["BaseConfig"].FirstOrDefault(s => s.Has("Key") && s.Has("Value") && s.Rows.Any(r => s.Get(r, "Key") == "regionId" && s.Get(r, "Value") == Config.Region));
+        if (region == null) { Errors.Add($"BaseConfig: regionId가 {Config.Region}인 칸이 없음"); return; }
+        Region = region.Title;
+
+        ReadRegion(region);
+        var rule = Sec(tabs, "BaseConfig", "UpgradeRule");
+        if (Values(rule) is var ur && ur != null)
+        {
+            Flt(rule, ur, "priceStep", v => Config.PriceStep = v);
+            var round = Int(rule, ur, "priceRound", v => Config.PriceRound = v);
+            if (round <= 0) Errors.Add($"{rule.Name} / priceRound: 0보다 커야 함");
+            Bool(rule, ur, "buyAnyOrder", v => Config.BuyAnyOrder = v);
+        }
+        var warm = Sec(tabs, "BaseConfig", "Warm");
+        if (Values(warm) is var w && w != null)
+        {
+            Flt(warm, w, "warmCoolTime", v => Config.WarmCoolTime = v);
+            Flt(warm, w, "warmBonus", v => Config.WarmBonus = v);
+            Flt(warm, w, "warmSteamAt", v => Config.WarmSteamAt = v);
+            Flt(warm, w, "warmSmellAt", v => Config.WarmSmellAt = v);
+        }
+        var town = Sec(tabs, "BaseConfig", "Town");
+        if (Values(town) is var tw && tw != null)
+        {
+            Int(town, tw, "townQueueStart", v => Config.TownQueueStart = v);
+            Int(town, tw, "townQueueMax", v => Config.TownQueueMax = v);
+            Int(town, tw, "townQueueGrowEvery", v => Config.TownQueueGrowEvery = v);
+            Int(town, tw, "townMax", v => Config.TownMax = v);
+            Flt(town, tw, "townSpawnMin", v => Config.TownSpawnMin = v);
+            Flt(town, tw, "townSpawnMax", v => Config.TownSpawnMax = v);
+            Flt(town, tw, "townPasserChance", v => Config.TownPasserChance = v);
+            Flt(town, tw, "townBuyChance", v => Config.TownBuyChance = v);
+            Flt(town, tw, "townServeMin", v => Config.TownServeMin = v);
+            Flt(town, tw, "townServeMax", v => Config.TownServeMax = v);
+        }
+        var outfitRule = Sec(tabs, "BaseConfig", "OutfitRule");   // 아직 게임에 없음 → 검사만
+        if (Values(outfitRule) is var orl && orl != null) { Bool(outfitRule, orl, "outfitStack", null); Bool(outfitRule, orl, "outfitKeepOnMove", null); }
+
+        ReadIngredients(tabs);
+        var menus = ReadMenus(tabs, out var unlockBy);
+        ReadUpgrades(tabs, menus);
+        foreach (var (key, by) in unlockBy)
+        {
+            if (by == "start") { if (key != starter) Errors.Add($"Menu / {Region} / {key}: UnlockBy가 start인데 starterMenu({starter})가 아님"); }
+            else if (!upgrades.Any(u => u.Id == by)) Errors.Add($"Menu / {Region} / {key}: UnlockBy {by}이(가) start도 아니고 Upgrade Key도 아님");
+            else if (!upgrades.Any(u => u.Id == by && u.Kind == "unlock" && u.Menu == key)) Errors.Add($"Menu / {Region} / {key}: UnlockBy {by}이(가) 이 붕어빵을 여는(unlock) 강화가 아님");
+        }
+        if (starter != null && !menus.Contains(starter)) Errors.Add($"BaseConfig / {Region} / starterMenu: {starter}이(가) Menu / {Region}에 없음");
+        ReadCustomers(tabs);
+        ReadOutfits(tabs);
+    }
+
+    string starter;
+    readonly List<UpgradeDef> upgrades = new List<UpgradeDef>();
+
+    void ReadRegion(SheetSection s)
+    {
+        var v = Values(s);
+        if (v == null) return;
+        regionId = Txt(s, v, "regionId", x => Config.Region = x);
+        Txt(s, v, "regionName", x => Config.RegionName = x);
+        Int(s, v, "dayLength", x => Config.DayLength = x);
+        Int(s, v, "startMoney", x => Config.StartMoney = x);
+        starter = Txt(s, v, "starterMenu", x => Config.StarterMenu = x);
+        var open = Int(s, v, "moldStartSlots", x => Config.MoldStartOpen = x);
+        var max = Int(s, v, "moldMaxSlots", x => Config.MoldTotal = x);
+        var reach = Txt(s, v, "moldReach", x => Config.Reach = x);
+        var rows = Int(s, v, "rackRows", x => Config.RackRows = x);
+        Int(s, v, "rackStartPerRow", x => Config.RackStart = x);
+        var bags = Int(s, v, "bagSlots", x => Config.BagSlots = x);
+        Int(s, v, "bagMax", x => Config.BagMax = x);
+        var cust = Int(s, v, "customerMax", x => Config.CustomerMax = x);
+        Flt(s, v, "firstCustomerDelay", x => Config.FirstCustomerDelay = x);
+        Flt(s, v, "customerInterval", x => Config.CustomerInterval = x);
+        Flt(s, v, "customerIntervalRandom", x => Config.CustomerIntervalRandom = x);
+        Flt(s, v, "smellBoost", x => Config.CustomerSmellBoost = x);
+        Int(s, v, "smellMax", x => Config.CustomerMaxSmell = x);
+        var oMin = Int(s, v, "orderMin", null);
+        var oMax = Int(s, v, "orderMax", null);
+        Flt(s, v, "twoKindsChance", x => Config.TwoKinds = x);
+        var st = new[] { Int(s, v, "star1Profit", null), Int(s, v, "star2Profit", null), Int(s, v, "star3Profit", null) };
+        Opt(s, v, "nextRegionGoal");   // 아직 없음: 지역 이동을 만들 때 연결
+        Opt(s, v, "moveRewardGem");
+        Flt(s, v, "cookDefaultTime", x => Config.CookDefaultTime = x);
+
+        // orderWeight1~N → OrderSize (1개부터 차례로)
+        var weights = v.Keys.Select(k => Regex.Match(k, @"^orderWeight(\d+)$")).Where(m => m.Success)
+            .OrderBy(m => int.Parse(m.Groups[1].Value)).Select(m => Int(s, v, m.Value, null)).ToList();
+        if (oMin != null && oMin != 1) Errors.Add($"{s.Name} / orderMin: 1이어야 함 (지금 {oMin})");
+        if (oMin != null && oMax != null && weights.Count != oMax - oMin + 1)
+            Errors.Add($"{s.Name} / orderWeight: 개수({weights.Count})가 orderMax − orderMin + 1({oMax - oMin + 1})과 다름");
+        else if (weights.All(x => x != null)) { var ws = weights.Select(x => x.Value).ToArray(); sets.Add(() => Config.OrderSize = ws); }
+
+        if (st.All(x => x != null))
+        {
+            if (!(st[0] < st[1] && st[1] < st[2])) Errors.Add($"{s.Name} / star1Profit · star2Profit · star3Profit: star1 < star2 < star3이어야 함 ({st[0]} · {st[1]} · {st[2]})");
+            var stars = st.Select(x => x.Value).ToArray();
+            sets.Add(() => Config.Stars = stars);
+        }
+        if (open > max) Errors.Add($"{s.Name} / moldStartSlots: moldMaxSlots({max})보다 큼 ({open})");
+        if (max != null && max != Day.Front.Length) Errors.Add($"{s.Name} / moldMaxSlots: 지금은 {Day.Front.Length}만 됨 (틀 그림이 {Day.Front.Length}칸)");
+        if (rows > Day.ShelfX.Length) Errors.Add($"{s.Name} / rackRows: {Day.ShelfX.Length}보다 큼 ({rows}). 진열대 줄 자리가 {Day.ShelfX.Length}개");
+        if (bags > Day.BagX.Length) Errors.Add($"{s.Name} / bagSlots: {Day.BagX.Length}보다 큼 ({bags}). 봉투 자리가 {Day.BagX.Length}개");
+        if (cust > Day.CustX.Length) Errors.Add($"{s.Name} / customerMax: {Day.CustX.Length}보다 큼 ({cust}). 손님 자리가 {Day.CustX.Length}개");
+        if (reach != null && reach != "front" && reach != "any") Errors.Add($"{s.Name} / moldReach: front 또는 any여야 함 ({reach})");
+    }
+
+    void ReadIngredients(Dictionary<string, List<SheetSection>> tabs)
+    {
+        (string, string)[] Load(SheetSection s, List<string> ids, Dictionary<string, int> cost)
+        {
+            if (s == null || !Cols(s, "Key", "Name", "Cost")) return null;
+            var list = new List<(string, string)>();
+            foreach (var (key, r) in ByKey(s))
+            {
+                var c = Num(s, key, "Cost", s.Get(r, "Cost"), true);
+                if (c != null) cost[key] = (int)c;
+                ids.Add(key);
+                list.Add((key, s.Get(r, "Name")));
+            }
+            return list.ToArray();
+        }
+        var bc = new Dictionary<string, int>();
+        var fc = new Dictionary<string, int>();
+        var b = Load(Sec(tabs, "Ingredient", "Batter"), batters, bc);
+        var f = Load(Sec(tabs, "Ingredient", "Fill"), fills, fc);
+        if (b != null) sets.Add(() => { Config.Batters = b; Config.BatterCost = bc; });
+        if (f != null) sets.Add(() => { Config.Fills = f; Config.FillCost = fc; });
+    }
+
+    // Sub:Menu (붕어빵 정의) + 지역 칸 (가격 · 굽는 시간). 지역 칸에 없는 붕어빵은 이 지역에서 안 팖
+    List<string> ReadMenus(Dictionary<string, List<SheetSection>> tabs, out List<(string key, string by)> unlockBy)
+    {
+        unlockBy = new List<(string, string)>();
+        var ids = new List<string>();
+        var def = Sec(tabs, "Menu", "Menu");
+        var reg = Sec(tabs, "Menu", Region);
+        if (def == null || reg == null || !Cols(def, "Key", "Batter", "Fill1", "Fill2") || !Cols(reg, "Key", "Price", "Time", "UnlockBy")) return ids;
+        var defs = ByKey(def).ToDictionary(x => x.key, x => x.row);
+        var menu = new Dictionary<string, MenuDef>();
+        foreach (var (key, d) in defs)
+        {
+            var bt = def.Get(d, "Batter");
+            if (!batters.Contains(bt)) Errors.Add($"{def.Name} / {key}: Batter {bt}이(가) Ingredient / Batter에 없음");
+            var fl = new[] { def.Get(d, "Fill1"), def.Get(d, "Fill2") }.Where(x => !SheetCsv.None(x)).ToArray();
+            if (SheetCsv.None(def.Get(d, "Fill1"))) Errors.Add($"{def.Name} / {key}: Fill1이 비어 있음");
+            foreach (var x in fl.Where(x => !fills.Contains(x))) Errors.Add($"{def.Name} / {key}: Fill {x}이(가) Ingredient / Fill에 없음");
+        }
+        foreach (var (key, r) in ByKey(reg))
+        {
+            if (!defs.TryGetValue(key, out var d)) { Errors.Add($"{reg.Name} / {key}: Menu / Menu에 없는 붕어빵"); continue; }
+            var price = Num(reg, key, "Price", reg.Get(r, "Price"), true);
+            var time = Num(reg, key, "Time", reg.Get(r, "Time"), false);
+            unlockBy.Add((key, reg.Get(r, "UnlockBy")));
+            ids.Add(key);
+            if (price == null || time == null) continue;
+            var fl = new[] { def.Get(d, "Fill1"), def.Get(d, "Fill2") }.Where(x => !SheetCsv.None(x)).ToArray();
+            menu[key] = new MenuDef(def.Get(d, "Batter"), fl, (int)price, (float)time);
+        }
+        var order = ids.ToArray();
+        sets.Add(() => { Config.MenuIds = order; Config.Menu = menu; });
+        return ids;
+    }
+
+    void ReadUpgrades(Dictionary<string, List<SheetSection>> tabs, List<string> menus)
+    {
+        var s = Sec(tabs, "Upgrade", Region);
+        if (s == null || !Cols(s, "Key", "Type", "Target", "Cost")) return;
+        foreach (var (key, r) in ByKey(s))   // 줄 순서 = 다음 강화 바 순서
+        {
+            upgradeKeys.Add(key);
+            var kind = s.Get(r, "Type");
+            var target = SheetCsv.None(s.Get(r, "Target")) ? null : s.Get(r, "Target");
+            var cost = Num(s, key, "Cost", s.Get(r, "Cost"), true);
+            if (!UpgradeKinds.Contains(kind)) Errors.Add($"{s.Name} / {key}: Type {kind}이(가) price · unlock · rack · slot이 아님");
+            else if ((kind == "price" || kind == "unlock") && !menus.Contains(target)) Errors.Add($"{s.Name} / {key}: Target {target ?? "-"}이(가) Menu / {Region}에 없음");
+            if (cost != null) upgrades.Add(new UpgradeDef(key, kind, kind == "price" || kind == "unlock" ? target : null, (int)cost));
+        }
+        var arr = upgrades.ToArray();
+        sets.Add(() => Config.Upgrades = arr);
+    }
+
+    void ReadCustomers(Dictionary<string, List<SheetSection>> tabs)
+    {
+        var s = Sec(tabs, "Customer", Region);
+        if (s == null || !Cols(s, "Key", "Name", "Weight")) return;
+        var ko = new Dictionary<string, string>();
+        var weight = new Dictionary<string, float>();
+        foreach (var (key, r) in ByKey(s))
+        {
+            animals.Add(key);
+            ko[key] = s.Get(r, "Name");
+            var wv = Num(s, key, "Weight", s.Get(r, "Weight"), false);
+            if (wv != null) weight[key] = (float)wv;
+        }
+        var arr = animals.ToArray();
+        sets.Add(() => { Config.Animals = arr; Config.AnimalKo = ko; Config.AnimalWeight = weight; });
+    }
+
+    void ReadOutfits(Dictionary<string, List<SheetSection>> tabs)   // 아직 게임에 없음 → 검사만
+    {
+        var s = Sec(tabs, "Outfit", "Outfit");
+        if (s == null || !Cols(s, "Key", "Bonus", "PriceType", "Price")) return;
+        foreach (var (key, r) in ByKey(s))
+        {
+            Num(s, key, "Bonus", s.Get(r, "Bonus"), false);
+            if (!SheetCsv.None(s.Get(r, "Price"))) Num(s, key, "Price", s.Get(r, "Price"), false);
+        }
+    }
+
+    // ── 리소스 테이블: 게임이 GameRes로 찾는 그림 · 소리는 줄과 파일이 있어야 함 ──
+
+    void CheckResources(Func<string, bool> exists)
+    {
+        var need = new List<(string tab, string key, string state)>();
+        foreach (var b in batters) { need.Add(("Bungeoppang", b, "body")); need.Add(("Ingredient", b, "bowl")); }
+        foreach (var f in fills) { need.Add(("Bungeoppang", f, "stamp")); need.Add(("Ingredient", f, "tub")); }
+        need.Add(("Ingredient", "locked", "bowl"));
+        need.Add(("Ingredient", "locked", "tub"));
+        foreach (var a in animals) { need.Add(("Customer", a, "normal")); need.Add(("Customer", a, "happy")); }
+        need.Add(("Sound", regionId, "-"));
+        foreach (var k in SfxKeys) need.Add(("Sound", k, "-"));
+
+        var bad = new HashSet<ResRow>();
+        foreach (var (tab, key, state) in need)
+        {
+            var row = Res.Row(tab, key, state);
+            var name = $"리소스 {tab} / {key}" + (state == "-" ? "" : " " + state);
+            if (row == null) Errors.Add($"{name}: 게임이 쓰는 줄이 없음");
+            else if (row.Res == null) Errors.Add($"{row.Name}: 게임이 쓰는데 유니티 경로가 없음 (Path · FileName이 - 이거나 Resources 밖)");
+            else if (exists != null && !exists(row.File)) { Errors.Add($"리소스 {row.Name}: 게임이 쓰는 파일이 없음 ({row.File})"); bad.Add(row); }
+        }
+        if (exists == null) return;
+        foreach (var row in Res.Rows.Where(r => r.File != null && r.Status != "없음" && r.Status != "안 씀" && !bad.Contains(r) && !exists(r.File)))
+            Warnings.Add($"리소스 {row.Name}: 유니티에 파일이 없음 ({row.File})");
+    }
+
+    // ── 바뀐 값 목록 (저장 전 파일과 비교) ──────────────────────────
+
+    static readonly string[] UnusedSections = { "BaseConfig / Town", "BaseConfig / OutfitRule", "Outfit / " };
+    static readonly string[] UnusedKeys = { "nextRegionGoal", "moveRewardGem", "buyAnyOrder" };
+
+    // "BaseConfig / Alley / dayLength : 120 → 100". 지난번에 있던 강화 Key가 사라졌거나, 게임이 아직 안 쓰는 값이 바뀌면 경고도 남김
+    public List<string> Changes(GameData old)
+    {
+        var list = new List<string>();
+        if (old == null) return list;
+        var o = Index(old.sections);
+        var n = Index(sections);
+        foreach (var (id, (s, row)) in n)
+        {
+            if (!o.TryGetValue(id, out var was)) { list.Add($"{id} : 새 줄"); continue; }
+            foreach (var col in s.Header.Union(was.s.Header).Where(c => c != "" && !SkipCols.Contains(c)))
+            {
+                string a = was.s.Get(was.row, col), b = s.Get(row, col);
+                if (a != b) list.Add($"{id}{(col == "Value" ? "" : " / " + col)} : {(a == "" ? "(빈 칸)" : a)} → {(b == "" ? "(빈 칸)" : b)}");
+            }
+        }
+        foreach (var id in o.Keys.Where(k => !n.ContainsKey(k))) list.Add($"{id} : 줄이 지워짐");
+
+        foreach (var k in old.upgradeKeys.Where(k => !upgradeKeys.Contains(k)))
+            Warnings.Add($"Upgrade / {Region} / {k}: 지난번에 있던 강화 Key가 사라짐 — 저장 데이터에 이 Key로 산 강화가 남아 있어서, 이름을 바꾸면 이미 산 강화가 풀림");
+        foreach (var c in list.Where(c => UnusedSections.Any(c.StartsWith) || UnusedKeys.Any(k => c.Contains(" / " + k + " "))))
+            Warnings.Add("지금 게임이 쓰지 않는 값이 바뀜: " + c);
+        return list;
+    }
+
+    // 칸 · Key(+ State)로 줄 찾기. Key 열이 없는 칸은 건너뜀
+    static List<(string id, (SheetSection s, string[] row) v)> IndexList(List<SheetSection> ss)
+    {
+        var list = new List<(string, (SheetSection, string[]))>();
+        foreach (var s in ss.Where(s => s.Has("Key")))
+            foreach (var r in s.Rows)
+            {
+                var state = s.Has("State") && !SheetCsv.None(s.Get(r, "State")) ? " " + s.Get(r, "State") : "";
+                list.Add(($"{s.Name} / {s.Get(r, "Key")}{state}", (s, r)));
+            }
+        return list;
+    }
+
+    static Dictionary<string, (SheetSection s, string[] row)> Index(List<SheetSection> ss)
+    {
+        var d = new Dictionary<string, (SheetSection, string[])>();
+        foreach (var (id, v) in IndexList(ss)) if (!d.ContainsKey(id)) d[id] = v;
+        return d;
+    }
+
+    // ── 읽기 도우미 (오류는 "탭 / 칸 / Key: 무엇이 틀렸는지") ──────────
+
+    SheetSection Sec(Dictionary<string, List<SheetSection>> tabs, string tab, string title)
+    {
+        var s = tabs[tab].FirstOrDefault(x => x.Title == title);
+        if (s == null) Errors.Add($"{tab}: Sub:{title} 칸이 없음");
+        return s;
+    }
+
+    bool Cols(SheetSection s, params string[] cols)
+    {
+        var miss = cols.Where(c => !s.Has(c)).ToList();
+        foreach (var c in miss) Errors.Add($"{s.Name}: 머리줄에 {c} 열이 없음");
+        return miss.Count == 0;
+    }
+
+    // Key 순서대로 (같은 칸에 Key가 두 번이면 오류, 뒤의 것은 버림)
+    List<(string key, string[] row)> ByKey(SheetSection s)
+    {
+        var list = new List<(string, string[])>();
+        var seen = new HashSet<string>();
+        foreach (var r in s.Rows)
+        {
+            var k = s.Get(r, "Key");
+            if (k == "") Errors.Add($"{s.Name}: Key가 빈 줄");
+            else if (!seen.Add(k)) Errors.Add($"{s.Name} / {k}: Key가 두 번");
+            else list.Add((k, r));
+        }
+        return list;
+    }
+
+    Dictionary<string, string> Values(SheetSection s)
+    {
+        if (s == null || !Cols(s, "Key", "Value")) return null;
+        return ByKey(s).ToDictionary(x => x.key, x => s.Get(x.row, "Value"));
+    }
+
+    double? Num(SheetSection s, string key, string col, string v, bool integer)
+    {
+        var at = $"{s.Name} / {key}" + (col == "Value" ? "" : " / " + col);
+        if (SheetCsv.None(v)) { Errors.Add($"{at}: 값이 비어 있음"); return null; }
+        if (!SheetCsv.TryNum(v, out var d)) { Errors.Add($"{at}: 숫자가 아님 ({v})"); return null; }
+        if (integer && d != Math.Floor(d)) { Errors.Add($"{at}: 정수가 아님 ({v})"); return null; }
+        return d;
+    }
+
+    string Raw(SheetSection s, Dictionary<string, string> v, string key)
+    {
+        if (v.TryGetValue(key, out var x)) return x;
+        Errors.Add($"{s.Name} / {key}: Key가 시트에 없음 (지웠거나 이름이 바뀜)");
+        return null;
+    }
+
+    int? Int(SheetSection s, Dictionary<string, string> v, string key, Action<int> set)
+    {
+        var x = Raw(s, v, key);
+        var d = x == null ? null : Num(s, key, "Value", x, true);
+        if (d == null) return null;
+        int n = (int)d.Value;
+        if (set != null) sets.Add(() => set(n));
+        return n;
+    }
+
+    void Flt(SheetSection s, Dictionary<string, string> v, string key, Action<float> set)
+    {
+        var x = Raw(s, v, key);
+        var d = x == null ? null : Num(s, key, "Value", x, false);
+        if (d != null) { float f = (float)d.Value; sets.Add(() => set(f)); }
+    }
+
+    string Txt(SheetSection s, Dictionary<string, string> v, string key, Action<string> set)
+    {
+        var x = Raw(s, v, key);
+        if (x != null && SheetCsv.None(x)) { Errors.Add($"{s.Name} / {key}: 값이 비어 있음"); return null; }
+        if (x != null) sets.Add(() => set(x));
+        return x;
+    }
+
+    void Bool(SheetSection s, Dictionary<string, string> v, string key, Action<bool> set)
+    {
+        var x = Raw(s, v, key);
+        if (x == null) return;
+        if (!SheetCsv.TryBool(x, out var b)) { Errors.Add($"{s.Name} / {key}: TRUE · FALSE가 아님 ({x})"); return; }
+        if (set != null) sets.Add(() => set(b));
+    }
+
+    // 값이 없어도 되는 Key ("-"). 있으면 숫자여야 함
+    void Opt(SheetSection s, Dictionary<string, string> v, string key)
+    {
+        var x = Raw(s, v, key);
+        if (x != null && !SheetCsv.None(x)) Num(s, key, "Value", x, false);
+    }
+}

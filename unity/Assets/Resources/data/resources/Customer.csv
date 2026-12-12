@@ -1,0 +1,27 @@
+Sub:Customer,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+C01,rabbit,normal,토끼 손님 보통,,customer,char_cust_rabbit_normal.png,250×290,AI 시안,주문하고 기다릴 때
+C01,rabbit,happy,토끼 손님 기쁨,,customer,char_cust_rabbit_happy.png,250×290,AI 시안,붕어빵을 받았을 때
+C01,rabbit,angry,토끼 손님 화남,,customer,char_cust_rabbit_angry.png,250×290,안 씀,기다리다 화내는 규칙이 없어서 안 씀
+C02,bear,normal,곰 손님 보통,,customer,char_cust_bear_normal.png,250×290,AI 시안,-
+C02,bear,happy,곰 손님 기쁨,,customer,char_cust_bear_happy.png,250×290,AI 시안,-
+C02,bear,angry,곰 손님 화남,,customer,char_cust_bear_angry.png,250×290,안 씀,-
+C03,cat,normal,고양이 손님 보통,,customer,char_cust_cat_normal.png,250×290,AI 시안,-
+C03,cat,happy,고양이 손님 기쁨,,customer,char_cust_cat_happy.png,250×290,AI 시안,-
+C03,cat,angry,고양이 손님 화남,,customer,char_cust_cat_angry.png,250×290,안 씀,-
+,,,,,,,,,
+,,,,,,,,,
+Sub:Resident,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+C01,rabbit,walk1,토끼 주민 걷기 1,,resident,char_res_rabbit_walk1.png,147×210,AI 시안,걷기는 1·2를 번갈아 보여줌
+C01,rabbit,walk2,토끼 주민 걷기 2,,resident,char_res_rabbit_walk2.png,147×210,AI 시안,-
+C01,rabbit,stand,토끼 주민 서 있기,,resident,char_res_rabbit_stand.png,147×210,AI 시안,줄 서기 · 냄새 맡기
+C01,rabbit,eat,토끼 주민 먹기,,resident,char_res_rabbit_eat.png,147×210,AI 시안,붕어빵 받아 먹으며 떠날 때
+C02,bear,walk1,곰 주민 걷기 1,,resident,char_res_bear_walk1.png,181×210,AI 시안,-
+C02,bear,walk2,곰 주민 걷기 2,,resident,char_res_bear_walk2.png,181×210,AI 시안,-
+C02,bear,stand,곰 주민 서 있기,,resident,char_res_bear_stand.png,181×210,AI 시안,-
+C02,bear,eat,곰 주민 먹기,,resident,char_res_bear_eat.png,181×210,AI 시안,-
+C03,cat,walk1,고양이 주민 걷기 1,,resident,char_res_cat_walk1.png,172×210,AI 시안,-
+C03,cat,walk2,고양이 주민 걷기 2,,resident,char_res_cat_walk2.png,172×210,AI 시안,-
+C03,cat,stand,고양이 주민 서 있기,,resident,char_res_cat_stand.png,172×210,AI 시안,-
+C03,cat,eat,고양이 주민 먹기,,resident,char_res_cat_eat.png,172×210,AI 시안,-

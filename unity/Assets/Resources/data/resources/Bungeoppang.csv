@@ -1,0 +1,32 @@
+Sub:Body,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+B01,flour,body,밀가루 몸통,,bungBody,prop_bung_body_flour.png,170×111,AI 시안,-
+B02,corn,body,옥수수 몸통,,bungBody,prop_bung_body_corn.png,170×111,AI 시안,-
+B03,choco,body,초코 몸통,,bungBody,prop_bung_body_choco.png,170×111,AI 시안,-
+B04,strawberry,body,딸기 몸통,,bungBody,prop_bung_body_strawberry.png,170×111,AI 시안,-
+B05,matcha,body,말차 몸통,,bungBody,prop_bung_body_matcha.png,170×111,AI 시안,-
+BX,burnt,body,탄 몸통,,bungBody,prop_bung_body_burnt.png,170×111,안 씀,타는 게 없어져서 안 씀
+,,,,,,,,,
+,,,,,,,,,
+Sub:Stamp,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+F01,redbean,stamp,팥 도장,,bungBody,prop_bung_stamp_redbean.png,106×106,AI 시안,붕어빵 위·틀 칸 위에 올리는 부재료 표시
+F02,custard,stamp,슈크림 도장,,bungBody,prop_bung_stamp_custard.png,106×106,AI 시안,-
+F03,pizza,stamp,피자 도장,,bungBody,prop_bung_stamp_pizza.png,106×106,AI 시안,-
+F04,chocohazelnut,stamp,초코헤이즐넛 도장,,bungBody,prop_bung_stamp_chocohazelnut.png,106×106,AI 시안,-
+F05,banana,stamp,바나나 도장,,bungBody,prop_bung_stamp_banana.png,106×106,AI 시안,-
+F06,strawberry,stamp,딸기 도장,,bungBody,prop_bung_stamp_strawberry.png,106×106,AI 시안,-
+F07,matchacream,stamp,말차크림 도장,,bungBody,prop_bung_stamp_matchacream.png,106×106,AI 시안,-
+F08,yogurt,stamp,요거트 크림 도장,,bungBody,prop_bung_stamp_yogurt.png,106×106,AI 시안,-
+F09,creamcheese,stamp,크림치즈 도장,,bungBody,prop_bung_stamp_creamcheese.png,106×106,AI 시안,-
+F10,mochi,stamp,찹쌀떡 도장,,bungBody,prop_bung_stamp_mochi.png,106×106,AI 시안,-
+,,,,,,,,,
+,,,,,,,,,
+Sub:Menu,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+M01,redbean,-,팥 붕어빵,,bungCombo,prop_bung_flour_redbean.png,170×136,AI 시안,저장소 참고용 완성 그림. 유니티는 몸통 + 도장을 겹쳐 그림
+M02,custard,-,슈크림 붕어빵,,bungCombo,prop_bung_flour_custard.png,170×136,AI 시안,-
+M03,cornbean,-,옥수수 팥 붕어빵,,bungCombo,prop_bung_corn_redbean.png,170×136,AI 시안,-
+M04,chocobana,-,초코 바나나 붕어빵,,bungCombo,prop_bung_choco_banana.png,170×136,AI 시안,-
+M05,beancream,-,팥·슈크림 붕어빵,,bungCombo,prop_bung_flour_redbean_custard.png,170×136,AI 시안,-
+M06,berry,-,딸기 붕어빵,,bungCombo,prop_bung_strawberry_strawberry.png,170×136,AI 시안,-

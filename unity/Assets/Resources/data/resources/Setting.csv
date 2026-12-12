@@ -1,0 +1,14 @@
+Sub:Setting,,,,
+No,Key,localPath,repoPath,비고
+1,imageBase,-,https://raw.githubusercontent.com/topkide/fox-bungeoppang/main,그림 미리보기 주소. 저장소를 비공개로 바꾸면 미리보기가 안 보임
+2,bungBody,Assets/Resources/art/props/bungeoppang,art/props/bungeoppang,반죽 몸통 · 부재료 도장
+3,bungCombo,-,art/props/bungeoppang/combos,완성 붕어빵 275장 (저장소 참고용). 유니티는 몸통 + 도장을 겹쳐 그림. 이름 규칙: prop_bung_{반죽}_{부재료}[_{부재료}].png
+4,ingredient,Assets/Resources/art/ui/baking,art/ui/baking,반죽 그릇 · 부재료 통 (재료 서랍)
+5,customer,Assets/Resources/art/characters/customers,art/characters/customers,굽기 화면 손님
+6,resident,Assets/Resources/art/characters/residents,art/characters/residents,메인 화면 주민
+7,foxFrames,Assets/Resources/art/characters/fox/frames,art/characters/fox/frames,여우 동작 (가로로 이어 붙인 strip)
+8,fox,-,art/characters/fox,"여우 설정화 · 시트 (원본 보관용, 게임에는 안 들어감)"
+9,background,Assets/Resources/art/backgrounds,art/backgrounds,지역마다 폴더 하나 (region01_alley …)
+10,bgm,Assets/Resources/audio/bgm,audio/bgm,배경음악
+11,sfx,Assets/Resources/audio/sfx,audio/sfx,효과음
+12,bgSource,-,art/backgrounds,배경 원본 (게임에는 폰 비율판만 들어감)
