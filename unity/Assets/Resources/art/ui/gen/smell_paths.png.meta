@@ -1,0 +1,861 @@
+fileFormatVersion: 2
+guid: a84f6228f0c1783479780a673137e761
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2100667867834612889
+    second: smell_paths_0
+  - first:
+      213: 8007635119130987494
+    second: smell_paths_1
+  - first:
+      213: -6554757345853866854
+    second: smell_paths_2
+  - first:
+      213: -8541906761810753458
+    second: smell_paths_3
+  - first:
+      213: -7202050605303793352
+    second: smell_paths_4
+  - first:
+      213: -5898288688304650615
+    second: smell_paths_5
+  - first:
+      213: -2849088594195338954
+    second: smell_paths_6
+  - first:
+      213: 1036568855181649535
+    second: smell_paths_7
+  - first:
+      213: -7640308415147469562
+    second: smell_paths_8
+  - first:
+      213: 1082304357004693367
+    second: smell_paths_9
+  - first:
+      213: -8464469858259634439
+    second: smell_paths_10
+  - first:
+      213: -3608572304798307743
+    second: smell_paths_11
+  - first:
+      213: -6520893596359358715
+    second: smell_paths_12
+  - first:
+      213: 1709875482891161378
+    second: smell_paths_13
+  - first:
+      213: 4204937712660776605
+    second: smell_paths_14
+  - first:
+      213: 4703436100776795732
+    second: smell_paths_15
+  - first:
+      213: 3051303843285010464
+    second: smell_paths_16
+  - first:
+      213: -393769657899993398
+    second: smell_paths_17
+  - first:
+      213: 2476494654935704916
+    second: smell_paths_18
+  - first:
+      213: -254774526135474820
+    second: smell_paths_19
+  - first:
+      213: 7390139093789844199
+    second: smell_paths_20
+  - first:
+      213: 7481719438833921689
+    second: smell_paths_21
+  - first:
+      213: 4081793927860403
+    second: smell_paths_22
+  - first:
+      213: -554133134415159536
+    second: smell_paths_23
+  - first:
+      213: 1881223201613354569
+    second: smell_paths_24
+  - first:
+      213: -1185410252668871996
+    second: smell_paths_25
+  - first:
+      213: -481944516440783526
+    second: smell_paths_26
+  - first:
+      213: 6990744812179442629
+    second: smell_paths_27
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: smell_paths_0
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 338
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76304aa34bde8d2e0800000000000000
+      internalID: -2100667867834612889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_1
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 337
+        width: 24
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ebcebee6b5d02f60800000000000000
+      internalID: 8007635119130987494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_2
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 338
+        width: 24
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9c7f7b2ce2d805a0800000000000000
+      internalID: -6554757345853866854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_3
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 354
+        width: 23
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4843cd9e0d057980800000000000000
+      internalID: -8541906761810753458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_4
+      rect:
+        serializedVersion: 2
+        x: 711
+        y: 353
+        width: 23
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 839fa70f12d2d0c90800000000000000
+      internalID: -7202050605303793352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_5
+      rect:
+        serializedVersion: 2
+        x: 741
+        y: 336
+        width: 24
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98685ee30b1152ea0800000000000000
+      internalID: -5898288688304650615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_6
+      rect:
+        serializedVersion: 2
+        x: 227
+        y: 327
+        width: 23
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 639ae59c4010678d0800000000000000
+      internalID: -2849088594195338954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_7
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 333
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f76e55eb1e1a26e00800000000000000
+      internalID: 1036568855181649535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_8
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 331
+        width: 24
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60515bcf9fb28f590800000000000000
+      internalID: -7640308415147469562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_9
+      rect:
+        serializedVersion: 2
+        x: 776
+        y: 328
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77f4f12141e150f00800000000000000
+      internalID: 1082304357004693367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_10
+      rect:
+        serializedVersion: 2
+        x: 812
+        y: 328
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f6fe66b289288a80800000000000000
+      internalID: -8464469858259634439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_11
+      rect:
+        serializedVersion: 2
+        x: 848
+        y: 332
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16a2f2a9b96cbedc0800000000000000
+      internalID: -3608572304798307743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_12
+      rect:
+        serializedVersion: 2
+        x: 884
+        y: 331
+        width: 24
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50781e2c2d12185a0800000000000000
+      internalID: -6520893596359358715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_13
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 319
+        width: 23
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22f80ef31b2bab710800000000000000
+      internalID: 1709875482891161378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_14
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 306
+        width: 22
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d960ac92290fa5a30800000000000000
+      internalID: 4204937712660776605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_15
+      rect:
+        serializedVersion: 2
+        x: 947
+        y: 297
+        width: 22
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45e9c8ab636f54140800000000000000
+      internalID: 4703436100776795732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_16
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 279
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02889c0dda8685a20800000000000000
+      internalID: 3051303843285010464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_17
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 268
+        width: 24
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac63b89159c098af0800000000000000
+      internalID: -393769657899993398
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_18
+      rect:
+        serializedVersion: 2
+        x: 138
+        y: 266
+        width: 24
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 455a89384c64e5220800000000000000
+      internalID: 2476494654935704916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_19
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 284
+        width: 23
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7560e71bebd67cf0800000000000000
+      internalID: -254774526135474820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_20
+      rect:
+        serializedVersion: 2
+        x: 975
+        y: 275
+        width: 23
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e22216e95c0f8660800000000000000
+      internalID: 7390139093789844199
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_21
+      rect:
+        serializedVersion: 2
+        x: 1146
+        y: 270
+        width: 23
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99ea4d4903864d760800000000000000
+      internalID: 7481719438833921689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_22
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 260
+        width: 24
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b0dd15be508e0000800000000000000
+      internalID: 4081793927860403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_23
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 258
+        width: 24
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01f19e4a9d25f48f0800000000000000
+      internalID: -554133134415159536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_24
+      rect:
+        serializedVersion: 2
+        x: 1006
+        y: 258
+        width: 23
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9461363e8827b1a10800000000000000
+      internalID: 1881223201613354569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_25
+      rect:
+        serializedVersion: 2
+        x: 1040
+        y: 250
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4cad090e7a39c8fe0800000000000000
+      internalID: -1185410252668871996
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_26
+      rect:
+        serializedVersion: 2
+        x: 1076
+        y: 251
+        width: 24
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a558918040acf49f0800000000000000
+      internalID: -481944516440783526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smell_paths_27
+      rect:
+        serializedVersion: 2
+        x: 1111
+        y: 259
+        width: 24
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5cb4c5d3e5d140160800000000000000
+      internalID: 6990744812179442629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      smell_paths_0: -2100667867834612889
+      smell_paths_1: 8007635119130987494
+      smell_paths_10: -8464469858259634439
+      smell_paths_11: -3608572304798307743
+      smell_paths_12: -6520893596359358715
+      smell_paths_13: 1709875482891161378
+      smell_paths_14: 4204937712660776605
+      smell_paths_15: 4703436100776795732
+      smell_paths_16: 3051303843285010464
+      smell_paths_17: -393769657899993398
+      smell_paths_18: 2476494654935704916
+      smell_paths_19: -254774526135474820
+      smell_paths_2: -6554757345853866854
+      smell_paths_20: 7390139093789844199
+      smell_paths_21: 7481719438833921689
+      smell_paths_22: 4081793927860403
+      smell_paths_23: -554133134415159536
+      smell_paths_24: 1881223201613354569
+      smell_paths_25: -1185410252668871996
+      smell_paths_26: -481944516440783526
+      smell_paths_27: 6990744812179442629
+      smell_paths_3: -8541906761810753458
+      smell_paths_4: -7202050605303793352
+      smell_paths_5: -5898288688304650615
+      smell_paths_6: -2849088594195338954
+      smell_paths_7: 1036568855181649535
+      smell_paths_8: -7640308415147469562
+      smell_paths_9: 1082304357004693367
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

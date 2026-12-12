@@ -1,0 +1,162 @@
+// 팝업: 어둡게(#1e1228 62%) + 패널(폭 342, 위아래 가운데). 프로토타입 openPop · openUpgrades · openSettings
+using System;
+using System.Linq;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+[AutoStaticsCleanup]   // 열린 팝업 기억은 Play마다 비움
+public static partial class Popups
+{
+    static string kind;
+    static RectTransform root;
+    const float W = 342, Pad = 20, Inner = 302, Gap = 12;   // Pad = 테두리 4 + 안쪽 여백 16
+
+    public static bool IsOpen(string k) => kind == k && root != null;
+
+    public static void Close()
+    {
+        if (root) UnityEngine.Object.Destroy(root.gameObject);
+        root = null;
+        kind = null;
+    }
+
+    // content(패널, 첫 줄 y) → 마지막 y. 내용 높이를 재서 패널을 가운데로
+    static void Show(string k, Func<RectTransform, float> content)
+    {
+        Close();
+        kind = k;
+        root = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "pop-" + k);
+        root.gameObject.AddComponent<Image>().color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .62f);   // 뒤를 못 누르게 막음
+        var panel = Ui.Node(root, (390 - W) / 2, 0, W, 0, "panel");
+        var bg = Ui.Sliced(panel, "panel", 0, 0, W, 0);
+        float h = content(panel) + 16 + 4;
+        bg.rectTransform.sizeDelta = new Vector2(W, h + 8);   // 그림자 8
+        panel.sizeDelta = new Vector2(W, h);
+        panel.anchoredPosition = new Vector2((390 - W) / 2, -Mathf.Round((844 - h) / 2));
+        var x = Ui.Btn(panel, W - 4 - 12 - 44, 4 + 12, 44, 44, Close).transform;
+        Ui.Sliced(x, "x_btn", 0, 0, 44, 47);
+    }
+
+    static float H2(Transform panel, string s)   // h2: 26px, line-height 1.1, 왼쪽 여백 4
+    {
+        const float y = 4 + 18;
+        Ui.Txt(panel, s, Pad + 4, y + 1.3f, Inner - 56, 26);
+        return y + 28.6f;
+    }
+
+    public static void Upgrades() => Show("up", panel =>
+    {
+        var p = Game.I.P;
+        float y = H2(panel, "강화") + Gap;
+        Ui.Img(panel, "ui/icons/icon_coin", Pad + 4, y, 30, 30);
+        Ui.Txt(panel, Names.Won(p.Save.money), Pad + 4 + 30 + 8, y + 4, 200, 22);
+        y += 30 + Gap;
+
+        var left = Config.Upgrades.Where(u => !p.Has(u.Id)).ToList();
+        int n = Math.Max(1, left.Count);
+        float listH = n * 72 + (n - 1) * 8 + 4, viewH = Mathf.Min(listH, 470);
+        var view = Ui.Node(panel, Pad, y, Inner, viewH, "scroll");
+        view.gameObject.AddComponent<Image>().color = Color.clear;   // 줄 사이를 끌어도 스크롤
+        view.gameObject.AddComponent<RectMask2D>();
+        var list = Ui.Node(view, 0, 0, Inner, listH, "list");
+        var sr = view.gameObject.AddComponent<ScrollRect>();
+        sr.content = list; sr.viewport = view; sr.horizontal = false;
+        sr.movementType = ScrollRect.MovementType.Clamped; sr.scrollSensitivity = 30;
+
+        if (left.Count == 0)
+        {
+            var row = Ui.Sliced(list, "row", 2, 2, Inner - 4, 72).transform;
+            Ui.Txt(row, "동네 골목 강화를 모두 마쳤어요", 13, (72 - 17) / 2f, Inner - 30, 17);
+        }
+        for (int i = 0; i < left.Count; i++) Row(list, 2 + i * 80, left[i]);
+        return y + viewH;
+    });
+
+    // .row: 높이 72, 테두리 3, 안쪽 여백 10, 아이콘 52 · 이름(빨간 꼬리표 + 이름, 줄바꿈) · 구매 88 × 46
+    static void Row(Transform list, float y, UpgradeDef u)
+    {
+        var p = Game.I.P;
+        var (name, tag) = Names.UpInfo(u);
+        bool ok = p.CanBuy(u);
+        var row = Ui.Sliced(list, "row", 2, y, Inner - 4, 72).transform;
+
+        var ic = Ui.Sliced(row, "ic", 13, 10, 52, 52).transform;
+        Ui.UpIcon(ic, u);
+
+        const float nx = 13 + 52 + 10, nw = 112, lh = 17 * 1.15f;
+        float tagW = Ui.Width(tag, 13) + 12, indent = tagW + 4;
+        var lines = Ui.Wrap(name, 17, nw, indent);
+        float top = (72 - lines.Count * lh) / 2;
+        var pill = Ui.Sliced(row, "tag", nx, top + lh / 2 - 9, tagW, 19).transform;
+        Ui.Txt(pill, tag, 0, 3, tagW, 13, TextAnchor.MiddleCenter, Ui.Cream);
+        Ui.Lines(row, lines, nx, top, nw, 17, lh, indent);
+
+        // 못 사는 버튼은 눌러도 아무 일 없음 (HTML disabled), 사면 탭 소리 없이 바로
+        var b = Ui.Btn(row, Inner - 4 - 3 - 10 - 88, 13, 88, 46, () => { if (Game.I.P.Buy(u)) Game.I.Refresh(); }, false, null);
+        b.interactable = ok;
+        Ui.Sliced(b.transform, ok ? "btn_green" : "btn_gray", 0, 0, 88, 50);
+        var cost = Names.Won(u.Cost);
+        float cx = (88 - (18 + 5 + Ui.Width(cost, 17))) / 2;
+        Ui.Img(b.transform, "ui/icons/icon_coin", cx, 14, 18, 18);
+        Ui.Txt(b.transform, cost, cx + 23, 14.5f, 60, 17, TextAnchor.MiddleLeft, Ui.Cream);
+    }
+
+    public static void Settings() => Show("set", panel =>
+    {
+        var s = Game.I.P.Save;
+        float y = H2(panel, "설정");
+        y = Seg(panel, y, "틀에서 탭할 수 있는 칸", ("앞쪽 3칸만", s.reach == "front", () => s.reach = "front"), ("모든 칸", s.reach == "any", () => s.reach = "any"));
+        y = Seg(panel, y, "배경음악", ("켜기", s.bgm, () => s.bgm = true), ("끄기", !s.bgm, () => s.bgm = false));
+        y = Seg(panel, y, "효과음", ("켜기", s.sfx, () => s.sfx = true), ("끄기", !s.sfx, () => s.sfx = false));
+
+        y += Gap;
+        Big(panel, y, "테스트용 +1,000", true, _ => { Game.I.P.Save.money += 1000; Game.I.Refresh(); });
+        y += 60 + Gap;
+        bool sure = false;
+        Big(panel, y, "처음부터 다시", false, label =>
+        {
+            if (!sure) { sure = true; label.text = "한 번 더 누르면 초기화"; return; }
+            var old = Game.I.P.Save;
+            var fresh = SaveData.New();
+            fresh.bgm = old.bgm; fresh.sfx = old.sfx;
+            Game.I.P = new Progress(fresh);
+            Close();
+            Game.I.Refresh();
+        });
+        return y + 60;
+    });
+
+    // 제목(17px, 여백 2 4 -4) + 둘 중 하나 고르는 버튼 (높이 48). 고르면 저장하고 다시 그림
+    static float Seg(Transform panel, float y, string label, params (string text, bool on, Action pick)[] opts)
+    {
+        y += Gap + 2;
+        Ui.Txt(panel, label, Pad + 4, y + 2.1f, Inner - 8, 17);
+        y += 21.25f - 4 + Gap;
+        float bw = (Inner - 8) / 2;
+        for (int i = 0; i < opts.Length; i++)
+        {
+            var o = opts[i];
+            var b = Ui.Btn(panel, Pad + i * (bw + 8), y, bw, 48, () => { o.pick(); Game.I.Persist(); Sound.UpdateBgm(); Settings(); }).transform;
+            Ui.Sliced(b, o.on ? "seg_on" : "seg_off", 0, 0, bw, 48);
+            Ui.Txt(b, o.text, 0, 15.5f, bw, 17, TextAnchor.MiddleCenter);
+        }
+        return y + 48;
+    }
+
+    // .big.plain: 302 × 60, 22px, (동전 18 + 간격 5) + 글자를 가운데
+    static void Big(Transform panel, float y, string text, bool coin, Action<Text> act)
+    {
+        Text label = null;
+        var b = Ui.Btn(panel, Pad, y, Inner, 60, () => act(label)).transform;
+        Ui.Sliced(b, "btn_plain", 0, 0, Inner, 64);
+        float lx = 0;
+        if (coin)
+        {
+            lx = (Inner - (18 + 5 + Ui.Width(text, 22))) / 2;
+            Ui.Img(b, "ui/icons/icon_coin", lx, 21, 18, 18);
+            lx += 23;
+        }
+        label = Ui.Txt(b, text, lx, 19, coin ? Inner - lx : Inner, 22, coin ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+    }
+}

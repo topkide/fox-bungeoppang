@@ -1,1 +1,4 @@
 __pycache__/
+.superpowers/
+unity-tests/**/bin/
+unity-tests/**/obj/
