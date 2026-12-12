@@ -10,6 +10,7 @@ public static class Ui
 {
     public static readonly Color Ink = Hex("#3a2416"), Cream = Hex("#fff7e8");
     public static readonly Color ShBrown = Hex("#8a4b16"), ShGreen = Hex("#3f7a22");
+    public const float GlowPad = 0.15f;   // 빛남 그림이 원본보다 한쪽마다 더 큰 비율 (tools/gen_unity_ui.py GLOW_PAD)
 
     public static Color Hex(string h) => ColorUtility.TryParseHtmlString(h, out var c) ? c : Color.magenta;
 
@@ -23,6 +24,15 @@ public static class Ui
         return r;
     }
 
+    // 가운데 피벗: (cx, cy)가 가운데, rot = CSS rotate(시계 방향 +) → 유니티는 반시계가 +라 뒤집음
+    public static RectTransform Center(Transform p, float cx, float cy, float w, float h, float rot = 0, string name = null)
+    {
+        var r = Node(p, cx, cy, w, h, name);
+        r.pivot = new Vector2(0.5f, 0.5f);
+        r.localEulerAngles = new Vector3(0, 0, -rot);
+        return r;
+    }
+
     // 그림이 없으면 하얀 네모 대신 안 보이게 (프로토타입에서 깨진 그림이 안 보이는 것과 같게)
     public static RawImage Img(Transform p, string path, float x, float y, float w, float h)
     {
@@ -33,6 +43,49 @@ public static class Ui
         return ri;
     }
 
+    // path 그림의 빛남(ui/gen/glow/<파일 이름>)을 (x, y, w, h)보다 한쪽마다 15%씩 넓게. 원본보다 먼저 놓아야 뒤에 깔림
+    public static RawImage Glow(Transform p, string path, float x, float y, float w, float h) =>
+        Img(p, "ui/gen/glow/" + path.Substring(path.LastIndexOf('/') + 1), x - w * GlowPad, y - h * GlowPad, w * (1 + 2 * GlowPad), h * (1 + 2 * GlowPad));
+
+    // CSS object-fit: contain — 그림 비율을 지키며 칸 안에 가운데로
+    public static RawImage Contain(Transform p, string path, float x, float y, float w, float h)
+    {
+        var t = Art.Tex(path);
+        if (t != null)
+        {
+            var k = Mathf.Min(w / t.width, h / t.height);
+            x += (w - t.width * k) / 2; y += (h - t.height * k) / 2; w = t.width * k; h = t.height * k;
+        }
+        return Img(p, path, x, y, w, h);
+    }
+
+    // CSS border-image: url(path) slice fill / border stretch — 네 변을 slice px로 잘라 border px 두께로 그림
+    public static Image Panel9(Transform p, string path, int slice, float border, float x, float y, float w, float h)
+    {
+        var im = Node(p, x, y, w, h, path).gameObject.AddComponent<Image>();
+        im.sprite = Art.Border(path, slice, border);
+        im.type = Image.Type.Sliced;
+        im.raycastTarget = false;
+        im.enabled = im.sprite != null;
+        return im;
+    }
+
+    // 동그라미 (CSS conic-gradient): 위에서 시계 방향으로 fill만큼 채움
+    public static Image Disc(Transform p, float x, float y, float d, Color c, float fill = 1)
+    {
+        var im = Node(p, x, y, d, d, "disc").gameObject.AddComponent<Image>();
+        im.sprite = Art.Sliced("circle");
+        im.type = Image.Type.Filled;
+        im.fillMethod = Image.FillMethod.Radial360;
+        im.fillOrigin = (int)Image.Origin360.Top;
+        im.fillClockwise = true;
+        im.fillAmount = fill;
+        im.color = c;
+        im.raycastTarget = false;
+        im.enabled = im.sprite != null;
+        return im;
+    }
+
     // ui/gen/ 9칸 늘이기 그림. 그림자가 그림 안에 있어서 h에 그림자 높이를 더해서 넘긴다
     public static Image Sliced(Transform p, string genName, float x, float y, float w, float h)
     {
@@ -40,6 +93,7 @@ public static class Ui
         im.sprite = Art.Sliced(genName);
         im.type = Image.Type.Sliced;
         im.raycastTarget = false;
+        im.enabled = im.sprite != null;
         return im;
     }
 

@@ -1,0 +1,137 @@
+// 하루 영업 상태 (프로토타입 g): 원형 틀 8칸 · 고른 재료 · 틀 각도 · 재료비. UnityEngine 없이 테스트
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class MoldSlot
+{
+    public string St = "locked";   // locked | empty | open | cookA | cookB
+    public string Batter;
+    public List<string> Fill = new List<string>();
+    public float P, T;             // 이 면 익은 정도 0~1, 한 면 시간(초)
+    public bool Cooking => St == "cookA" || St == "cookB";
+    public bool Done => Cooking && P >= 1;
+}
+
+public class Pick
+{
+    public string Kind;   // batter | fill | glove
+    public string Id;     // glove면 null
+    public Pick(string kind, string id) { Kind = kind; Id = id; }
+}
+
+public enum TapResult { Shake, NeedGlove, OutOfReach, Poured, Added, Closed, Flipped, Hop }
+
+#if UNITY_5_3_OR_NEWER
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // 읽기 전용 표뿐
+#endif
+public class Day
+{
+    public const int N = Config.MoldTotal;
+    public const float Step = 360f / N;
+    public static readonly int[] Front = { 4, 3, 5, 2, 6, 1, 7, 0 };   // 열리는 순서: 앞(아래)부터
+
+    public readonly Progress P;
+    public MoldSlot[] Slots;
+    public Pick Pick;
+    public string LastBatter, LastFill;
+    public string Drawer;              // "B"(반죽) | "F"(부재료) | null
+    public float Rot, RotTo;
+    public int Earned, Spent;          // Earned는 3단계(판매)부터
+    public int Net => Earned - Spent;
+    public bool Paused;
+    public (HashSet<string> batters, HashSet<string> fills) Unlocked;
+
+    public Day(Progress p)
+    {
+        P = p;
+        Unlocked = p.UnlockedIngredients();
+        var first = Config.Menu[p.UnlockedMenus()[0]];   // redbean은 늘 열림
+        LastBatter = first.Batter;
+        LastFill = first.Fill[0];
+        var open = new HashSet<int>(Front.Take(p.OpenCount()));
+        Slots = Enumerable.Range(0, N).Select(i => new MoldSlot { St = open.Contains(i) ? "empty" : "locked" }).ToArray();
+    }
+
+    bool Glove => Pick != null && Pick.Kind == "glove";
+
+    public float SlotAngle(int i) => (((-90 + Step * i + Rot) % 360) + 360) % 360;
+    public bool InFront(int i) => P.Save.reach == "any" || Math.Abs(((SlotAngle(i) - 90 + 540) % 360) - 180) <= Step * 1.5f - 1;
+    public bool CanAdd(MoldSlot s) => s.St == "open" && Pick != null && Pick.Kind == "fill" && s.Fill.Count < 2 && !s.Fill.Contains(Pick.Id);
+
+    public TapResult Tap(int i)
+    {
+        var s = Slots[i];
+        if (s.St == "locked") return TapResult.Shake;
+        if (!InFront(i)) return TapResult.OutOfReach;
+        if (s.St == "empty" && Pick != null && Pick.Kind == "batter")
+        {
+            s.St = "open"; s.Batter = Pick.Id; s.Fill = new List<string>();
+            Spend(Config.BatterCost[Pick.Id]);
+            return TapResult.Poured;   // 고른 재료는 그대로 남음
+        }
+        if (CanAdd(s))
+        {
+            s.Fill.Add(Pick.Id);
+            s.Fill.Sort((a, b) => FillOrder(a) - FillOrder(b));
+            Spend(Config.FillCost[Pick.Id]);
+            return TapResult.Added;
+        }
+        // 뚜껑 닫기 · 뒤집기 · 꺼내기는 장갑으로만 (재료를 든 채 탭해서 실수로 더 넣지 않게)
+        if (Glove && s.St == "open")
+        {
+            s.St = "cookA"; s.P = 0; s.T = Names.BakeTime(s.Batter, s.Fill) / 2;   // 한 면 = 굽는 시간의 절반
+            return TapResult.Closed;
+        }
+        if (Glove && s.St == "cookA" && s.P >= 1) { s.St = "cookB"; s.P = 0; return TapResult.Flipped; }
+        if (Glove && s.St == "cookB" && s.P >= 1) return TapResult.Hop;   // 꺼내기(끌기)는 3단계
+        return !Glove && (s.St == "open" || s.P >= 1) ? TapResult.NeedGlove : TapResult.Shake;
+    }
+
+    static int FillOrder(string f) => Array.FindIndex(Config.Fills, x => x.id == f);
+
+    void Spend(int n) { Spent += n; P.Save.money -= n; }   // 재료를 쓰는 순간 돈이 빠짐 (진짜 가게처럼)
+
+    // 한 프레임: 틀 각도를 맞춰 가고, 굽는 칸을 익힘. 이번에 한 면이 다 익은 칸 번호를 돌려줌
+    public List<int> Advance(float dt)
+    {
+        var done = new List<int>();
+        if (Paused) return done;
+        dt = Math.Min(dt, 0.1f);   // 멈췄다 돌아온 긴 프레임에 한 번에 다 익지 않게
+        Rot += (RotTo - Rot) * Math.Min(1, dt * 14);
+        for (int i = 0; i < N; i++)
+        {
+            var s = Slots[i];
+            if (!s.Cooking || s.P >= 1) continue;
+            s.P = Math.Min(1, s.P + dt / s.T);
+            if (s.P >= 1) done.Add(i);
+        }
+        return done;
+    }
+
+    public bool Choose(string kind, string id)
+    {
+        if (kind == "glove") { Pick = new Pick("glove", null); return true; }
+        if (!(kind == "batter" ? Unlocked.batters : Unlocked.fills).Contains(id)) return false;
+        Pick = new Pick(kind, id);
+        if (kind == "batter") LastBatter = id; else LastFill = id;
+        Drawer = null;   // 고르면 서랍이 닫힘
+        return true;
+    }
+
+    public void ToggleDrawer(string d) => Drawer = Drawer == d ? null : d;
+    public void Turn(float deg) => Rot = RotTo = Rot + deg;
+    public void Snap() => RotTo = (float)Math.Floor(Rot / Step + 0.5) * Step;   // 칸 하나가 정면에 오게 (JS Math.round)
+    public static float DeltaAngle(float from, float to) => ((to - from + 540) % 360) - 180;
+
+    // 다음에 할 일 안내 (글씨 대신 빛남 · 두근)
+    bool GloveJob(MoldSlot s) => s.Done;
+    public bool Glows(int i)
+    {
+        var s = Slots[i];
+        return InFront(i) && ((s.St == "empty" && Pick != null && Pick.Kind == "batter") || CanAdd(s) || (Glove && (s.St == "open" || GloveJob(s))));
+    }
+    public bool GlovePulse() => !Glove && Enumerable.Range(0, N).Any(i => InFront(i) && GloveJob(Slots[i]));
+    public bool HandlePulse(int i) => Glove && Slots[i].St == "cookA" && Slots[i].Done && InFront(i);
+    public bool TabPulse => Pick == null && Drawer == null;   // 처음엔 반죽 서랍부터
+}

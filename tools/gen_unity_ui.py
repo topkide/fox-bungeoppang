@@ -1,17 +1,34 @@
 """유니티 팝업용 9칸 늘이기 그림을 프로토타입 CSS 값 그대로 3배 크기로 그린다 (pycairo).
 
-사용: python tools/gen_unity_ui.py
+사용: python tools/gen_unity_ui.py          # 그림 만들기
+      python tools/gen_unity_ui.py --check  # 빛남 그림 · 원이 다 있고 크기가 맞는지만 확인 (틀리면 종료 코드 1)
 결과: unity/Assets/Resources/art/ui/gen/*.png + borders.json ({"이름": [왼, 아래, 오른, 위] px, 3배 그림 기준})
+      + gen/glow/<원본 이름>.png (굽기 화면 빛남: 원본 알파를 흐려 색을 입힘, 캔버스는 가로 · 세로 15%씩 더 큼)
 그림자(box-shadow 0 Npx 0)는 그림 아래쪽에 들어 있다 → 유니티에서 놓을 때 높이를 그림자만큼 더 준다.
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import cairo
 
 S = 3   # 3배로 그림
-OUT = Path(__file__).resolve().parent.parent / "unity" / "Assets" / "Resources" / "art" / "ui" / "gen"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "unity" / "Assets" / "Resources" / "art" / "ui" / "gen"
+GLOW_PAD = 0.15   # 빛남 캔버스가 원본보다 한쪽마다 더 큰 비율 (C# Ui.GlowPad와 같아야 함)
+
+# 빛남 대상: (원본 패턴, 화면 폭 px, 색, 흐림 σ 화면 px, 진하기) — index.html .glow · .sel = drop-shadow 3px + 4px #ffd84a, #arc.nudge = 6px #ffb347
+GLOWS = [
+    ("props/mold/prop_mold_slot_empty", 56, "#ffd84a", 2, 2),
+    ("props/mold/prop_mold_slot_closed", 56, "#ffd84a", 2, 2),
+    ("props/mold/prop_mold_slot_batter_*", 56, "#ffd84a", 2, 2),
+    ("props/mold/prop_mold_slot_done_*", 56, "#ffd84a", 2, 2),
+    ("ui/baking/ui_btn_glove", 64, "#ffd84a", 2, 2),
+    ("ui/baking/ui_bowl_*", 56, "#ffd84a", 2, 2),
+    ("ui/baking/ui_tub_*", 56, "#ffd84a", 2, 2),
+    ("props/mold/prop_mold_front_arc", 330, "#ffb347", 3, 1.5),
+]
 
 # 이름: (바탕, 테두리 색, 테두리 두께, 둥글기, 그림자 높이, 그림자 색) — index.html의 .panel · .row · .buy · .big · .seg · .ic · .tag
 BOXES = {
@@ -57,7 +74,59 @@ def surface(w, h):
     return s, cr
 
 
+def glow_sources():
+    """(원본 경로, 화면 폭, 색, σ, 진하기). 잠긴 그릇 · 통은 빛나지 않음."""
+    for pat, w, col, sigma, k in GLOWS:
+        for f in sorted((ROOT / "art").glob(pat + ".png")):
+            if not f.stem.endswith("_locked"):
+                yield f, w, col, sigma, k
+
+
+def glow_size(src_size):
+    return tuple(round(v * (1 + 2 * GLOW_PAD)) for v in src_size)
+
+
+def write_glows():
+    """원본 알파 → 캔버스 15%씩 늘림 → 흐림(σ는 원본 px로 환산) → ×진하기 → 색."""
+    from PIL import Image, ImageFilter
+    (OUT / "glow").mkdir(exist_ok=True)
+    n = 0
+    for f, w, col, sigma, k in glow_sources():
+        src = Image.open(f).convert("RGBA")
+        size = glow_size(src.size)
+        a = Image.new("L", size, 0)
+        a.paste(src.getchannel("A"), ((size[0] - src.width) // 2, (size[1] - src.height) // 2))
+        a = a.filter(ImageFilter.GaussianBlur(sigma * src.width / w)).point(lambda v: min(255, round(v * k)))
+        out = Image.new("RGBA", size, tuple(round(c * 255) for c in rgb(col)[:3]) + (0,))
+        out.putalpha(a)
+        out.save(OUT / "glow" / f.name)
+        n += 1
+    return n
+
+
+def check():
+    from PIL import Image
+    bad = []
+    for f, *_ in glow_sources():
+        out = OUT / "glow" / f.name
+        if not out.exists():
+            bad.append(f"missing: glow/{f.name}"); continue
+        want, got = glow_size(Image.open(f).size), Image.open(out).size
+        if any(abs(a - b) > 1 for a, b in zip(want, got)):
+            bad.append(f"size: glow/{f.name} {got} != {want}")
+    if not (OUT / "circle.png").exists():
+        bad.append("missing: circle.png")
+    for b in bad:
+        print(b)
+    if bad:
+        return 1
+    print(f"ok {sum(1 for _ in glow_sources())} glow images + circle")
+    return 0
+
+
 def main():
+    if "--check" in sys.argv:
+        sys.exit(check())
     OUT.mkdir(parents=True, exist_ok=True)
     borders = {}
     for name, (bg, bc, bw, r, sh, shc) in BOXES.items():
@@ -91,8 +160,17 @@ def main():
     s.write_to_png(str(OUT / "smell_paths.png"))
     borders["smell_paths"] = [0, 0, 0, 0]
 
+    # 시계 · 원형 게이지용 흰 원 (가장자리는 cairo 안티에일리어스로 부드럽게). 유니티에서 Filled Radial360으로 채움
+    c = cairo.ImageSurface(cairo.FORMAT_ARGB32, 96, 96)
+    cr = cairo.Context(c)
+    cr.arc(48, 48, 47, 0, 2 * math.pi); cr.set_source_rgba(1, 1, 1, 1); cr.fill()
+    c.write_to_png(str(OUT / "circle.png"))
+    borders["circle"] = [0, 0, 0, 0]
+
+    glows = write_glows()
+
     (OUT / "borders.json").write_text(json.dumps(borders, indent=1), encoding="utf-8")
-    print("wrote", len(borders), "images to", OUT)
+    print("wrote", len(borders), "images +", glows, "glow images to", OUT)
 
 
 if __name__ == "__main__":

@@ -75,7 +75,7 @@ public class ProgressTests
         s.Sanitize();
         Assert.That(s.bought, Is.Not.Null.And.Empty);
         Assert.That(s.reach, Is.EqualTo("front"));
-        Assert.That(s.money, Is.EqualTo(0));
+        Assert.That(s.money, Is.EqualTo(-5));   // 재료비로 돈이 음수가 될 수 있음 (프로토타입 spend())
         Assert.That(s.sfx, Is.False);
 
         var t = SaveData.New();

@@ -9,8 +9,10 @@ public partial class Game : MonoBehaviour
 {
     public static Game I;
     [System.NonSerialized] public Progress P;   // 저장은 Store가 PlayerPrefs로
-    public RectTransform Stage, MainLayer, PopLayer;
+    public RectTransform Stage, MainLayer, PopLayer, BakeLayer;
     [System.NonSerialized] public MainScreen Main;
+    [System.NonSerialized] public Day Today;        // 굽는 중이면 그날 영업, 메인이면 null
+    [System.NonSerialized] public BakeScreen Bake;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -67,6 +69,47 @@ public partial class Game : MonoBehaviour
     }
 
     public void Persist() => Store.Save(P.Save);
+
+    // 화면 좌표(픽셀, 왼쪽 아래 0) → 무대 px (왼쪽 위 0,0, 아래로 +)
+    public static Vector2 ToStage(Vector2 screen)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(I.Stage, screen, null, out var p);
+        return new Vector2(p.x + 195, 422 - p.y);
+    }
+
+    // 한 프레임: 하루 영업을 진행하고 굽기 화면을 맞춤 (프로토타입 frame())
+    void Update()
+    {
+        if (Today == null) return;
+        var done = Today.Advance(Time.deltaTime);
+        Bake.Tick(done);
+    }
+
+    // 앱이 뒤로 가면 굽는 중엔 일시정지 (돌아왔을 때 다 익어 있지 않게)
+    void OnApplicationPause(bool paused)
+    {
+        if (paused && Today != null && !Today.Paused) Popups.Pause();
+    }
+
+    public void StartDay()
+    {
+        Today = new Day(P);
+        MainLayer.gameObject.SetActive(false);
+        BakeLayer = Ui.Node(Stage, 0, 0, 390, 844, "Bake");
+        PopLayer.SetAsLastSibling();
+        Bake = new BakeScreen(Today);
+        Bake.Build(BakeLayer);
+    }
+
+    public void ShowMain()
+    {
+        if (BakeLayer) Destroy(BakeLayer.gameObject);
+        BakeLayer = null;
+        Today = null;
+        Bake = null;
+        MainLayer.gameObject.SetActive(true);
+        Refresh();   // 오늘 쓴 재료비가 반영된 돈을 저장하고 다시 그림
+    }
 
     // 돈 · 강화가 바뀐 뒤: 저장 → 메인 화면 → 강화 팝업이 열려 있으면 그것도 다시 (프로토타입 buy())
     public void Refresh()
