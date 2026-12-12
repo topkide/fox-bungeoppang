@@ -1,9 +1,11 @@
 // 굽기 화면: 프로토타입 buildBake() · setDrawer() · drawPick() · 한 프레임의 위 바 (뒤에 놓은 것이 위)
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
+[NoAutoStaticsCleanup]   // 바뀌지 않는 색 값만 있음
 public class BakeScreen
 {
     const float K = 330f / 230, CX = 195, CY = 548;
@@ -111,7 +113,7 @@ public class BakeScreen
     RectTransform Drawer(Transform layer, float x, float w, string kind, string pic, int cols, IEnumerable<string> ids, HashSet<string> open)
     {
         var dr = Ui.Node(layer, x, 330, w, 314, "drawer-" + kind);
-        Ui.Panel9(dr, "ui/baking/ui_list_panel", 46, 24, 0, 0, w, 314);
+        Ui.Panel9(dr, "ui/baking/ui_list_panel", 46, 24, 0, 0, w, 314).raycastTarget = true;   // 칸 사이 · 여백을 눌러도 뒤의 어두운 막이 서랍을 닫지 않게
         int k = 0;
         foreach (var id in ids)
         {

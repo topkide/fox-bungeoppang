@@ -1,10 +1,12 @@
 // 원형 틀: 프로토타입 buildBake()의 틀 부분 · drawSlot() · step()의 칸 부분 · bindWheel() · tapSlot()의 소리와 움직임
 // 틀 안 좌표 = 230 × 230 (가운데 115,115). 틀 영역 256 × 256을 K배로 키워 화면 (195, 548)에 둠
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+[NoAutoStaticsCleanup]   // 바뀌지 않는 색 값만 있음
 public class MoldWheel
 {
     const float K = 330f / 230, CX = 195, CY = 548, RC = 64 * 1.15f;
@@ -163,7 +165,7 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
 
     public void OnDrag(PointerEventData e)
     {
-        if (!active) return;
+        if (!active || d.Paused) return;   // 누른 채 일시정지되면 돌리지 않음
         var p = Game.ToStage(e.position);
         if (!drag && Vector2.Distance(p, downP) > 7) drag = true;
         if (!drag) return;
@@ -176,8 +178,8 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
     {
         if (!active) return;
         active = false;
-        if (drag) d.Snap();               // 칸 하나가 정면에 오게 맞춤
-        else if (target) w.Tap(target.i); // 손잡이 = 그 칸
+        if (drag) d.Snap();               // 칸 하나가 정면에 오게 맞춤 (멈춘 동안 뗐어도 자리는 맞춤)
+        else if (target && !d.Paused) w.Tap(target.i);   // 손잡이 = 그 칸. 일시정지 팝업 뒤에서 붓지 않게
     }
 }
 
