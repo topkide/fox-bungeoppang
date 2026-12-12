@@ -1,0 +1,11 @@
+# 유니티가 만드는 임시 파일
+Library/
+Temp/
+Logs/
+UserSettings/
+obj/
+Build/
+.vscode/
+*.csproj
+*.sln
+*.slnx
