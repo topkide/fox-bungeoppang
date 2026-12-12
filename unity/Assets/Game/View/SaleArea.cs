@@ -48,6 +48,8 @@ public class SaleArea
         {
             laneRoot[k] = Base(shelf, Day.ShelfX[k] - 28, 249, 56, 76, new Target { To = To.Lane, I = k });
             laneVis[k] = Ui.Center(laneRoot[k], 28, 38, 56, 76, 0, "vis");
+            var ls = laneRoot[k].gameObject.AddComponent<DragSource>();
+            ls.from = From.Lane; ls.i = k;
             DrawLane(k);
         }
         Hit((RectTransform)trash, new Target { To = To.Trash });
@@ -59,6 +61,8 @@ public class SaleArea
         {
             bagRoot[b] = Base(bags, Day.BagX[b], 731, 70, 102, new Target { To = To.Bag, I = b });   // 위 36은 쌓인 붕어빵까지 잡히게
             bagVis[b] = Ui.Center(bagRoot[b], 35, 51, 70, 102, 0, "vis");
+            var bs = bagRoot[b].gameObject.AddComponent<DragSource>();
+            bs.from = From.Bag; bs.i = b;
             DrawBag(b);
         }
     }

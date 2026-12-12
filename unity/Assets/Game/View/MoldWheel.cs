@@ -111,6 +111,13 @@ public class MoldWheel
         if (arcGlow > 0 && (arcGlow -= Time.deltaTime) <= 0) s.ArcGlow.gameObject.SetActive(false);
     }
 
+    // 칸 i의 화면 가운데 (끌어낸 붕어빵이 돌아갈 곳)
+    public Vector2 SlotCenter(int i)
+    {
+        float a = (-90 + Day.Step * i + d.Rot) * Mathf.Deg2Rad;
+        return new Vector2(CX + RC * K * Mathf.Cos(a), CY + RC * K * Mathf.Sin(a));
+    }
+
     public void Tap(int i)
     {
         var r = d.Tap(i);
@@ -131,7 +138,7 @@ public class MoldWheel
                 Tween.Keys(slot[i], 0.26f, Vector2.one, new Vector2(1, .1f), Vector2.one);
                 DrawSlot(i);
                 break;
-            case TapResult.Hop: Tween.Keys(slot[i], 0.22f, Vector2.one, Vector2.one * 1.1f, Vector2.one); break;   // 다 구운 건 3단계부터 끌어서 꺼냄
+            case TapResult.Hop: Tween.Keys(slot[i], 0.22f, Vector2.one, Vector2.one * 1.1f, Vector2.one); break;   // 다 구운 건 끌어서 꺼냄 (Drag)
         }
     }
 }
@@ -141,7 +148,8 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
 {
     Day d;
     MoldWheel w;
-    bool active, drag;
+    bool active, drag, grabbing;   // grabbing: 장갑으로 다 구운 칸을 눌러 끌기(Drag)로 넘김
+    int id;                        // 누른 손가락 (다른 손가락은 무시)
     Vector2 downP;
     float a;
     WheelHit target;
@@ -154,18 +162,25 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
 
     public void OnPointerDown(PointerEventData e)
     {
-        active = !d.Paused;
-        if (!active) return;
+        var dr = Game.I.Bake.Drag;
+        if ((active && e.pointerId != id) || dr.Active || d.Paused) return;   // 다른 손가락이 돌리거나 끄는 중 (같은 손가락이면 뗌을 못 받고 남은 것이라 새로 시작)
+        var go = e.pointerPressRaycast.gameObject;
+        target = go ? go.GetComponentInParent<WheelHit>() : null;
+        active = true;
+        id = e.pointerId;
+        var src = new Src { From = From.Slot, I = target ? target.i : 0 };
+        grabbing = target && !target.handle && d.CanGrab(src);   // 돌리지 않고 붕어빵을 집음
+        if (grabbing) { dr.Down(src, e); return; }
         downP = Game.ToStage(e.position);
         a = Ang(downP);
         drag = false;
-        var go = e.pointerPressRaycast.gameObject;
-        target = go ? go.GetComponentInParent<WheelHit>() : null;
     }
 
     public void OnDrag(PointerEventData e)
     {
-        if (!active || d.Paused) return;   // 누른 채 일시정지되면 돌리지 않음
+        if (!active || e.pointerId != id) return;
+        if (grabbing) { Game.I.Bake.Drag.Move(e); return; }
+        if (d.Paused) return;   // 누른 채 일시정지되면 돌리지 않음
         var p = Game.ToStage(e.position);
         if (!drag && Vector2.Distance(p, downP) > 7) drag = true;
         if (!drag) return;
@@ -176,8 +191,9 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
 
     public void OnPointerUp(PointerEventData e)
     {
-        if (!active) return;
+        if (!active || e.pointerId != id) return;
         active = false;
+        if (grabbing) { grabbing = false; Game.I.Bake.Drag.Up(e); return; }
         if (drag) d.Snap();               // 칸 하나가 정면에 오게 맞춤 (멈춘 동안 뗐어도 자리는 맞춤)
         else if (target && !d.Paused) w.Tap(target.i);   // 손잡이 = 그 칸. 일시정지 팝업 뒤에서 붓지 않게
     }

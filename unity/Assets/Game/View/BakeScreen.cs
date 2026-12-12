@@ -15,6 +15,9 @@ public class BakeScreen
     public RectTransform Arc, ArcGlow, Glove;
     public Transform Cust, Shelf, Bags;   // 손님 · 진열대 · 봉투 레이어 (SaleArea가 채움)
     public SaleArea Sale;
+    public Drag Drag;
+    public Transform Ghost;               // 끄는 그림 (맨 위)
+    public MoldWheel Wheel => wheel;
     public Transform WheelArea;           // Task 4가 원형 틀을 넣음
 
     Text money;
@@ -107,6 +110,8 @@ public class BakeScreen
         Sale.Build(Cust, Shelf, trash, Bags);
         Glove = (RectTransform)Ui.Btn(layer, 312, 768, 64, 64, () => { d.Choose("glove", null); DrawPick(); }).transform;
         glovePic = new Pickable(Glove, "ui/baking/ui_btn_glove", 0, 0, 64, 64, false);
+        Ghost = Ui.Node(layer, 0, 0, 390, 844, "ghost");
+        Drag = new Drag(d, this);
 
         SetDrawer(null);
         DrawPick();
@@ -170,6 +175,7 @@ public class BakeScreen
     // 매 프레임: 원형 틀 · 위 바 숫자 · 두근 (done = 이번 프레임에 한 면이 다 익은 칸)
     public void Tick(List<int> done)
     {
+        if (d.Paused) Drag.Cancel();   // 끄는 중 일시정지(앱이 뒤로 감 등): 들고 있던 것을 제자리로
         wheel.Tick(done);
         Sale.Tick();
         var mt = Names.Won(d.P.Save.money);
