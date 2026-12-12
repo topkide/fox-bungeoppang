@@ -19,6 +19,9 @@ public class UpgradeDef
     public UpgradeDef(string id, string kind, string menu, int cost) { Id = id; Kind = kind; Menu = menu; Cost = cost; }
 }
 
+#if UNITY_5_3_OR_NEWER
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // 읽기 전용 수치라 Play마다 비울 것 없음 (테스트는 유니티 없이 컴파일)
+#endif
 public static class Config
 {
     public const int DayLength = 120;                  // 하루 영업 시간(초)
