@@ -13,7 +13,8 @@ public class BakeScreen
 
     readonly Day d;
     public RectTransform Arc, ArcGlow, Glove;
-    public Transform Cust, Shelf, Bags;   // 3단계가 채움 (손님 · 진열대 · 봉투)
+    public Transform Cust, Shelf, Bags;   // 손님 · 진열대 · 봉투 레이어 (SaleArea가 채움)
+    public SaleArea Sale;
     public Transform WheelArea;           // Task 4가 원형 틀을 넣음
 
     Text money;
@@ -98,10 +99,12 @@ public class BakeScreen
         tabB = Tab(layer, "B", 4, -90, out tabPicB, out arrowB);
         tabF = Tab(layer, "F", 320, 90, out tabPicF, out arrowF);
 
-        // 아래 바: 버리기(3단계 전까지는 그림만) · 봉투 자리 · 장갑(오른손 엄지 자리)
+        // 아래 바: 버리기 · 봉투 자리 · 장갑(오른손 엄지 자리)
         Ui.Panel9(layer, "ui/common/ui_panel_next_upgrade", 40, 22, 6, 760, 378, 80);
-        Ui.Img(layer, "ui/baking/ui_btn_trash", 14, 768, 64, 64);
+        var trash = Ui.Node(layer, 14, 768, 64, 64, "trash");
         Bags = Ui.Node(layer, 0, 0, 390, 844, "bags");
+        Sale = new SaleArea(d);
+        Sale.Build(Cust, Shelf, trash, Bags);
         Glove = (RectTransform)Ui.Btn(layer, 312, 768, 64, 64, () => { d.Choose("glove", null); DrawPick(); }).transform;
         glovePic = new Pickable(Glove, "ui/baking/ui_btn_glove", 0, 0, 64, 64, false);
 
@@ -168,6 +171,7 @@ public class BakeScreen
     public void Tick(List<int> done)
     {
         wheel.Tick(done);
+        Sale.Tick();
         var mt = Names.Won(d.P.Save.money);
         if (money.text != mt) money.text = mt;
         fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(2, 152f * Mathf.Min(1, Mathf.Max(0, d.Net) / (float)Config.Stars[2])), 16);
