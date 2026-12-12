@@ -25,7 +25,7 @@ public enum TapResult { Shake, NeedGlove, OutOfReach, Poured, Added, Closed, Fli
 #if UNITY_5_3_OR_NEWER
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // 읽기 전용 표뿐
 #endif
-public class Day
+public partial class Day   // 팔기 부분은 DaySale.cs
 {
     public const int N = Config.MoldTotal;
     public const float Step = 360f / N;
@@ -37,7 +37,7 @@ public class Day
     public string LastBatter, LastFill;
     public string Drawer;              // "B"(반죽) | "F"(부재료) | null
     public float Rot, RotTo;
-    public int Earned, Spent;          // Earned는 3단계(판매)부터
+    public int Earned, Spent;          // 오늘 번 돈(판매) · 쓴 재료비
     public int Net => Earned - Spent;
     public bool Paused;
     public (HashSet<string> batters, HashSet<string> fills) Unlocked;
@@ -84,7 +84,7 @@ public class Day
             return TapResult.Closed;
         }
         if (Glove && s.St == "cookA" && s.P >= 1) { s.St = "cookB"; s.P = 0; return TapResult.Flipped; }
-        if (Glove && s.St == "cookB" && s.P >= 1) return TapResult.Hop;   // 꺼내기(끌기)는 3단계
+        if (Glove && s.St == "cookB" && s.P >= 1) return TapResult.Hop;   // 다 구운 건 끌어서 꺼냄: 탭하면 톡
         return !Glove && (s.St == "open" || s.P >= 1) ? TapResult.NeedGlove : TapResult.Shake;
     }
 
@@ -92,12 +92,14 @@ public class Day
 
     void Spend(int n) { Spent += n; P.Save.money -= n; }   // 재료를 쓰는 순간 돈이 빠짐 (진짜 가게처럼)
 
-    // 한 프레임: 틀 각도를 맞춰 가고, 굽는 칸을 익힘. 이번에 한 면이 다 익은 칸 번호를 돌려줌
+    // 한 프레임: 시간 · 손님(DaySale), 틀 각도를 맞춰 가고, 굽는 칸을 익힘. 이번에 한 면이 다 익은 칸 번호를 돌려줌
     public List<int> Advance(float dt)
     {
         var done = new List<int>();
         if (Paused) return done;
         dt = Math.Min(dt, 0.1f);   // 멈췄다 돌아온 긴 프레임에 한 번에 다 익지 않게
+        T += dt;
+        AdvanceSale(dt);
         Rot += (RotTo - Rot) * Math.Min(1, dt * 14);
         for (int i = 0; i < N; i++)
         {
