@@ -1,6 +1,0 @@
-/home/claude/fox-bungeoppang/unity-tests/CoreTests/obj/Debug/net8.0/CoreTests.csproj.AssemblyReference.cache
-/home/claude/fox-bungeoppang/unity-tests/CoreTests/obj/Debug/net8.0/CoreTests.GeneratedMSBuildEditorConfig.editorconfig
-/home/claude/fox-bungeoppang/unity-tests/CoreTests/obj/Debug/net8.0/CoreTests.AssemblyInfoInputs.cache
-/home/claude/fox-bungeoppang/unity-tests/CoreTests/obj/Debug/net8.0/CoreTests.AssemblyInfo.cs
-/home/claude/fox-bungeoppang/unity-tests/CoreTests/obj/Debug/net8.0/CoreTests.csproj.CoreCompileInputs.cache
-/home/claude/fox-bungeoppang/unity-tests/CoreTests/obj/Debug/net8.0/CoreTests.sourcelink.json
