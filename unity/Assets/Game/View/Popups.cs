@@ -183,7 +183,7 @@ public static partial class Popups
                 label.text = on ? "소리 끄기" : "소리 켜기";
             });
             y += 60 + Gap;
-            Big(panel, y, "영업 마치기", false, _ => { Close(); Game.I.FinishDay(); });
+            Big(panel, y, "영업 마치기", false, _ => { if (!IsOpen("pause")) return; Close(); Game.I.FinishDay(); });   // 한 프레임에 두 번 눌려도 두 번째가 방금 뜬 영수증을 닫지 않게
             return y + 60;
         }, false);
     }
