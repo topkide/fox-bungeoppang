@@ -135,7 +135,7 @@ public partial class Day
     {
         switch (t.To)
         {
-            case To.Trash: foreach (var it in items) { WasteN++; WasteCost += ItemCost(it); } return 0;
+            case To.Trash: foreach (var it in items) Waste(it); return 0;
             case To.Bag: if (s.From == From.Bag) Bags[t.I] = items; else Bags[t.I].Add(items[0]); return 0;
             case To.Lane: Shelf[t.I].Add(items[0]); return 0;
             default: return Sell(t.I, items);
