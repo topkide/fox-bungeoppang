@@ -22,7 +22,7 @@ public static partial class Popups
     }
 
     // content(패널, 첫 줄 y) → 마지막 y. 내용 높이를 재서 패널을 가운데로
-    static void Show(string k, Func<RectTransform, float> content)
+    static void Show(string k, Func<RectTransform, float> content, bool closable = true)
     {
         Close();
         kind = k;
@@ -34,6 +34,7 @@ public static partial class Popups
         bg.rectTransform.sizeDelta = new Vector2(W, h + 8);   // 그림자 8
         panel.sizeDelta = new Vector2(W, h);
         panel.anchoredPosition = new Vector2((390 - W) / 2, -Mathf.Round((844 - h) / 2));
+        if (!closable) return;
         var x = Ui.Btn(panel, W - 4 - 12 - 44, 4 + 12, 44, 44, Close).transform;
         Ui.Sliced(x, "x_btn", 0, 0, 44, 47);
     }
@@ -144,12 +145,12 @@ public static partial class Popups
         return y + 48;
     }
 
-    // .big.plain: 302 × 60, 22px, (동전 18 + 간격 5) + 글자를 가운데
-    static void Big(Transform panel, float y, string text, bool coin, Action<Text> act)
+    // .big (주황, 글자 크림) · .big.plain (흰): 302 × 60, 22px, (동전 18 + 간격 5) + 글자를 가운데
+    static void Big(Transform panel, float y, string text, bool coin, Action<Text> act, bool orange = false)
     {
         Text label = null;
         var b = Ui.Btn(panel, Pad, y, Inner, 60, () => act(label)).transform;
-        Ui.Sliced(b, "btn_plain", 0, 0, Inner, 64);
+        Ui.Sliced(b, orange ? "btn_orange" : "btn_plain", 0, 0, Inner, 64);
         float lx = 0;
         if (coin)
         {
@@ -157,6 +158,32 @@ public static partial class Popups
             Ui.Img(b, "ui/icons/icon_coin", lx, 21, 18, 18);
             lx += 23;
         }
-        label = Ui.Txt(b, text, lx, 19, coin ? Inner - lx : Inner, 22, coin ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+        label = Ui.Txt(b, text, lx, 19, coin ? Inner - lx : Inner, 22, coin ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, orange ? Ui.Cream : Ui.Ink);
+    }
+
+    // 굽는 중 일시정지 (X 없음): 계속하기 · 소리 끄기/켜기(배경음악 · 효과음 함께) · 영업 마치기(4단계 전까지는 메인으로)
+    public static void Pause()
+    {
+        var day = Game.I.Today;
+        if (day == null) return;
+        day.Paused = true;
+        Show("pause", panel =>
+        {
+            var s = Game.I.P.Save;
+            float y = H2(panel, "잠시 멈춤") + Gap;
+            Big(panel, y, "계속하기", false, _ => { Close(); day.Paused = false; }, true);
+            y += 60 + Gap;
+            Big(panel, y, s.bgm || s.sfx ? "소리 끄기" : "소리 켜기", false, label =>
+            {
+                var on = !(s.bgm || s.sfx);
+                s.bgm = s.sfx = on;
+                Game.I.Persist();
+                Sound.UpdateBgm();
+                label.text = on ? "소리 끄기" : "소리 켜기";
+            });
+            y += 60 + Gap;
+            Big(panel, y, "영업 마치기", false, _ => { Close(); Game.I.ShowMain(); });
+            return y + 60;
+        }, false);
     }
 }

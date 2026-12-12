@@ -74,13 +74,12 @@ public class MainScreen
             Ui.Txt(root, "동네 골목 강화 완료", 76, 712, 290, 18);
         }
 
-        // 꾸미기 (준비 중) · 붕어빵 만들기 (굽기 화면은 2단계)
+        // 꾸미기 (준비 중) · 붕어빵 만들기 → 굽기 화면
         var deco = Ui.Btn(root, 8, 762, 70, 70, null, true).transform;
         Ui.Img(deco, "ui/common/ui_btn_square_small", 0, 0, 70, 70);
         Ui.Img(deco, "ui/icons/icon_deco", 12, 8, 46, 28);
         Ui.Txt(deco, "꾸미기", 0, 44, 70, 14, TextAnchor.MiddleCenter);
-        RectTransform go = null;
-        go = (RectTransform)Ui.Btn(root, 86, 762, 296, 72, () => Tween.Shake(go)).transform;
+        var go = Ui.Btn(root, 86, 762, 296, 72, () => Game.I.StartDay()).transform;
         Ui.Img(go, "ui/common/ui_btn_orange_normal", 0, 0, 296, 72);
         Ui.Img(go, "ui/icons/icon_mold", 16, 12, 40, 44);
         Ui.Outline(Ui.Txt(go, "붕어빵 만들기", 60, 24, 220, 24, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShBrown);
