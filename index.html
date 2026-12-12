@@ -924,7 +924,7 @@ function step(dt) {
   E.stars.forEach((s, i) => { const want = A(net >= C.stars[i] ? 'ui/baking/ui_star_full' : 'ui/baking/ui_star_empty'); if (!s.src.endsWith(want)) s.src = want; });
   const left = Math.max(0, 1 - g.t / C.dayLength);
   E.clock.style.background = `conic-gradient(${left < 0.2 ? '#e0525a' : '#ffb347'} ${(left * 360).toFixed(0)}deg, #fff1d6 0)`;
-  if (g.t >= C.dayLength) finishDay();
+  if (g.t >= C.dayLength && g.cust.every(c => !c)) finishDay();   // 시간이 끝나도 기다리던 손님이 다 받고 떠난 뒤에 마감 (새 손님은 안 옴)
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && g && !g.paused) openPause(); });
 
