@@ -10,6 +10,7 @@ public class BakeScreen
 {
     const float K = 330f / 230, CX = 195, CY = 548;
     static readonly Color Dim = new Color(30 / 255f, 18 / 255f, 40 / 255f, .38f);
+    static readonly Color ClockOrange = Ui.Hex("#ffb347"), ClockRed = Ui.Hex("#e0525a");
 
     readonly Day d;
     public RectTransform Arc, ArcGlow, Glove;
@@ -23,6 +24,7 @@ public class BakeScreen
     Text money;
     RawImage fill;
     RawImage[] stars;
+    Image clock;
     RectTransform dim, drawerB, drawerF, tabB, tabF, arrowB, arrowF;
     Pickable tabPicB, tabPicF, glovePic;
     MoldWheel wheel;
@@ -67,7 +69,7 @@ public class BakeScreen
     {
         Ui.Img(layer, "backgrounds/baking/bg_baking_phone", 0, 0, 390, 844);
 
-        // 위 바: 돈 · 오늘 순이익 진행 · 별 3개 · 남은 시간 시계(2단계는 꽉 찬 모양) · 일시정지
+        // 위 바: 돈 · 오늘 순이익 진행 · 별 3개 · 남은 시간 시계 · 일시정지
         Ui.Img(layer, "ui/common/ui_topbar_bg", 6, 6, 378, 52);
         Ui.Img(layer, "ui/icons/icon_coin", 14, 19, 26, 26);
         Ui.Img(layer, "ui/common/ui_counter_pill", 36, 18, 90, 28);
@@ -77,7 +79,7 @@ public class BakeScreen
         stars = Config.Stars.Select(s => Ui.Img(layer, "ui/baking/ui_star_empty", Mathf.Min(136 + 156f * s / Config.Stars[2] - 11, 276), 22, 22, 22)).ToArray();
         Ui.Disc(layer, 300, 20, 26, Ui.Hex("#6b3f2a"));
         Ui.Disc(layer, 303, 23, 20, Ui.Hex("#fff1d6"));
-        Ui.Disc(layer, 303, 23, 20, Ui.Hex("#ffb347"), 1);
+        clock = Ui.Disc(layer, 303, 23, 20, ClockOrange);
         var pause = Ui.Btn(layer, 338, 8, 44, 44, Popups.Pause).transform;
         Ui.Img(pause, "ui/baking/ui_btn_pause", 0, 0, 44, 44);
 
@@ -186,6 +188,8 @@ public class BakeScreen
             var t = Art.Tex(d.Net >= Config.Stars[i] ? "ui/baking/ui_star_full" : "ui/baking/ui_star_empty");
             if (stars[i].texture != t) stars[i].texture = t;
         }
+        clock.fillAmount = d.TimeLeft;
+        clock.color = d.TimeLeft < .2f ? ClockRed : ClockOrange;
         Tween.Pulse(tabPicB.Beat, d.TabPulse);
         Tween.Pulse(glovePic.Beat, d.GlovePulse());
     }
