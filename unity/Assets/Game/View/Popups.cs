@@ -145,23 +145,24 @@ public static partial class Popups
         return y + 48;
     }
 
-    // .big (주황, 글자 크림) · .big.plain (흰): 302 × 60, 22px, (동전 18 + 간격 5) + 글자를 가운데
-    static void Big(Transform panel, float y, string text, bool coin, Action<Text> act, bool orange = false)
+    // .big (주황, 글자 크림) · .big.plain (흰): 302 × 60 (영수증은 300), 22px, (동전 18 + 간격 5) + 글자를 가운데
+    static RectTransform Big(Transform panel, float y, string text, bool coin, Action<Text> act, bool orange = false, float x = Pad, float w = Inner)
     {
         Text label = null;
-        var b = Ui.Btn(panel, Pad, y, Inner, 60, () => act(label)).transform;
-        Ui.Sliced(b, orange ? "btn_orange" : "btn_plain", 0, 0, Inner, 64);
+        var b = (RectTransform)Ui.Btn(panel, x, y, w, 60, () => act(label)).transform;
+        Ui.Sliced(b, orange ? "btn_orange" : "btn_plain", 0, 0, w, 64);
         float lx = 0;
         if (coin)
         {
-            lx = (Inner - (18 + 5 + Ui.Width(text, 22))) / 2;
+            lx = (w - (18 + 5 + Ui.Width(text, 22))) / 2;
             Ui.Img(b, "ui/icons/icon_coin", lx, 21, 18, 18);
             lx += 23;
         }
-        label = Ui.Txt(b, text, lx, 19, coin ? Inner - lx : Inner, 22, coin ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, orange ? Ui.Cream : Ui.Ink);
+        label = Ui.Txt(b, text, lx, 19, coin ? w - lx : w, 22, coin ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, orange ? Ui.Cream : Ui.Ink);
+        return b;
     }
 
-    // 굽는 중 일시정지 (X 없음): 계속하기 · 소리 끄기/켜기(배경음악 · 효과음 함께) · 영업 마치기(4단계 전까지는 메인으로)
+    // 굽는 중 일시정지 (X 없음): 계속하기 · 소리 끄기/켜기(배경음악 · 효과음 함께) · 영업 마치기(영수증)
     public static void Pause()
     {
         var day = Game.I.Today;
@@ -182,7 +183,7 @@ public static partial class Popups
                 label.text = on ? "소리 끄기" : "소리 켜기";
             });
             y += 60 + Gap;
-            Big(panel, y, "영업 마치기", false, _ => { Close(); Game.I.ShowMain(); });
+            Big(panel, y, "영업 마치기", false, _ => { Close(); Game.I.FinishDay(); });
             return y + 60;
         }, false);
     }

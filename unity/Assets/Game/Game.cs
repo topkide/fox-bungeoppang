@@ -87,6 +87,17 @@ public partial class Game : MonoBehaviour
         if (Today == null) return;
         var done = Today.Advance(Time.deltaTime);
         Bake.Tick(done);
+        if (Today.TimeUp && !Today.Over) FinishDay();
+    }
+
+    // 하루 끝 (시간 끝 · 영업 마치기): 끌던 것을 제자리로 → 남은 것을 못 판 것으로 셈 → 저장 → 영수증. 한 번만
+    public void FinishDay()
+    {
+        if (Today == null || Today.Over) return;
+        Bake.Drag.Cancel();
+        Today.Finish();
+        Persist();
+        Popups.Result();
     }
 
     // 앱이 뒤로 가면 굽는 중엔 일시정지 (돌아왔을 때 다 익어 있지 않게)

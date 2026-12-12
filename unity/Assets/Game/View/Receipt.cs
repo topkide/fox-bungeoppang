@@ -1,0 +1,122 @@
+// 하루 끝 영수증 (프로토타입 openResult · .receipt CSS): 별 3개 · 영수증 종이 · 메인으로를 세로 가운데로. 패널 없이 어두운 바탕
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UI;
+
+public static partial class Popups
+{
+    static readonly Color RcInk = Ui.Hex("#5a3a28"), RcDim = Ui.Hex("#9a7a5e"), RcRed = Ui.Hex("#c8423f"), RcCut = Ui.Hex("#c9a27a");
+    const float CW = 258;   // 영수증 안쪽 폭 = 300 − 테두리 7 × 2 − 여백 14 × 2
+
+    public static void Result()
+    {
+        var d = Game.I.Today;
+        Close();
+        kind = "result";
+        root = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "pop-result");
+        root.gameObject.AddComponent<Image>().color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .62f);   // 뒤를 못 누르게 막음
+        var tap = (RectTransform)Ui.Btn(root, 45, 0, 300, 0, null, false, null).transform;   // 영수증 묶음 탭 (버튼 아래)
+
+        // 종이 (그림자 = 같은 그림을 물들여 6px 아래). 높이는 줄을 다 놓은 뒤에 정함
+        var paper = Ui.Node(root, 45, 0, 300, 0, "receipt");
+        var shadow = Sheet(paper, 6);
+        shadow.color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .35f);
+        var sheet = Sheet(paper, 0);
+
+        // 종이 안 줄 (안쪽 왼쪽 위 = 종이 (21, 22)). 한 줄 = 노드 하나 (연출에서 하나씩 나타남)
+        var lines = new List<RectTransform>();
+        RectTransform Row(float ry, float h)
+        {
+            var r = Ui.Node(paper, 21, 22 + ry, CW, h, "row");
+            lines.Add(r);
+            return r;
+        }
+
+        Ui.Img(Row(0, 59), "ui/result/ui_receipt_logo", 100, 0, 58, 59);
+        Ui.Txt(Row(61, 24), "여우의 붕어빵 가게", 0, 2, CW, 20, TextAnchor.MiddleCenter, RcInk);
+        Ui.Txt(Row(87, 16.25f), "동네 골목 · " + DateTime.Now.ToString("yyyy.MM.dd HH:mm", CultureInfo.InvariantCulture), 0, 1.6f, CW, 13, TextAnchor.MiddleCenter, RcDim);
+        Cut(Row(111.25f, 2));
+        float y = 121.25f;
+        foreach (var kv in d.Sold)   // 처음 판 순서
+        {
+            var m = Config.Menu[kv.Key];
+            var r = Row(y, 34);
+            Ui.Bung(r, m.Batter, m.Fill, 40, 0, 1.5f);
+            Ui.Txt(r, Fit(Names.MenuName(kv.Key), 16, 104), 46, 9, 104, 16, TextAnchor.MiddleLeft, RcInk);
+            Ui.Txt(r, "×" + kv.Value, 156, 9.5f, 34, 15, TextAnchor.MiddleRight, RcDim);
+            Ui.Txt(r, Names.Won(d.SoldAmt[kv.Key]), 196, 8.5f, 62, 17, TextAnchor.MiddleRight, RcInk);
+            y += 34;
+        }
+        if (d.Sold.Count == 0)
+        {
+            Ui.Txt(Row(y, 26.75f), "판 붕어빵 없음", 0, 5.9f, CW, 15, TextAnchor.MiddleCenter, RcDim);
+            y += 26.75f;
+        }
+        Cut(Row(y + 8, 2)); y += 18;
+        Pair(Row(y, 28), "매출", "+" + Names.Won(d.Earned), 17, 5.5f, RcInk, RcInk); y += 28;
+        Pair(Row(y, 28), "재료비", "-" + Names.Won(d.Spent), 17, 5.5f, RcInk, RcRed); y += 28;
+        if (d.WasteN > 0) { Pair(Row(y - 4, 22), "못 판 붕어빵 " + d.WasteN + "개", Names.Won(d.WasteCost), 14, 4, RcDim, RcDim, 12); y += 18; }
+        Cut(Row(y + 8, 2)); y += 18;
+        var net = Names.Won(d.Net);
+        var total = Row(y, 40);
+        Pair(total, "순이익", net, 26, 7, RcInk, d.Net < 0 ? RcRed : RcInk);
+        Ui.Img(total, "ui/icons/icon_coin", CW - Ui.Width(net, 26) - 5 - 26, 7, 26, 26);
+        y += 40;
+        Ui.Txt(Row(y, 62), "감사합니다 · 또 오세요", 0, 23.5f, CW, 15, TextAnchor.MiddleLeft, RcDim);
+        y += 62;
+
+        // 높이: 종이 = 위아래 테두리 22 + 줄 + 여백 4, 묶음 = 별 52 + 12 + 종이 + 12 + 버튼 60
+        float H = y + 48, top = Mathf.Round((844 - (H + 136)) / 2);
+        paper.anchoredPosition = new Vector2(45, -(top + 64));
+        paper.sizeDelta = shadow.rectTransform.sizeDelta = sheet.rectTransform.sizeDelta = new Vector2(300, H);
+        tap.anchoredPosition = new Vector2(45, -top);
+        tap.sizeDelta = new Vector2(300, H + 136);
+
+        var stamp = Ui.Center(paper, 249, H - 55, 80, 78, -14, "stamp");   // 오른쪽 아래 (right 4, bottom -6), 비스듬히
+        Ui.Img(stamp, "ui/result/ui_receipt_stamp", 0, 0, 80, 78).color = new Color(1, 1, 1, .88f);
+
+        var stars = new RectTransform[3];
+        for (int i = 0; i < 3; i++)
+            stars[i] = Ui.Img(root, i < d.StarCount ? "ui/baking/ui_star_full" : "ui/baking/ui_star_empty", 105 + 64 * i, top, 52, 52).rectTransform;
+
+        var home = Big(root, top + 64 + H + 12, "메인으로", false, _ => { Close(); Game.I.ShowMain(); }, true, 45, 300);
+    }
+
+    static Image Sheet(Transform paper, float y)
+    {
+        var im = Ui.Node(paper, 0, y, 300, 0, "paper").gameObject.AddComponent<Image>();
+        im.sprite = Art.Border("ui/result/ui_receipt_paper", new Vector4(16, 64, 18, 63), 22);   // border-image 63 18 64 16 / 22 7 22 6
+        im.type = Image.Type.Sliced;
+        im.raycastTarget = false;
+        im.enabled = im.sprite != null;
+        return im;
+    }
+
+    // 2px 점선 (#c9a27a): 6px 선 · 6px 틈
+    static void Cut(Transform row)
+    {
+        for (float x = 0; x + 6 <= CW; x += 12)
+        {
+            var im = Ui.Node(row, x, 0, 6, 2, "dash").gameObject.AddComponent<Image>();
+            im.color = RcCut;
+            im.raycastTarget = false;
+        }
+    }
+
+    // 왼쪽 글자 · 오른쪽 글자 (.rc-line: space-between)
+    static void Pair(Transform row, string left, string right, float size, float ty, Color lc, Color rc, float indent = 0)
+    {
+        Ui.Txt(row, left, indent, ty, CW - indent, size, TextAnchor.MiddleLeft, lc);
+        Ui.Txt(row, right, 0, ty, CW, size, TextAnchor.MiddleRight, rc);
+    }
+
+    // text-overflow: ellipsis
+    static string Fit(string s, int size, float w)
+    {
+        if (Ui.Width(s, size) <= w) return s;
+        while (s.Length > 0 && Ui.Width(s + "…", size) > w) s = s.Substring(0, s.Length - 1);
+        return s + "…";
+    }
+}

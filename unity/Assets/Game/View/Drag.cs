@@ -28,6 +28,9 @@ public class Drag
     Vector2 p0;
     List<Item> items;       // null = 아직 안 집음 (탭일 수도 있음)
     RectTransform ghost;
+    RectTransform back;     // 제자리로 돌아가는 고스트 (하루가 끝나면 Cancel이 바로 마무리)
+    Src backFrom;
+    List<Item> backItems;
 
     public Drag(Day d, BakeScreen s) { this.d = d; this.s = s; }
 
@@ -72,9 +75,10 @@ public class Drag
         Drop(HitAt(p), p);
     }
 
-    // 끌기가 끊김(일시정지 등): 들고 있던 것을 바로 제자리로
+    // 끌기가 끊김(일시정지 · 하루 끝): 들고 있던 것과 돌아가던 것을 바로 제자리로
     public void Cancel()
     {
+        if (returning) { Object.Destroy(back.gameObject); Land(); }   // 고스트와 함께 귀환 tween도 사라짐
         if (!down) return;
         down = false;
         if (items == null) return;
@@ -168,13 +172,16 @@ public class Drag
             return;
         }
         returning = true;   // 놓을 곳이 아니면 제자리로
-        Tween.Move(g, Home(from), .18f, 1, 1, true, () =>
-        {
-            Object.Destroy(g.gameObject);
-            d.Unlift(from, its);
-            Redraw(from);
-            returning = false;
-        });
+        back = g; backFrom = from; backItems = its;
+        Tween.Move(g, Home(from), .18f, 1, 1, true, () => { Object.Destroy(g.gameObject); if (back == g) Land(); });   // Cancel이 먼저 마무리했으면 (Destroy는 프레임 끝이라 이번 프레임엔 아직 불릴 수 있음) 건너뜀
+    }
+
+    void Land()
+    {
+        d.Unlift(backFrom, backItems);
+        Redraw(backFrom);
+        back = null; backItems = null;
+        returning = false;
     }
 
     // 집은 곳의 가운데 (제자리로 돌아갈 때)
