@@ -19,6 +19,7 @@ public class BakeScreen
     RawImage[] stars;
     RectTransform dim, drawerB, drawerF, tabB, tabF, arrowB, arrowF;
     Pickable tabPicB, tabPicF, glovePic;
+    MoldWheel wheel;
     readonly List<(string kind, string id, Pickable pic)> items = new List<(string, string, Pickable)>();
 
     // 고르면 빛남을 뒤에 깔고 2px 위로 (lift), 두근은 그림과 빛남이 함께 (beat)
@@ -77,6 +78,8 @@ public class BakeScreen
         Cust = Ui.Node(layer, 0, 0, 390, 844, "cust");
         Shelf = Ui.Node(layer, 0, 0, 390, 844, "shelf");
         WheelArea = Ui.Node(layer, 0, 0, 390, 844, "wheel");
+        wheel = new MoldWheel(d, this);
+        wheel.Build(WheelArea);
 
         // 앞 테두리 = 탭할 수 있는 앞쪽 3칸 표시. 주황 빛남은 그 뒤에 (못 닿는 칸을 탭하면 Task 4가 잠깐 켬)
         const string arc = "props/mold/prop_mold_front_arc";
@@ -159,9 +162,10 @@ public class BakeScreen
         glovePic.Sel(p?.Kind == "glove");
     }
 
-    // 매 프레임: 위 바 숫자 · 두근 (done = 이번 프레임에 한 면이 다 익은 칸, Task 4가 씀)
+    // 매 프레임: 원형 틀 · 위 바 숫자 · 두근 (done = 이번 프레임에 한 면이 다 익은 칸)
     public void Tick(List<int> done)
     {
+        wheel.Tick(done);
         var mt = Names.Won(d.P.Save.money);
         if (money.text != mt) money.text = mt;
         fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(2, 152f * Mathf.Min(1, Mathf.Max(0, d.Net) / (float)Config.Stars[2])), 16);

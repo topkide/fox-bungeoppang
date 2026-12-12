@@ -1,0 +1,198 @@
+// 원형 틀: 프로토타입 buildBake()의 틀 부분 · drawSlot() · step()의 칸 부분 · bindWheel() · tapSlot()의 소리와 움직임
+// 틀 안 좌표 = 230 × 230 (가운데 115,115). 틀 영역 256 × 256을 K배로 키워 화면 (195, 548)에 둠
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+public class MoldWheel
+{
+    const float K = 330f / 230, CX = 195, CY = 548, RC = 64 * 1.15f;
+    static readonly Color GaugeBg = Ui.Hex("#5b4a52"), Cooking = Ui.Hex("#ffb347"), Ready = Ui.Hex("#7bd36b");
+
+    readonly Day d;
+    readonly BakeScreen s;
+    RectTransform wheel;
+    readonly RectTransform[] slot = new RectTransform[Day.N], stamps = new RectTransform[Day.N], gauge = new RectTransform[Day.N], handle = new RectTransform[Day.N];
+    readonly RawImage[] pic = new RawImage[Day.N], glow = new RawImage[Day.N], handlePic = new RawImage[Day.N];
+    readonly Image[] gaugeFill = new Image[Day.N];
+    float arcGlow;   // 앞 테두리 주황 빛남이 남은 시간(초)
+
+    public MoldWheel(Day d, BakeScreen s) { this.d = d; this.s = s; }
+
+    public void Build(Transform area)
+    {
+        var a0 = Ui.Center(area, CX, CY, 256, 256, 0, "wheelArea");
+        a0.localScale = new Vector3(K, K, 1);
+        var hit = Ui.Node(a0, 0, 0, 256, 256, "hit");   // 투명 원판: 칸 사이 빈 곳을 눌러도 돌림
+        hit.gameObject.AddComponent<Image>().color = Color.clear;
+        hit.gameObject.AddComponent<CircleHit>();
+        a0.gameObject.AddComponent<WheelInput>().Init(d, this);
+
+        wheel = Ui.Center(a0, 128, 128, 230, 230, 0, "wheel");
+        Ui.Img(wheel, "props/mold/prop_mold_disc", 0, 0, 230, 230);
+        for (int i = 0; i < Day.N; i++)
+        {
+            float a = -90 + Day.Step * i, r = a * Mathf.Deg2Rad, dv = (a + Day.Step / 2) * Mathf.Deg2Rad;
+            var div = Ui.Center(wheel, 115 + 66.7f * Mathf.Cos(dv), 115 + 66.7f * Mathf.Sin(dv), 6, 59, a + Day.Step / 2 + 90, "divider");
+            Ui.Img(div, "props/mold/prop_mold_divider", 0, 0, 6, 59);
+
+            slot[i] = Ui.Center(wheel, 115 + RC * Mathf.Cos(r), 115 + RC * Mathf.Sin(r), 56, 39, a, "slot" + i);
+            Target(slot[i], i, false);
+            glow[i] = Ui.Glow(slot[i], "props/mold/prop_mold_slot_empty", 0, 0, 56, 39);
+            pic[i] = Ui.Img(slot[i], "props/mold/prop_mold_slot_empty", 0, 0, 56, 39);
+            stamps[i] = Ui.Center(slot[i], 28, 19.5f, 56, 39, 0, "stamps");
+
+            gauge[i] = Ui.Center(wheel, 115 + 42.5f * Mathf.Cos(r), 115 + 42.5f * Mathf.Sin(r), 18, 18, 0, "gauge");
+            Ui.Disc(gauge[i], 0, 0, 18, GaugeBg);
+            gaugeFill[i] = Ui.Disc(gauge[i], 0, 0, 18, Cooking, 0);
+            Ui.Img(gauge[i], "props/mold/prop_mold_gauge_ring", 0, 0, 18, 18);
+
+            handle[i] = Ui.Center(wheel, 115 + 117.3f * Mathf.Cos(r), 115 + 117.3f * Mathf.Sin(r), 34, 40, a + 90, "handle" + i);
+            Target(handle[i], i, true);
+            handlePic[i] = Ui.Img(handle[i], "props/mold/prop_mold_handle", 11, 9.5f, 12, 21);
+        }
+        Ui.Img(wheel, "props/mold/prop_mold_hub", 92, 92, 46, 46);
+        for (int i = 0; i < Day.N; i++) DrawSlot(i);
+    }
+
+    // 손가락이 닿는 투명 면 + 어느 칸인지 (그림은 누름을 받지 않음: 다시 그려도 손가락을 놓치지 않게)
+    static void Target(RectTransform r, int i, bool isHandle)
+    {
+        r.gameObject.AddComponent<Image>().color = Color.clear;
+        var h = r.gameObject.AddComponent<WheelHit>();
+        h.i = i;
+        h.handle = isHandle;
+    }
+
+    public void DrawSlot(int i)
+    {
+        var sl = d.Slots[i];
+        var name = sl.St == "open" ? "prop_mold_slot_batter_" + sl.Batter
+            : sl.St == "cookB" && sl.P >= 1 ? "prop_mold_slot_done_" + sl.Batter   // 다 구워지면 뚜껑이 열려 노릇한 붕어빵이 보임
+            : sl.St == "locked" ? "prop_mold_slot_locked" : sl.St == "empty" ? "prop_mold_slot_empty" : "prop_mold_slot_closed";
+        pic[i].texture = Art.Tex("props/mold/" + name);
+        pic[i].enabled = pic[i].texture != null;
+        glow[i].texture = sl.St == "locked" ? null : Art.Tex("ui/gen/glow/" + name);   // 잠긴 칸은 빛나지 않음
+
+        foreach (Transform c in stamps[i]) Object.Destroy(c.gameObject);
+        if (sl.St != "locked" && sl.St != "empty" && sl.Fill.Count > 0)
+        {
+            int n = sl.Fill.Count;
+            float x = (56 - (n * 22 + (n - 1) * 2)) / 2f;
+            for (int k = 0; k < n; k++) Ui.Img(stamps[i], "props/bungeoppang/prop_bung_stamp_" + sl.Fill[k], x + k * 24, (39 - 22) / 2f, 22, 22);
+        }
+        gauge[i].gameObject.SetActive(sl.Cooking);
+        handle[i].gameObject.SetActive(sl.St != "locked");
+    }
+
+    // 매 프레임: 틀 회전 · 도장 똑바로 · 게이지 · 손잡이 · 빛남 · 다 익은 칸
+    public void Tick(List<int> done)
+    {
+        wheel.localEulerAngles = new Vector3(0, 0, -d.Rot);
+        for (int i = 0; i < Day.N; i++)
+        {
+            var sl = d.Slots[i];
+            stamps[i].rotation = Quaternion.identity;
+            if (sl.Cooking)
+            {
+                gaugeFill[i].fillAmount = sl.P;
+                gaugeFill[i].color = sl.P >= 1 ? Ready : Cooking;
+            }
+            var hp = Art.Tex(sl.St == "cookA" && sl.Done ? "props/mold/prop_mold_handle_glow" : "props/mold/prop_mold_handle");
+            if (handlePic[i].texture != hp) handlePic[i].texture = hp;
+            Tween.Pulse(handlePic[i].rectTransform, d.HandlePulse(i));
+            glow[i].enabled = d.Glows(i) && glow[i].texture != null;
+        }
+        if (done != null)
+            foreach (var i in done) { DrawSlot(i); Sound.Sfx("done"); }   // 앞면: 뒤집을 차례 / 뒷면: 뚜껑이 열림
+        if (arcGlow > 0 && (arcGlow -= Time.deltaTime) <= 0) s.ArcGlow.gameObject.SetActive(false);
+    }
+
+    public void Tap(int i)
+    {
+        var r = d.Tap(i);
+        switch (r)
+        {
+            case TapResult.Shake: Tween.Shake(slot[i]); break;
+            case TapResult.NeedGlove: Tween.Shake(s.Glove); Tween.Shake(slot[i]); break;   // 장갑이 필요한 칸이면 장갑 버튼도 흔들림
+            case TapResult.OutOfReach:
+                s.ArcGlow.gameObject.SetActive(true);   // 켠 다음에 흔듦: 꺼진 채 붙이면 제자리를 못 잼
+                Tween.Shake(s.Arc); Tween.Shake(s.ArcGlow);
+                arcGlow = 0.32f;
+                break;
+            case TapResult.Poured: Sound.Sfx("pour"); Game.I.Persist(); DrawSlot(i); break;
+            case TapResult.Added: Sound.Sfx("plop"); Game.I.Persist(); DrawSlot(i); break;
+            case TapResult.Closed: Sound.Sfx("lid"); DrawSlot(i); break;
+            case TapResult.Flipped:
+                Sound.Sfx("flip");
+                Tween.Keys(slot[i], 0.26f, Vector2.one, new Vector2(1, .1f), Vector2.one);
+                DrawSlot(i);
+                break;
+            case TapResult.Hop: Tween.Keys(slot[i], 0.22f, Vector2.one, Vector2.one * 1.1f, Vector2.one); break;   // 다 구운 건 3단계부터 끌어서 꺼냄
+        }
+    }
+}
+
+// 틀 영역 하나가 누름 · 끌기 · 뗌을 받음: 7px 넘게 움직이면 돌리기, 아니면 뗀 칸을 탭 (프로토타입 bindWheel)
+public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPointerDownHandler, IDragHandler, IPointerUpHandler
+{
+    Day d;
+    MoldWheel w;
+    bool active, drag;
+    Vector2 downP;
+    float a;
+    WheelHit target;
+
+    public void Init(Day day, MoldWheel wheel) { d = day; w = wheel; }
+
+    static float Ang(Vector2 p) => Mathf.Atan2(p.y - 548, p.x - 195) * Mathf.Rad2Deg;
+
+    public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
+
+    public void OnPointerDown(PointerEventData e)
+    {
+        active = !d.Paused;
+        if (!active) return;
+        downP = Game.ToStage(e.position);
+        a = Ang(downP);
+        drag = false;
+        var go = e.pointerPressRaycast.gameObject;
+        target = go ? go.GetComponentInParent<WheelHit>() : null;
+    }
+
+    public void OnDrag(PointerEventData e)
+    {
+        if (!active) return;
+        var p = Game.ToStage(e.position);
+        if (!drag && Vector2.Distance(p, downP) > 7) drag = true;
+        if (!drag) return;
+        var now = Ang(p);
+        d.Turn(Day.DeltaAngle(a, now));   // 왼쪽 아래(±180°)를 지나도 한 바퀴 튀지 않음
+        a = now;
+    }
+
+    public void OnPointerUp(PointerEventData e)
+    {
+        if (!active) return;
+        active = false;
+        if (drag) d.Snap();               // 칸 하나가 정면에 오게 맞춤
+        else if (target) w.Tap(target.i); // 손잡이 = 그 칸
+    }
+}
+
+public class WheelHit : MonoBehaviour
+{
+    public int i;
+    public bool handle;
+}
+
+// 틀 영역(256 × 256) 안의 원 안쪽만 누름을 받음 (CSS border-radius: 50%)
+public class CircleHit : MonoBehaviour, ICanvasRaycastFilter
+{
+    public bool IsRaycastLocationValid(Vector2 sp, Camera cam)
+    {
+        var r = (RectTransform)transform;
+        return RectTransformUtility.ScreenPointToLocalPointInRectangle(r, sp, cam, out var p) && (p - r.rect.center).magnitude <= 128;
+    }
+}

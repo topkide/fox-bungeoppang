@@ -70,6 +70,13 @@ public partial class Game : MonoBehaviour
 
     public void Persist() => Store.Save(P.Save);
 
+    // 화면 좌표(픽셀, 왼쪽 아래 0) → 무대 px (왼쪽 위 0,0, 아래로 +)
+    public static Vector2 ToStage(Vector2 screen)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(I.Stage, screen, null, out var p);
+        return new Vector2(p.x + 195, 422 - p.y);
+    }
+
     // 한 프레임: 하루 영업을 진행하고 굽기 화면을 맞춤 (프로토타입 frame())
     void Update()
     {
