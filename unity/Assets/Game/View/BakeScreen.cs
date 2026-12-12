@@ -17,7 +17,8 @@ public class BakeScreen
     public Transform Cust, Shelf, Bags;   // 손님 · 진열대 · 봉투 레이어 (SaleArea가 채움)
     public SaleArea Sale;
     public Drag Drag;
-    public Transform Ghost;               // 끄는 그림 (맨 위)
+    public Transform Ghost;
+    public RectTransform Fx;               // 끄는 그림 (맨 위)
     public MoldWheel Wheel => wheel;
     public Transform WheelArea;           // Task 4가 원형 틀을 넣음
 
@@ -112,6 +113,7 @@ public class BakeScreen
         Sale.Build(Cust, Shelf, trash, Bags);
         Glove = (RectTransform)Ui.Btn(layer, 312, 768, 64, 64, () => { d.Choose("glove", null); DrawPick(); }).transform;
         glovePic = new Pickable(Glove, "ui/baking/ui_btn_glove", 0, 0, 64, 64, false);
+        Fx = Ui.Node(layer, 0, 0, 390, 844, "fx");         // 떠오르는 글자 (끄는 그림 아래, 나머지 위)
         Ghost = Ui.Node(layer, 0, 0, 390, 844, "ghost");
         Drag = new Drag(d, this);
 

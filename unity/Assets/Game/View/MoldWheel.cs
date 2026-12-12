@@ -18,6 +18,7 @@ public class MoldWheel
     readonly RectTransform[] slot = new RectTransform[Day.N], stamps = new RectTransform[Day.N], gauge = new RectTransform[Day.N], handle = new RectTransform[Day.N];
     readonly RawImage[] pic = new RawImage[Day.N], glow = new RawImage[Day.N], handlePic = new RawImage[Day.N];
     readonly Image[] gaugeFill = new Image[Day.N];
+    readonly RectTransform[] cost = new RectTransform[Day.N];
     float arcGlow;   // 앞 테두리 주황 빛남이 남은 시간(초)
 
     public MoldWheel(Day d, BakeScreen s) { this.d = d; this.s = s; }
@@ -120,7 +121,14 @@ public class MoldWheel
 
     public void Tap(int i)
     {
+        int spent = d.Spent;
         var r = d.Tap(i);
+        if (d.Spent > spent)   // 재료비: 칸 위에 빨간 '-n', 칸마다 마지막 것만
+        {
+            if (cost[i]) Object.Destroy(cost[i].gameObject);
+            var c = SlotCenter(i);
+            cost[i] = Ui.Float(s.Fx, "-" + Names.Won(d.Spent - spent), c.x - 18, c.y - 40, true);
+        }
         switch (r)
         {
             case TapResult.Shake: Tween.Shake(slot[i]); break;
