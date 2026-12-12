@@ -14,11 +14,10 @@ public class SaveData
     public static SaveData New() => new SaveData
         { money = Config.StartMoney, bought = new List<string>(), reach = Config.Reach, bgm = true, sfx = true };
 
-    // 예전 형식이거나 깨진 값 → 쓸 수 있게만 고침. 모르는 강화 id는 다음 지역을 위해 남김
+    // 예전 형식이거나 깨진 값 → 쓸 수 있게만 고침. 모르는 강화 id는 다음 지역을 위해 남김. 돈은 재료비로 음수가 될 수 있어 그대로
     public void Sanitize()
     {
         if (bought == null) bought = new List<string>();
         if (reach != "front" && reach != "any") reach = "front";
-        if (money < 0) money = 0;
     }
 }
