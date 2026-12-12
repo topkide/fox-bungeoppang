@@ -17,7 +17,8 @@ public static partial class Popups
         kind = "result";
         root = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "pop-result");
         root.gameObject.AddComponent<Image>().color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .62f);   // 뒤를 못 누르게 막음
-        var tap = (RectTransform)Ui.Btn(root, 45, 0, 300, 0, null, false, null).transform;   // 영수증 묶음 탭 (버튼 아래)
+        var anim = root.gameObject.AddComponent<ReceiptAnim>();
+        var tap = (RectTransform)Ui.Btn(root, 45, 0, 300, 0, anim.Skip, false, null).transform;   // 영수증 묶음 탭 = 연출 건너뛰기 (버튼 아래)
 
         // 종이 (그림자 = 같은 그림을 물들여 6px 아래). 높이는 줄을 다 놓은 뒤에 정함
         var paper = Ui.Node(root, 45, 0, 300, 0, "receipt");
@@ -79,9 +80,41 @@ public static partial class Popups
 
         var stars = new RectTransform[3];
         for (int i = 0; i < 3; i++)
+        {
             stars[i] = Ui.Img(root, i < d.StarCount ? "ui/baking/ui_star_full" : "ui/baking/ui_star_empty", 105 + 64 * i, top, 52, 52).rectTransform;
+            stars[i].pivot = new Vector2(.5f, .5f);   // 가운데에서 톡 커지게
+            stars[i].anchoredPosition += new Vector2(26, -26);
+        }
 
         var home = Big(root, top + 64 + H + 12, "메인으로", false, _ => { Close(); Game.I.ShowMain(); }, true, 45, 300);
+
+        // 연출: 마감 종 → 종이 출력(줄이 하나씩) → 도장 쾅 → 별 · 버튼. "메인으로"는 처음부터 눌림
+        Sound.Sfx("dayend");
+        const float t0 = .45f;
+        float tStamp = t0 + .35f + lines.Count * .08f + .15f, py = paper.anchoredPosition.y;
+        anim.Track(t0, .8f, p => paper.anchoredPosition = new Vector2(45, py - 640 * Mathf.Pow(1 - p, 3)));   // 아래 640에서 감속하며 (cubic-bezier 대신)
+        anim.Sfx(t0, "print");
+        for (int i = 0; i < lines.Count; i++) Fade(anim, lines[i], t0 + .35f + i * .08f, .2f);
+        var sg = stamp.gameObject.AddComponent<CanvasGroup>();
+        anim.Track(tStamp, .32f, p =>
+        {
+            sg.alpha = ReceiptAnim.Key(p, .65f, 0, 1, 1);   // 그림이 이미 .88
+            stamp.localScale = Vector3.one * ReceiptAnim.Key(p, .65f, 1.9f, .9f, 1);
+        });
+        anim.Sfx(tStamp, "stamp", true);
+        for (int i = 0; i < 3; i++)
+        {
+            var star = stars[i];
+            anim.Track(tStamp + .3f + i * .22f, .35f, p => star.localScale = Vector3.one * ReceiptAnim.Key(p, .7f, 0, 1.15f, 1));
+            if (i < d.StarCount) anim.Sfx(tStamp + .3f + i * .22f, "done");
+        }
+        Fade(anim, home, tStamp + .3f, .3f);
+    }
+
+    static void Fade(ReceiptAnim anim, Component node, float at, float dur)
+    {
+        var g = node.gameObject.AddComponent<CanvasGroup>();
+        anim.Track(at, dur, p => g.alpha = Mathf.SmoothStep(0, 1, p));
     }
 
     static Image Sheet(Transform paper, float y)
