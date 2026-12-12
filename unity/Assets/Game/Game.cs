@@ -91,10 +91,10 @@ public partial class Game : MonoBehaviour
         if (Today == null) return;
         var done = Today.Advance(Time.deltaTime);
         Bake.Tick(done);
-        if (Today.TimeUp && !Today.Over) FinishDay();
+        if (Today.Closed && !Today.Over) FinishDay();
     }
 
-    // 하루 끝 (시간 끝 · 영업 마치기): 끌던 것을 제자리로 → 남은 것을 못 판 것으로 셈 → 저장 → 영수증. 한 번만
+    // 하루 끝 (시간 끝나고 손님이 다 떠남 · 영업 마치기): 끌던 것을 제자리로 → 남은 것을 못 판 것으로 셈 → 저장 → 영수증. 한 번만
     public void FinishDay()
     {
         if (Today == null || Today.Over) return;
