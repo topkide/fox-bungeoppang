@@ -39,6 +39,7 @@ public class GameRes
     public static string Face(string animal, string state) => Path("Customer", animal, state) ?? "characters/customers/char_cust_" + animal + "_" + state;
     public static string Sfx(string key) => Path("Sound", key) ?? "audio/sfx/sfx_" + key;
     public static string Bgm(string region) => Path("Sound", region) ?? "audio/bgm/bgm_" + region;
+    public static string Resident(string animal, string pose) => Path("Customer", animal, pose) ?? "characters/residents/char_res_" + animal + "_" + pose;   // 메인 화면 주민 (리소스 Customer / Resident)
 
     public static GameRes Read(IDictionary<string, string> tabs)
     {

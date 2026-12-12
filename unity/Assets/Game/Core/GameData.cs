@@ -279,6 +279,7 @@ public class GameData
         need.Add(("Ingredient", "locked", "bowl"));
         need.Add(("Ingredient", "locked", "tub"));
         foreach (var a in animals) { need.Add(("Customer", a, "normal")); need.Add(("Customer", a, "happy")); }
+        foreach (var a in Town.Animals) foreach (var p in new[] { "walk1", "walk2", "stand", "eat" }) need.Add(("Customer", a, p));   // 메인 화면 주민
         need.Add(("Sound", regionId, "-"));
         foreach (var k in SfxKeys) need.Add(("Sound", k, "-"));
 
@@ -298,7 +299,7 @@ public class GameData
 
     // ── 바뀐 값 목록 (저장 전 파일과 비교) ──────────────────────────
 
-    static readonly string[] UnusedSections = { "BaseConfig / Town", "BaseConfig / OutfitRule", "Outfit / " };
+    static readonly string[] UnusedSections = { "BaseConfig / OutfitRule", "Outfit / " };
     static readonly string[] UnusedKeys = { "nextRegionGoal", "moveRewardGem", "buyAnyOrder" };
 
     // "BaseConfig / Alley / dayLength : 120 → 100". 지난번에 있던 강화 Key가 사라졌거나, 게임이 아직 안 쓰는 값이 바뀌면 경고도 남김

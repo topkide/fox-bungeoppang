@@ -115,9 +115,27 @@ public class GameDataTests
     public void Warning_UnusedSectionChanged()
     {
         var old = Read();
-        var g = Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "4,townMax,7,", "4,townMax,9,"));
+        var g = Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "1,outfitStack,FALSE,", "1,outfitStack,TRUE,"));
         g.Changes(old);
-        Assert.That(g.Warnings, Has.Some.Contains("Town").And.Contains("townMax"));
+        Assert.That(g.Warnings, Has.Some.Contains("OutfitRule").And.Contains("outfitStack"));
+    }
+
+    [Test]
+    public void Town_ValuesApplied_NoUnusedWarning()
+    {
+        var old = Read();
+        var g = Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "4,townMax,7,", "4,townMax,9,"));
+        g.Apply();
+        Assert.That(Config.TownMax, Is.EqualTo(9));
+        Assert.That(g.Changes(old), Does.Contain("BaseConfig / Town / townMax : 7 → 9"));
+        Assert.That(g.Warnings, Has.None.Contains("Town"));
+    }
+
+    [Test]
+    public void Error_ResidentFileMissing()
+    {
+        var g = GameData.Read(Fixtures.Numbers(), Fixtures.Resources(), path => !path.EndsWith("char_res_cat_eat.png"));
+        ErrorHas(g, "Customer", "cat", "eat");
     }
 
     [Test]
