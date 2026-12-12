@@ -10,3 +10,7 @@ Build/
 *.sln
 *.slnx
 Screenshots/
+
+# 안드로이드 빌드 임시 폴더
+/[Uu]tmp/
+.utmp/
