@@ -1,0 +1,223 @@
+// 하루 영업의 팔기 부분 (프로토타입 lift · unlift · canDrop · put · fits · newOrder · sell, step()의 냄새 · 손님)
+// 진열대 6줄 · 봉투 3개 · 손님 3자리. UnityEngine 없이 테스트
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Item
+{
+    public string Batter;
+    public List<string> Fill;
+    public float Made;   // 틀에서 꺼낸 순간의 Day.T (온기 계산)
+}
+
+public class OrderLine
+{
+    public string Menu;
+    public int N;
+}
+
+public class Customer
+{
+    public string Animal;
+    public List<OrderLine> Order;
+    public bool Done;
+    public float Leave = -1;   // 팔린 뒤 자리를 비울 때까지 남은 초
+}
+
+public enum From { Slot, Lane, Top, Bag }
+public struct Src { public From From; public int I; }   // I = 칸 · 줄 · 봉투 번호
+public enum To { Trash, Bag, Lane, Cust }
+public struct Target { public To To; public int I; }
+
+public partial class Day
+{
+    public static readonly float[] CustX = { 70, 195, 320 }, ShelfX = { 40.5f, 103, 165, 226, 288, 349 }, BagX = { 84, 160, 236 };
+    public static readonly float[] PileDx = { 0, -8, 7, -4, 9, -9 }, PileRot = { -4, 10, -11, 5, -14, 13 };   // 봉투 속 붕어빵이 엇갈려 쌓이는 자리
+    public const float BagC = 35, BagY = 767;   // 봉투 자리 안 봉투 가운데, 봉투 바닥 y
+
+    public float T;   // 오늘 지난 시간(초)
+    public List<Item>[] Shelf = Enumerable.Range(0, 6).Select(_ => new List<Item>()).ToArray();   // 앞 = 먼저 놓은 것
+    public List<Item>[] Bags = Enumerable.Range(0, Config.BagSlots).Select(_ => new List<Item>()).ToArray();
+    public Customer[] Cust = new Customer[Config.CustomerMax];
+    public float SpawnIn = 0.8f;
+    public Dictionary<string, int> Sold = new Dictionary<string, int>(), SoldAmt = new Dictionary<string, int>();
+    public int WasteN, WasteCost;
+    public Func<double> Rnd = new Random().NextDouble;
+    MoldSlot kept;   // 틀에서 꺼낸 칸의 사본 (한 번에 하나만 끔)
+
+    public float Warmth(Item it) => Math.Max(0, 1 - (T - it.Made) / Config.WarmCoolTime);
+    public int Smell() => Math.Min(Shelf.Sum(l => l.Count(it => Warmth(it) > Config.WarmSmellAt)), Config.CustomerMaxSmell);
+
+    public static bool SameItem(Item a, Item b) => a.Batter == b.Batter && a.Fill.SequenceEqual(b.Fill);
+    public static int ItemCost(Item it) => Config.BatterCost[it.Batter] + it.Fill.Sum(f => Config.FillCost[f]);
+
+    // 봉투 바닥(BagY) 기준 j번째 붕어빵의 왼쪽 위 (폭 38)
+    public static (float x, float y) PileXY(int j) => (BagC - 19 + PileDx[j % 6], -4 - 5 * j);
+
+    // 봉투 b(n개)에서 누른 곳이 맨 위 붕어빵이면 그것만, 아니면 봉투째
+    public static bool GrabsTop(int b, int n, float px, float py)
+    {
+        var (x, y) = PileXY(n - 1);
+        return py < BagY + y + 18 && Math.Abs(px - (BagX[b] + x + 19)) < 26;
+    }
+
+    public bool CanGrab(Src s)
+    {
+        switch (s.From)
+        {
+            case From.Slot: var m = Slots[s.I]; return Glove && m.St == "cookB" && m.P >= 1 && InFront(s.I);
+            case From.Lane: return Shelf[s.I].Count > 0;
+            default: return Bags[s.I].Count > 0;
+        }
+    }
+
+    // 집은 곳에서 빼냄 → 놓을 곳이 아니면 Unlift로 되돌림
+    public List<Item> Lift(Src s)
+    {
+        switch (s.From)
+        {
+            case From.Slot:
+                var m = Slots[s.I];
+                kept = new MoldSlot { St = m.St, Batter = m.Batter, Fill = m.Fill.ToList(), P = m.P, T = m.T };
+                m.St = "empty"; m.Batter = null; m.Fill = new List<string>(); m.P = 0;
+                return new List<Item> { new Item { Batter = kept.Batter, Fill = kept.Fill.ToList(), Made = T } };
+            case From.Lane:
+                var it = Shelf[s.I][0];
+                Shelf[s.I].RemoveAt(0);
+                return new List<Item> { it };
+            case From.Top:
+                var bag = Bags[s.I];
+                var top = bag[bag.Count - 1];
+                bag.RemoveAt(bag.Count - 1);
+                return new List<Item> { top };
+            default:
+                var all = Bags[s.I];
+                Bags[s.I] = new List<Item>();
+                return all;
+        }
+    }
+
+    public void Unlift(Src s, List<Item> items)
+    {
+        switch (s.From)
+        {
+            case From.Slot:
+                var m = Slots[s.I];
+                m.St = kept.St; m.Batter = kept.Batter; m.Fill = kept.Fill.ToList(); m.P = kept.P; m.T = kept.T;
+                break;
+            case From.Lane: Shelf[s.I].Insert(0, items[0]); break;
+            default: Bags[s.I].AddRange(items); break;
+        }
+    }
+
+    public bool CanDrop(Target t, Src s, List<Item> items)
+    {
+        bool one = s.From != From.Bag;
+        var it = items[0];
+        switch (t.To)
+        {
+            case To.Trash: return true;
+            case To.Bag:   // 붕어빵은 넣기, 봉투째는 빈 자리로 옮기기
+                var bag = Bags[t.I];
+                return one ? !(s.From == From.Top && s.I == t.I) && bag.Count < Config.BagMax : t.I != s.I && bag.Count == 0;
+            case To.Lane:
+                var lane = Shelf[t.I];
+                return one && !(s.From == From.Lane && s.I == t.I) && lane.Count < P.RackCap() && (lane.Count == 0 || SameItem(lane[0], it));
+            default:   // 손님: 주문과 똑같을 때만 (1개 주문은 붕어빵 하나, 여러 개는 봉투째)
+                var c = Cust[t.I];
+                return c != null && !c.Done && Fits(c, items);
+        }
+    }
+
+    // 놓기. 손님이면 판매 금액을 돌려줌
+    public int Put(Target t, Src s, List<Item> items)
+    {
+        switch (t.To)
+        {
+            case To.Trash: foreach (var it in items) { WasteN++; WasteCost += ItemCost(it); } return 0;
+            case To.Bag: if (s.From == From.Bag) Bags[t.I] = items; else Bags[t.I].Add(items[0]); return 0;
+            case To.Lane: Shelf[t.I].Add(items[0]); return 0;
+            default: return Sell(t.I, items);
+        }
+    }
+
+    // 봉투 내용이 주문과 정확히 같은지
+    public static bool Fits(Customer c, List<Item> items)
+    {
+        var need = c.Order.ToDictionary(r => r.Menu, r => r.N);
+        foreach (var it in items)
+        {
+            var id = Names.MenuOf(it.Batter, it.Fill);
+            if (id == null || !need.TryGetValue(id, out var n) || n == 0) return false;
+            need[id] = n - 1;
+        }
+        return need.Values.All(v => v == 0);
+    }
+
+    public List<OrderLine> NewOrder()
+    {
+        var menus = P.UnlockedMenus();
+        var w = Config.OrderSize;
+        string Pick() => menus[(int)Math.Floor(Rnd() * menus.Count)];
+        double r = Rnd() * w.Sum();
+        int n = 1;
+        while (n < w.Length && r >= w[n - 1]) { r -= w[n - 1]; n++; }
+        var a = Pick();
+        if (n > 1 && menus.Count > 1 && Rnd() < Config.TwoKinds)
+        {
+            var b2 = a;
+            while (b2 == a) b2 = Pick();
+            int na = 1 + (int)Math.Floor(Rnd() * (n - 1));
+            return new List<OrderLine> { new OrderLine { Menu = a, N = na }, new OrderLine { Menu = b2, N = n - na } };
+        }
+        return new List<OrderLine> { new OrderLine { Menu = a, N = n } };
+    }
+
+    // 붕어빵마다 기본 가격 × 가격 강화 × 온기 보너스, 10원 단위 (JS Math.round)
+    public int Sell(int k, List<Item> items)
+    {
+        var c = Cust[k];
+        int total = 0;
+        foreach (var it in items)
+        {
+            var id = Names.MenuOf(it.Batter, it.Fill);
+            double price = Config.Menu[id].Price * (1 + Config.PriceStep * (double)P.PriceLevel(id)) * (1 + Config.WarmBonus * (double)Warmth(it));
+            int p = (int)Math.Floor(price / 10 + 0.5) * 10;
+            total += p;
+            Sold[id] = (Sold.TryGetValue(id, out var sn) ? sn : 0) + 1;
+            SoldAmt[id] = (SoldAmt.TryGetValue(id, out var sa) ? sa : 0) + p;
+        }
+        Earned += total;
+        P.Save.money += total;
+        c.Done = true;
+        c.Leave = 1.08f;   // 0.7초 뒤 떠나기 시작, 0.38초 동안 사라짐
+        return total;
+    }
+
+    // 봉투째 건네면 되는 손님 (말풍선 두근)
+    public bool BagFits(int k)
+    {
+        var c = Cust[k];
+        return c != null && !c.Done && Bags.Any(b => b.Count > 0 && Fits(c, b));
+    }
+
+    // 한 프레임: 팔린 손님은 떠나고, 냄새(따끈한 진열 붕어빵)가 많을수록 새 손님이 자주 옴
+    void AdvanceSale(float dt)
+    {
+        for (int k = 0; k < Cust.Length; k++)
+        {
+            var c = Cust[k];
+            if (c == null || !c.Done) continue;
+            c.Leave -= dt;
+            if (c.Leave <= 0) Cust[k] = null;
+        }
+        if (T >= Config.DayLength) return;
+        SpawnIn -= dt;
+        var free = Enumerable.Range(0, Cust.Length).Where(k => Cust[k] == null).ToList();
+        if (SpawnIn > 0 || free.Count == 0) return;
+        int at = free[(int)Math.Floor(Rnd() * free.Count)];
+        Cust[at] = new Customer { Animal = Config.Animals[(int)Math.Floor(Rnd() * Config.Animals.Length)], Order = NewOrder() };
+        SpawnIn = (float)(Config.CustomerInterval / (1 + Config.CustomerSmellBoost * Smell()) * (0.7 + Rnd() * 0.6));
+    }
+}
