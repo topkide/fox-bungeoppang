@@ -272,6 +272,34 @@ public class SaleTests
     }
 
     [Test]
+    public void Closed_WaitsForCustomersWaitingAtTimeUp()
+    {
+        var d = NewDay();
+        d.Cust[0] = Cu(("redbean", 1));
+        d.T = Config.DayLength;
+        d.SpawnIn = 0;
+        for (int k = 0; k < 20; k++) d.Advance(0.1f);
+        Assert.That(d.Closed, Is.False);
+        Assert.That(d.Cust[1] == null && d.Cust[2] == null, Is.True);   // 시간이 지나면 새 손님 없음
+
+        d.Sell(0, L(It(d, "flour", "redbean")));
+        Assert.That(d.Earned, Is.GreaterThan(0));   // 시간이 지난 뒤 판 것도 매출
+        Assert.That(d.Closed, Is.False);            // 떠나는 모습이 끝날 때까지
+        for (int k = 0; k < 11; k++) d.Advance(0.1f);
+        Assert.That(d.Closed, Is.True);
+    }
+
+    [Test]
+    public void Closed_RightAwayWhenNoCustomerAtTimeUp()
+    {
+        var d = NewDay();
+        d.T = Config.DayLength - 0.1f;
+        Assert.That(d.Closed, Is.False);
+        d.T = Config.DayLength;
+        Assert.That(d.Closed, Is.True);
+    }
+
+    [Test]
     public void Put_TrashCountsWaste()
     {
         var d = NewDay();
