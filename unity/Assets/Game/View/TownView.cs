@@ -45,7 +45,7 @@ class NpcView
 {
     public readonly RectTransform Root;
     readonly RectTransform body;
-    readonly RawImage pic, steam;
+    readonly RawImage pic;
     readonly Npc n;
     readonly float w;
     RectTransform emo;
@@ -64,13 +64,11 @@ class NpcView
         pose = n.Pose;
         pic.raycastTarget = true;
         pic.gameObject.AddComponent<NpcTap>().Down = () => { town.Poke(n); hop = 0; Sound.Sfx("tap"); };
-        steam = Ui.Img(body, "ui/baking/fx_steam", .62f * w, .08f * 70, 12, 20);
     }
 
     public void Place()
     {
         if (n.Pose != pose) { pose = n.Pose; pic.texture = Art.Tex(GameRes.Resident(n.Animal, pose)); }
-        steam.enabled = pose == "eat" && steam.texture;
         body.localScale = new Vector3(n.Dir < 0 ? -1 : 1, 1, 1);
         float y = n.Y + (pose == "walk2" ? -2 : 0);
         if (hop >= 0)
