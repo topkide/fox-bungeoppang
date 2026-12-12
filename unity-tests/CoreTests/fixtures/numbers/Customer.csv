@@ -1,0 +1,5 @@
+Sub:Alley,,,,
+CustomerId,Key,Name,Weight,비고
+C01,rabbit,토끼,1,굽기 화면 손님이자 메인 화면 주민. Weight가 모두 같으면 똑같은 확률로 옴
+C02,bear,곰,1,-
+C03,cat,고양이,1,-

@@ -27,8 +27,8 @@ public enum TapResult { Shake, NeedGlove, OutOfReach, Poured, Added, Closed, Fli
 #endif
 public partial class Day   // 팔기 부분은 DaySale.cs
 {
-    public const int N = Config.MoldTotal;
-    public const float Step = 360f / N;
+    public static int N => Config.MoldTotal;           // 시트 값이라 const가 아님 (8만 됨: Front · 틀 그림이 8칸)
+    public static float Step => 360f / N;
     public static readonly int[] Front = { 4, 3, 5, 2, 6, 1, 7, 0 };   // 열리는 순서: 앞(아래)부터
 
     public readonly Progress P;
@@ -46,7 +46,7 @@ public partial class Day   // 팔기 부분은 DaySale.cs
     {
         P = p;
         Unlocked = p.UnlockedIngredients();
-        var first = Config.Menu[p.UnlockedMenus()[0]];   // redbean은 늘 열림
+        var first = Config.Menu[p.UnlockedMenus()[0]];   // StarterMenu는 늘 열림
         LastBatter = first.Batter;
         LastFill = first.Fill[0];
         var open = new HashSet<int>(Front.Take(p.OpenCount()));

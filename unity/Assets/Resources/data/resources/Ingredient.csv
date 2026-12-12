@@ -1,0 +1,23 @@
+Sub:Bowl,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+B01,flour,bowl,밀가루 반죽 그릇,,ingredient,ui_bowl_flour.png,206×174,AI 시안,-
+B02,corn,bowl,옥수수 반죽 그릇,,ingredient,ui_bowl_corn.png,206×174,AI 시안,-
+B03,choco,bowl,초코 반죽 그릇,,ingredient,ui_bowl_choco.png,206×174,AI 시안,-
+B04,strawberry,bowl,딸기 반죽 그릇,,ingredient,ui_bowl_strawberry.png,206×174,AI 시안,-
+B05,matcha,bowl,말차 반죽 그릇,,ingredient,ui_bowl_matcha.png,206×174,AI 시안,-
+-,locked,bowl,잠긴 반죽 그릇,,ingredient,ui_bowl_locked.png,206×174,AI 시안,아직 안 연 반죽
+,,,,,,,,,
+,,,,,,,,,
+Sub:Tub,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+F01,redbean,tub,팥 통,,ingredient,ui_tub_redbean.png,118×102,AI 시안,-
+F02,custard,tub,슈크림 통,,ingredient,ui_tub_custard.png,118×102,AI 시안,-
+F03,pizza,tub,피자 통,,ingredient,ui_tub_pizza.png,118×102,AI 시안,-
+F04,chocohazelnut,tub,초코헤이즐넛 통,,ingredient,ui_tub_chocohazelnut.png,118×102,AI 시안,-
+F05,banana,tub,바나나 통,,ingredient,ui_tub_banana.png,118×102,AI 시안,-
+F06,strawberry,tub,딸기 통,,ingredient,ui_tub_strawberry.png,118×102,AI 시안,-
+F07,matchacream,tub,말차크림 통,,ingredient,ui_tub_matchacream.png,118×102,AI 시안,-
+F08,yogurt,tub,요거트 크림 통,,ingredient,ui_tub_yogurt.png,118×102,AI 시안,-
+F09,creamcheese,tub,크림치즈 통,,ingredient,ui_tub_creamcheese.png,118×102,AI 시안,-
+F10,mochi,tub,찹쌀떡 통,,ingredient,ui_tub_mochi.png,118×102,AI 시안,-
+-,locked,tub,잠긴 부재료 통,,ingredient,ui_tub_locked.png,118×102,AI 시안,아직 안 연 부재료

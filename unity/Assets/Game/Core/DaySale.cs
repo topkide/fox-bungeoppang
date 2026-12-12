@@ -1,5 +1,5 @@
 // 하루 영업의 팔기 부분 (프로토타입 lift · unlift · canDrop · put · fits · newOrder · sell, step()의 냄새 · 손님)
-// 진열대 6줄 · 봉투 3개 · 손님 3자리. UnityEngine 없이 테스트
+// 진열대 6줄 · 봉투 3개 · 손님 3자리 (줄 수 · 자리 수는 Config). UnityEngine 없이 테스트
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -37,10 +37,10 @@ public partial class Day
     public const float BagC = 35, BagY = 767;   // 봉투 자리 안 봉투 가운데, 봉투 바닥 y
 
     public float T;   // 오늘 지난 시간(초)
-    public List<Item>[] Shelf = Enumerable.Range(0, 6).Select(_ => new List<Item>()).ToArray();   // 앞 = 먼저 놓은 것
+    public List<Item>[] Shelf = Enumerable.Range(0, Config.RackRows).Select(_ => new List<Item>()).ToArray();   // 앞 = 먼저 놓은 것
     public List<Item>[] Bags = Enumerable.Range(0, Config.BagSlots).Select(_ => new List<Item>()).ToArray();
     public Customer[] Cust = new Customer[Config.CustomerMax];
-    public float SpawnIn = 0.8f;
+    public float SpawnIn = Config.FirstCustomerDelay;
     public Dictionary<string, int> Sold = new Dictionary<string, int>(), SoldAmt = new Dictionary<string, int>();
     public int WasteN, WasteCost;
     public Func<double> Rnd = new Random().NextDouble;
@@ -183,7 +183,7 @@ public partial class Day
         {
             var id = Names.MenuOf(it.Batter, it.Fill);
             double price = Config.Menu[id].Price * (1 + Config.PriceStep * (double)P.PriceLevel(id)) * (1 + Config.WarmBonus * (double)Warmth(it));
-            int p = (int)Math.Floor(price / 10 + 0.5) * 10;
+            int p = (int)Math.Floor(price / Config.PriceRound + 0.5) * Config.PriceRound;
             total += p;
             Sold[id] = (Sold.TryGetValue(id, out var sn) ? sn : 0) + 1;
             SoldAmt[id] = (SoldAmt.TryGetValue(id, out var sa) ? sa : 0) + p;
@@ -218,6 +218,6 @@ public partial class Day
         if (SpawnIn > 0 || free.Count == 0) return;
         int at = free[(int)Math.Floor(Rnd() * free.Count)];
         Cust[at] = new Customer { Animal = Config.Animals[(int)Math.Floor(Rnd() * Config.Animals.Length)], Order = NewOrder() };
-        SpawnIn = (float)(Config.CustomerInterval / (1 + Config.CustomerSmellBoost * Smell()) * (0.7 + Rnd() * 0.6));
+        SpawnIn = (float)(Config.CustomerInterval / (1 + Config.CustomerSmellBoost * Smell()) * (1 - Config.CustomerIntervalRandom + Rnd() * 2 * Config.CustomerIntervalRandom));
     }
 }

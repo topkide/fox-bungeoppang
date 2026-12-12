@@ -1,0 +1,26 @@
+Sub:Bgm,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+R01,region01_alley,-,동네 골목 배경음악,,bgm,bgm_region01_alley.wav,26.2초,임시,Suno 무료 녹음이라 출시 전 정식으로 다시 받아야 함. 같은 곡 .ogg도 있음
+R02,region02_market,-,시장 배경음악,,bgm,-,-,없음,[미정]
+R03,region03_station,-,역 앞 배경음악,,bgm,-,-,없음,[미정]
+R04,region04_ski,-,스키장 배경음악,,bgm,-,-,없음,[미정]
+-,stall,-,예전 노점 배경음악,,bgm,bgm_stall_loop.mp3,86.0초,안 씀,HTML 프로토타입만 씀
+,,,,,,,,,
+,,,,,,,,,
+Sub:Sfx,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+S01,tap,-,버튼 · 고르기,,sfx,sfx_tap.mp3,0.5초,-,-
+S02,pour,-,반죽 붓기,,sfx,sfx_pour.mp3,1.5초,-,-
+S03,plop,-,부재료 넣기,,sfx,sfx_plop.mp3,0.5초,-,-
+S04,lid,-,뚜껑 닫기,,sfx,sfx_lid.mp3,0.5초,-,-
+S05,flip,-,뒤집기,,sfx,sfx_flip.mp3,0.8초,-,-
+S06,done,-,완료 알림,,sfx,sfx_done.mp3,0.8초,-,-
+S07,takeout,-,틀에서 꺼내기,,sfx,sfx_takeout.mp3,0.6초,-,-
+S08,coin,-,돈 받기,,sfx,sfx_coin.mp3,1.0초,-,-
+S09,trash,-,버리기,,sfx,sfx_trash.mp3,0.8초,-,-
+S10,customer,-,손님 옴,,sfx,sfx_customer.mp3,1.5초,-,-
+S11,print,-,영수증 인쇄,,sfx,sfx_print.mp3,2.0초,-,-
+S12,stamp,-,영수증 도장,,sfx,sfx_stamp.mp3,0.6초,-,-
+S13,dayend,-,장사 끝,,sfx,sfx_dayend.mp3,2.5초,-,-
+S14,bag,-,봉투에 담기,,sfx,sfx_bag.mp3,0.5초,-,-
+S15,fold,-,봉투 접기,,sfx,sfx_fold.mp3,0.6초,-,-

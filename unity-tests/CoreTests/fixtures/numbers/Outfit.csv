@@ -1,0 +1,8 @@
+Sub:Outfit,,,,,,
+OutfitId,Key,Name,Bonus,PriceType,Price,비고
+O01,scarf,기본 목도리,0,start,-,처음부터 입고 있음. Bonus = 붕어빵 판매 가격 +% (0.05 = 5%). 값은 모두 기획서 [제안]
+O02,apron,파란 앞치마,0.05,-,-,[미정] 얻는 방법과 가격
+O03,knithat,털모자,0.08,gem,30,보석 30개
+O04,santahat,산타 모자,0.12,gem,80,보석 80개
+O05,snowman,눈사람 옷,0.2,gem,200,보석 200개
+O06,bungeomask,붕어빵 탈,0.15,cash,3300,"현금 3,300원. 상점 특별 옷"

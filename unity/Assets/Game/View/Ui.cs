@@ -178,9 +178,9 @@ public static class Ui
         float h = w * 111 / 170, d = h * (fills.Count > 1 ? 0.6f : 0.72f), cx = w * 0.45f, cy = h * 0.85f, gap = w * 0.02f;
         var xs = fills.Count == 1 ? new[] { cx - d / 2 } : new[] { cx - d - gap / 2, cx + gap / 2 };
         var r = Node(p, x, y, w, cy + d / 2, "bung");
-        Img(r, "props/bungeoppang/prop_bung_body_" + batter, 0, 0, w, h);
+        Img(r, GameRes.Body(batter), 0, 0, w, h);
         for (int k = 0; k < fills.Count && k < xs.Length; k++)
-            Img(r, "props/bungeoppang/prop_bung_stamp_" + fills[k], xs[k], cy - d / 2, d, d);
+            Img(r, GameRes.Stamp(fills[k]), xs[k], cy - d / 2, d, d);
         return r;
     }
 }

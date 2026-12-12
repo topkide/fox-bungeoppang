@@ -82,7 +82,7 @@ public class MoldWheel
         {
             int n = sl.Fill.Count;
             float x = (56 - (n * 22 + (n - 1) * 2)) / 2f;
-            for (int k = 0; k < n; k++) Ui.Img(stamps[i], "props/bungeoppang/prop_bung_stamp_" + sl.Fill[k], x + k * 24, (39 - 22) / 2f, 22, 22);
+            for (int k = 0; k < n; k++) Ui.Img(stamps[i], GameRes.Stamp(sl.Fill[k]), x + k * 24, (39 - 22) / 2f, 22, 22);
         }
         gauge[i].gameObject.SetActive(sl.Cooking);
         handle[i].gameObject.SetActive(sl.St != "locked");

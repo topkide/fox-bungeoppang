@@ -1,0 +1,17 @@
+Sub:Animation,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+A01,idle,strip,여우 대기 (숨쉬기),,foxFrames,char_fox_idle_strip.png,960×240,디자이너,4장 × 240px. 원본 idle_designer/fox_idle_0001~0024.png (512×512). AI 학습에 쓰지 않음
+A02,bake,strip,여우 굽기,,foxFrames,char_fox_bake_strip.png,1440×360,AI 시안,4장 × 360px. 맨 앞 주민에게 붕어빵 줄 때
+A03,walk,strip,여우 걷기,,foxFrames,char_fox_walk_strip.png,1440×360,안 씀,4장 × 360px. 지금 화면에서는 안 씀
+A04,model,-,여우 설정화,,fox,char_fox_model_sheet.png,1536×1024,AI 시안,디자인 의뢰 참고용
+A05,sheet,-,여우 스프라이트 시트,,fox,char_fox_sprite_sheet.png,1536×1024,AI 시안,디자인 의뢰 참고용
+,,,,,,,,,
+,,,,,,,,,
+Sub:Outfit,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+O01,scarf,-,기본 목도리,,-,-,-,없음,"그림 없음. [미정] 옷마다 동작을 새로 그릴지, 옷만 겹칠지"
+O02,apron,-,파란 앞치마,,-,-,-,없음,-
+O03,knithat,-,털모자,,-,-,-,없음,-
+O04,santahat,-,산타 모자,,-,-,-,없음,-
+O05,snowman,-,눈사람 옷,,-,-,-,없음,-
+O06,bungeomask,-,붕어빵 탈,,-,-,-,없음,-

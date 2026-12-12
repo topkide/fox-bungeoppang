@@ -1,0 +1,19 @@
+Sub:Alley,,,,,,,
+UpgradeId,Key,Name,Type,Target,Tag,Cost,Need
+U01,p_redbean1,팥 붕어빵 가격,price,redbean,+10%,200,-
+U02,u_custard,슈크림 붕어빵,unlock,custard,NEW,400,-
+U03,rack4,진열대 한 줄,rack,-,+1개,450,-
+U04,slot5,붕어빵 틀,slot,-,+1칸,600,-
+U05,p_custard1,슈크림 붕어빵 가격,price,custard,+10%,500,u_custard
+U06,u_cornbean,옥수수 팥 붕어빵,unlock,cornbean,NEW,800,-
+U07,p_redbean2,팥 붕어빵 가격,price,redbean,+10%,700,-
+U08,slot6,붕어빵 틀,slot,-,+1칸,1200,-
+U09,rack5,진열대 한 줄,rack,-,+1개,1300,-
+U10,u_chocobana,초코 바나나 붕어빵,unlock,chocobana,NEW,1500,-
+U11,p_cornbean1,옥수수 팥 붕어빵 가격,price,cornbean,+10%,1100,u_cornbean
+U12,u_beancream,팥·슈크림 붕어빵,unlock,beancream,NEW,2000,-
+U13,slot7,붕어빵 틀,slot,-,+1칸,2500,-
+U14,rack6,진열대 한 줄,rack,-,+1개,2800,-
+U15,u_berry,딸기 붕어빵,unlock,berry,NEW,3000,-
+U16,p_chocobana1,초코 바나나 붕어빵 가격,price,chocobana,+10%,2600,u_chocobana
+U17,slot8,붕어빵 틀,slot,-,+1칸,4000,-

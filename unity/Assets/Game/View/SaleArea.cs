@@ -13,6 +13,7 @@ public class SaleArea
     const string Steam = "ui/baking/fx_steam", Bag = "ui/baking/ui_bag_open", Trash = "ui/baking/ui_btn_trash", Bubble = "ui/common/ui_bubble";
 
     readonly Day d;
+    // 배열은 최대 자리 수(Day.CustX · ShelfX · BagX). 실제 자리 수는 d.Cust · Shelf · Bags 길이 (시트 값)
     readonly RectTransform[] custRoot = new RectTransform[3], custAway = new RectTransform[3], custVis = new RectTransform[3];
     readonly RectTransform[] laneRoot = new RectTransform[6], laneVis = new RectTransform[6];
     readonly RectTransform[] bagRoot = new RectTransform[3], bagVis = new RectTransform[3];
@@ -33,7 +34,7 @@ public class SaleArea
 
     public void Build(Transform cust, Transform shelf, Transform trash, Transform bags)
     {
-        for (int k = 0; k < 3; k++)
+        for (int k = 0; k < d.Cust.Length; k++)
         {
             custRoot[k] = Base(cust, Day.CustX[k] - 48, 82, 96, 190, new Target { To = To.Cust, I = k });
             custAway[k] = Ui.Node(custRoot[k], 0, 0, 96, 190, "away");
@@ -44,7 +45,7 @@ public class SaleArea
             custVis[k] = Ui.Center(custAway[k], 48, 95, 96, 190, 0, "vis");
             DrawCust(k);
         }
-        for (int k = 0; k < 6; k++)
+        for (int k = 0; k < d.Shelf.Length; k++)
         {
             laneRoot[k] = Base(shelf, Day.ShelfX[k] - 28, 249, 56, 76, new Target { To = To.Lane, I = k });
             laneVis[k] = Ui.Center(laneRoot[k], 28, 38, 56, 76, 0, "vis");
@@ -57,7 +58,7 @@ public class SaleArea
         gTrash.Add(Ui.Glow(trashVis, Trash, 0, 0, 64, 64));
         Ui.Img(trashVis, Trash, 0, 0, 64, 64);
         Apply(gTrash, false);
-        for (int b = 0; b < 3; b++)
+        for (int b = 0; b < d.Bags.Length; b++)
         {
             bagRoot[b] = Base(bags, Day.BagX[b], 731, 70, 102, new Target { To = To.Bag, I = b });   // 위 36은 쌓인 붕어빵까지 잡히게
             bagVis[b] = Ui.Center(bagRoot[b], 35, 51, 70, 102, 0, "vis");
@@ -91,7 +92,7 @@ public class SaleArea
         foreach (var g in gs) g.enabled = on && (!(g is RawImage ri) || ri.texture != null);
     }
 
-    static string Body(Item it) => "props/bungeoppang/prop_bung_body_" + it.Batter;
+    static string Body(Item it) => GameRes.Body(it.Batter);
 
     // 줄마다 같은 붕어빵이 뒤로 일렬 (뒤로 갈수록 작고 위로) + 김 + 개수 점
     public void DrawLane(int k)
@@ -169,7 +170,7 @@ public class SaleArea
         float dd = it.Fill.Count > 1 ? 12 : 15;
         var xs = it.Fill.Count > 1 ? new[] { 1f, 13f } : new[] { 4.2f };
         for (int k = 0; k < it.Fill.Count && k < xs.Length; k++)
-            Ui.Img(r, "props/bungeoppang/prop_bung_stamp_" + it.Fill[k], xs[k], 17 - dd * .75f, dd, dd);
+            Ui.Img(r, GameRes.Stamp(it.Fill[k]), xs[k], 17 - dd * .75f, dd, dd);
     }
 
     // 말풍선 = 주문 (그림 + 개수), 얼굴은 팔리면 기쁜 얼굴
@@ -197,25 +198,24 @@ public class SaleArea
                 Ui.Txt(bub, "×" + o[j].N, 52, y + 5, 30, 17, TextAnchor.MiddleLeft, Ui.Ink);
             }
         bubble[k] = bub;
-        var face = "characters/customers/char_cust_" + c.Animal + "_";
-        g.Add(Ui.Glow(v, face + "normal", 0, 79, 96, 111));
-        Ui.Img(v, face + (c.Done ? "happy" : "normal"), 0, 79, 96, 111);
+        g.Add(Ui.Glow(v, GameRes.Face(c.Animal, "normal"), 0, 79, 96, 111));
+        Ui.Img(v, GameRes.Face(c.Animal, c.Done ? "happy" : "normal"), 0, 79, 96, 111);
         Apply(g, onCust[k]);
     }
 
     // 매 프레임: 김 = 따끈함, 손님이 오고 감, 봉투째 건네면 되는 손님의 말풍선이 두근
     public void Tick()
     {
-        for (int k = 0; k < 6; k++)
+        for (int k = 0; k < d.Shelf.Length; k++)
             if (laneSteam[k] && d.Shelf[k].Count > 0) laneSteam[k].enabled = laneSteam[k].texture && d.Warmth(d.Shelf[k][0]) > Config.WarmSteamAt;   // 맨 앞 것의 따끈함
-        for (int b = 0; b < 3; b++)
+        for (int b = 0; b < d.Bags.Length; b++)
         {
             if (!bagSteam[b]) continue;
             float w = 0;
             foreach (var it in d.Bags[b]) w = Mathf.Max(w, d.Warmth(it));   // 제일 따끈한 것
             bagSteam[b].enabled = bagSteam[b].texture && w > Config.WarmSteamAt;
         }
-        for (int k = 0; k < 3; k++)
+        for (int k = 0; k < d.Cust.Length; k++)
         {
             var c = d.Cust[k];
             if (c != drawn[k])

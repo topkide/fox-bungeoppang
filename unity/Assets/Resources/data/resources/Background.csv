@@ -1,0 +1,12 @@
+Sub:Background,,,,,,,,,
+Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
+R01,region01_alley,phone,동네 골목 메인 배경,,background,region01_alley/bg_region01_alley_phone.png,1024×2216,AI 시안,게임에 쓰는 폰 비율판
+R01,region01_alley,original,동네 골목 원본,,bgSource,region01_alley/bg_region01_alley.png,1024×1536,AI 시안,폰 비율판을 만든 원본
+R02,region02_market,phone,시장 메인 배경,,background,region02_market/bg_region02_market_phone.png,1024×2216,AI 시안,-
+R02,region02_market,original,시장 원본,,bgSource,region02_market/bg_region02_market.png,1024×1536,AI 시안,-
+R03,region03_station,phone,역 앞 메인 배경,,background,region03_station/bg_region03_station_phone.png,1024×2216,AI 시안,-
+R03,region03_station,original,역 앞 원본,,bgSource,region03_station/bg_region03_station.png,1024×1536,AI 시안,-
+R04,region04_ski,phone,스키장 메인 배경,,background,region04_ski/bg_region04_ski_phone.png,1024×2216,AI 시안,-
+R04,region04_ski,original,스키장 원본,,bgSource,region04_ski/bg_region04_ski.png,1024×1536,AI 시안,-
+-,baking,phone,굽기 화면 배경,,background,baking/bg_baking_phone.png,1024×2216,AI 시안,지역 상관없이 같은 배경
+-,baking,original,굽기 화면 원본,,bgSource,baking/bg_baking.png,1024×1536,AI 시안,-
