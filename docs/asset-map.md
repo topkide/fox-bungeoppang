@@ -128,7 +128,7 @@
 | `ui/common/ui_btn_orange_normal.png` | 영수증 아래 12 | 300 × 60 | 메인으로 |
 
 ### 메인 광장 소품 · 앉은 주민 (2026-12-13)
-요청서 `docs/dev/2026-12-13-town-plaza.md`, 배치 그림 `art/reference/layout_town_plaza.png`. 위치는 바닥 가운데, 크기는 `Town.Scale(y)` 곱하기 전
+요청서 `docs/dev/2026-12-13-town-plaza.md`, 배치 그림 `art/reference/layout_town_plaza.png`. 위치는 바닥 가운데, 크기는 `Town.Scale(y)` 곱하기 전. 그 지역 강화 5 · 10 · 15개에 벤치 → 가로등 벤치 → 분수대 순서로 생김
 | 파일 | 위치 | 크기 | 비고 |
 |---|---|---|---|
 | `props/town/prop_fountain.png` | 205, 588 | 133 × 87 | 앞 테두리 앉는 자리 2 |
