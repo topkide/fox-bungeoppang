@@ -47,8 +47,7 @@
 |---|---|---|---|
 | `ui/common/ui_panel_next_upgrade.png` | 8, 688 | 374 × 66 | 다음 강화 바 |
 | `ui/common/ui_btn_square_small.png` + `ui/icons/icon_bungeoppang_cream.png` + `ui/icons/icon_arrow_up.png` | 14, 694 | 54 × 54 | 누르면 강화 팝업 |
-| (글자) | 76, 702 | | 강화 이름 "슈크림 붕어빵" |
-| `ui/common/ui_ribbon_red.png` | 196, 700 | 58 × 24 | "NEW" |
+| (글자) | 76, 712 | 너비 186 | 강화 이름 + 값 "슈크림 붕어빵 NEW" (값만 #c8381f, 리본 안 씀: `docs/dev/2026-12-13-upgrade-label.md`) |
 | `ui/common/ui_btn_green_normal.png` (눌림 `_pressed`, 돈 부족 `ui_btn_gray_disabled`) | 272, 696 | 104 × 50 | "강화하기" + 동전 "800" |
 | `ui/common/ui_btn_square_small.png` + `ui/icons/icon_deco.png` | 8, 762 | 70 × 70 | "꾸미기" / 꾸미기 화면 |
 | `ui/common/ui_btn_orange_normal.png` (눌림 `_pressed`) + `ui/icons/icon_mold.png` | 86, 762 | 296 × 72 | "붕어빵 만들기" / 굽기 화면 |
