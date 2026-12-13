@@ -123,6 +123,30 @@ def write_fx(borders):
     s.write_to_png(str(OUT / "fx_rays.png")); borders["fx_rays"] = [0, 0, 0, 0]
 
 
+def write_tut(borders):
+    """2026-12-13 추가: 튜토리얼 손가락 (임시, 디자이너가 다시 그림). 56 × 64, 손가락 끝 = (18, 3)."""
+    s, cr = surface(56, 64)
+    shapes = [
+        lambda: rrect(cr, 12, 3, 12, 34, 6),      # 검지
+        lambda: rrect(cr, 9, 27, 37, 29, 10),     # 손바닥
+        lambda: rrect(cr, 23, 23, 10, 12, 5),     # 접은 손가락 셋
+        lambda: rrect(cr, 32, 25, 9, 12, 4.5),
+        lambda: rrect(cr, 40, 28, 7, 11, 3.5),
+        lambda: rrect(cr, 3, 34, 13, 11, 5.5),    # 엄지
+    ]
+    cr.set_line_width(5); cr.set_source_rgba(*rgb("#3a2416"))
+    for f in shapes + [lambda: rrect(cr, 14, 52, 28, 9, 3)]:
+        f(); cr.stroke()
+    rrect(cr, 14, 52, 28, 9, 3); cr.set_source_rgba(*rgb("#ff9a2e")); cr.fill()      # 소매
+    cr.set_source_rgba(*rgb("#fff7e8"))
+    for f in shapes:
+        f(); cr.fill()                                                               # 안쪽 선을 덮어 바깥 선만 남김
+    cr.set_line_width(1.5); cr.set_source_rgba(*rgb("#3a2416"))
+    for x in (32.5, 40.5):                                                           # 접은 손가락 사이 선
+        cr.move_to(x, 30); cr.line_to(x, 36); cr.stroke()
+    s.write_to_png(str(OUT / "tut_hand.png")); borders["tut_hand"] = [0, 0, 0, 0]
+
+
 def surface(w, h):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, round(w * S), round(h * S))
     cr = cairo.Context(s)
@@ -224,6 +248,7 @@ def main():
     borders["circle"] = [0, 0, 0, 0]
 
     write_fx(borders)
+    write_tut(borders)
     glows = write_glows()
 
     (OUT / "borders.json").write_text(json.dumps(borders, indent=1), encoding="utf-8")
