@@ -28,7 +28,7 @@ public static partial class UpgradeFx
         var keep = Ui.Node(fx, clip.x, clip.y, clip.width, clip.height, "old");
         if (row >= 0) keep.gameObject.AddComponent<RectMask2D>();   // 산 줄은 목록 창 안에서만
         old.SetParent(keep, true);
-        var og = old.gameObject.AddComponent<CanvasGroup>();
+        var og = old.TryGetComponent(out CanvasGroup c0) ? c0 : old.gameObject.AddComponent<CanvasGroup>();   // 메인 바는 앞 연출이 붙인 게 남아 있음 (AddComponent는 null)
         og.blocksRaycasts = false;
 
         Game.I.Refresh();
@@ -70,7 +70,7 @@ public static partial class UpgradeFx
         else if (row < 0)
         {
             var nb = Game.I.Main.NextBar;
-            var g = nb.gameObject.AddComponent<CanvasGroup>();
+            var g = nb.TryGetComponent(out CanvasGroup c1) ? c1 : nb.gameObject.AddComponent<CanvasGroup>();
             anim.Track(.35f, .25f, q => { if (!nb) return; nb.anchoredPosition = new Vector2(0, -12 * (1 - Out(q))); g.alpha = q; g.blocksRaycasts = q > 0; });   // 나타나기 전엔 같은 자리 새 버튼이 눌리지 않게
         }
 

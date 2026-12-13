@@ -209,7 +209,7 @@ public class TownTests
         Run(t, 1.3f, 5);
         Assert.That(f.Seat, Is.EqualTo(1));
         Assert.That(t.Seats[1], Is.SameAs(f));
-        Run(t, 9f, 5);   // 걸어가서 (약 8초) 앉음
+        Run(t, 12.5f, 5);   // 벤치를 돌아 앞에서 들어가 (약 12초) 앉음
         Assert.That((f.X, f.Y), Is.EqualTo(Town.SeatPos(1)));
         Assert.That(f.Pose, Does.StartWith("sit_"));
         Assert.That(t.SortY(f), Is.EqualTo(649));   // 벤치 바닥 + 1: 벤치 앞에 그림
@@ -241,5 +241,52 @@ public class TownTests
         t.Tick(0.1f, 5);
         Assert.That((a.Emo, a.Dir), Is.EqualTo(("heart", -1)));
         Assert.That((b.Emo, b.Dir), Is.EqualTo(("heart", 1)));
+    }
+
+    // 구조물 i의 바닥 사각형(그림 아래) 안에 발이 있는지
+    static bool OnProp(float x, float y, int i)
+    {
+        var p = Town.Props[i];
+        float s = Town.Scale(p.y);
+        return System.Math.Abs(x - p.x) < p.fw * s / 2 && y < p.y && y > p.y - p.fh * s;
+    }
+
+    [TestCase(-40, 640, 430, 640)]   // 벤치 가로지르기
+    [TestCase(-40, 575, 430, 530)]   // 분수대 · 가로등 벤치를 비스듬히
+    [TestCase(205, 520, 205, 640)]   // 분수대 뒤에서 앞으로
+    public void Walk_GoesAroundProps_NotThrough(float x0, float y0, float x1, float y1)
+    {
+        var t = Still();
+        var n = t.Add("cat", x0, y0, 1);
+        t.Go(n, x1, y1);
+        for (int k = 0; k < 400 && n.Busy; k++)
+        {
+            t.Tick(0.1f, 15);
+            Assert.That(Enumerable.Range(0, 3).Any(i => OnProp(n.X, n.Y, i)), Is.False, $"({n.X}, {n.Y})");
+        }
+        Assert.That((n.X, n.Y), Is.EqualTo((x1, y1)));
+    }
+
+    [Test]
+    public void Sit_EntersFromFront_DrawnInFront_LeavesForward()
+    {
+        Config.TownSitChance = 1;
+        var t = Still();
+        t.Tick(0.01f, 5);
+        var n = t.Add("cat", 82, 600, 1);   // 벤치 뒤
+        n.Eat = true;
+        Assert.That(t.TrySit(n));
+        var (sx, _) = Town.SeatPos(n.Seat);
+        bool sat = false;
+        for (int k = 0; k < 600 && t.Npcs.Contains(n); k++)
+        {
+            t.Tick(0.1f, 5);
+            sat |= n.SitT >= 0;
+            if (!OnProp(n.X, n.Y, 0)) continue;
+            Assert.That(n.X, Is.EqualTo(sx).Within(1e-3), $"벤치 안에서는 자리 앞에서 똑바로만 ({n.X}, {n.Y})");
+            Assert.That(t.SortY(n), Is.EqualTo(649), "벤치 앞에 그림");
+        }
+        Assert.That(sat);
+        Assert.That(t.Npcs, Does.Not.Contain(n));
     }
 }
