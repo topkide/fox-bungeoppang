@@ -14,6 +14,8 @@ public class Npc
     public bool Eat;
     public string Emo;                 // null · heart · want (머리 위 표시)
     public float EmoT;                 // 표시가 뜬 뒤 지난 초
+    public int Seat = -1;              // 광장 자리 (걸어가는 동안에도 찜, -1 = 없음)
+    public float SitT = -1;            // 앉은 뒤 지난 초 (-1 = 안 앉음)
     internal readonly List<(float x, float y, float wait, Action then)> Path = new List<(float, float, float, Action)>();   // wait < 0 = 걷기
     public bool Busy => Path.Count > 0;
 }
@@ -28,6 +30,15 @@ public class Town
     public static readonly string[] Animals = { "bear", "cat", "rabbit" };
     public static readonly Dictionary<string, float> W = new Dictionary<string, float> { ["bear"] = 60, ["cat"] = 57, ["rabbit"] = 49 };   // 높이 70일 때 폭
 
+    // 광장 구조물 (docs/dev/2026-12-13-town-plaza.md): 강화 TownPropEvery개마다 이 순서로 하나씩. 바닥 가운데 x y · 그림 w h · 바닥 사각형 fw fh(위쪽으로) · 앉는 자리 2개 (dx, dy). 크기 · 거리는 모두 × Scale(y)
+    public static readonly (string pic, float x, float y, float w, float h, float fw, float fh, float[] seats)[] Props =
+    {
+        ("prop_bench", 82, 648, 112, 73, 112, 20, new float[] { -23, -23, 23, -23 }),
+        ("prop_bench_lamp", 300, 540, 115, 121, 112, 20, new float[] { -24, -23, 21, -23 }),
+        ("prop_fountain", 205, 588, 133, 87, 133, 30, new float[] { -23, -13, 23, -13 }),
+    };
+    public readonly Npc[] Seats = new Npc[6];   // 자리 i = 구조물 i / 2의 왼쪽(짝수) · 오른쪽(홀수)
+
     public readonly List<Npc> Npcs = new List<Npc>();
     public Func<double> Rnd = new Random().NextDouble;
     public float SpawnIn = 1, ServeIn = 4, Baking;   // Baking > 0 = 여우가 굽는 모습
@@ -37,6 +48,18 @@ public class Town
     public static int QueueCap(int bought) => Math.Min(Config.TownQueueMax, Config.TownQueueStart + bought / Config.TownQueueGrowEvery);   // 가게가 클수록 줄이 길어짐
     public static float Scale(float y) => 0.85f + (y - WalkY) * 0.0011f;   // 멀수록(y 작을수록) 작게
     public List<Npc> Queue() => Npcs.Where(n => n.Slot >= 0).OrderBy(n => n.Slot).ToList();
+    public static int PropCount(int bought) => Math.Min(Props.Length, bought / Config.TownPropEvery);
+
+    public static (float x, float y) SeatPos(int i)
+    {
+        var p = Props[i / 2];
+        float s = Scale(p.y);
+        return (p.x + p.seats[i % 2 * 2] * s, p.y + p.seats[i % 2 * 2 + 1] * s);
+    }
+
+    // 앉은 주민은 그 구조물 바닥 + 1로 겹침 순서 · 크기 (구조물 앞에 그림)
+    public float SortY(Npc n) => n.SitT >= 0 ? Props[n.Seat / 2].y + 1 : n.Y;
+    public float ScaleOf(Npc n) => Scale(n.SitT >= 0 ? Props[n.Seat / 2].y : n.Y);
 
     float R(float a, float b) => a + (float)Rnd() * (b - a);
     T Pick<T>(T[] a) => a[Math.Min(a.Length - 1, (int)Math.Floor(Rnd() * a.Length))];
@@ -80,7 +103,7 @@ public class Town
         return n;
     }
 
-    // 아래 광장 산책: 아무 데나 걸어가 잠깐 멈추기 2~3번 → 떠남
+    // 아래 광장 산책: 아무 데나(구조물 바닥은 피해서) 걸어가 잠깐 멈추기 2~3번 → 떠남. 분수대가 있으면 30%는 분수대 앞에서 2초 구경
     public Npc SpawnStroller()
     {
         int dir = Pick(new[] { 1, -1 });
@@ -90,12 +113,80 @@ public class Town
         int hops = 2 + (int)Math.Floor(Rnd() * 2);
         void Next()
         {
-            if (hops-- > 0) Go(n, R(Plaza[0], Plaza[1]), R(Plaza[2], Plaza[3]), () => Wait(n, R(1.2f, 2.6f), () => { if (Rnd() < .3) Show(n, "heart"); Next(); }));
-            else WalkOff(n);
+            if (hops-- <= 0) { WalkOff(n); return; }
+            void Rest() { if (Rnd() < .3) Show(n, "heart"); Next(); }
+            if (PropCount(bought) >= 3 && Rnd() < .3)
+            {
+                var f = Props[2];
+                Go(n, R(f.x - 40, f.x + 40), f.y + 18, () => Wait(n, 2, Rest));
+                return;
+            }
+            var (x, y) = FreeSpot();
+            Go(n, x, y, () => Wait(n, R(1.2f, 2.6f), Rest));
         }
         Next();
         return n;
     }
+
+    // 광장 아무 데나: 보이는 구조물 바닥 사각형 안이면 다시 고름 (10번까지)
+    (float x, float y) FreeSpot()
+    {
+        float x = 0, y = 0;
+        for (int k = 0; k < 10; k++)
+        {
+            x = R(Plaza[0], Plaza[1]);
+            y = R(Plaza[2], Plaza[3]);
+            if (!Props.Take(PropCount(bought)).Any(p => { float s = Scale(p.y); return Math.Abs(x - p.x) <= p.fw * s / 2 && y <= p.y && y >= p.y - p.fh * s; })) break;
+        }
+        return (x, y);
+    }
+
+    // 받은 주민: TownSitChance만큼 보이는 구조물의 가장 가까운 빈자리로 가서 앉음. 빈자리가 없으면 false (바로 떠남)
+    public bool TrySit(Npc n)
+    {
+        if (Rnd() >= Config.TownSitChance) return false;
+        int best = -1;
+        float bd = float.MaxValue;
+        for (int i = 0; i < PropCount(bought) * 2; i++)
+        {
+            if (Seats[i] != null) continue;
+            var (x, y) = SeatPos(i);
+            float d = (x - n.X) * (x - n.X) + (y - n.Y) * (y - n.Y);
+            if (d < bd) { bd = d; best = i; }
+        }
+        if (best < 0) return false;
+        Seats[best] = n;
+        n.Seat = best;
+        var (sx, sy) = SeatPos(best);
+        Go(n, sx, sy, () => Sit(n));
+        return true;
+    }
+
+    // 앉아서 TownSitMin ~ Max초 먹음 (30% 하트). 같은 구조물에 둘이면 서로 보며 하트. 다 먹으면 가까운 화면 끝으로
+    void Sit(Npc n)
+    {
+        n.SitT = 0;
+        var mate = Seats[n.Seat ^ 1];
+        if (mate != null && mate.SitT >= 0)
+        {
+            var left = n.Seat % 2 == 0 ? n : mate;
+            left.Dir = 1;
+            (left == n ? mate : n).Dir = -1;
+            Show(n, "heart");
+            Show(mate, "heart");
+        }
+        else if (Rnd() < .3) Show(n, "heart");
+        Wait(n, R(Config.TownSitMin, Config.TownSitMax), () =>
+        {
+            Seats[n.Seat] = null;
+            n.Seat = -1;
+            n.SitT = -1;
+            n.Eat = false;
+            WalkOff(n);
+        });
+    }
+
+    string Rest(Npc n) => n.SitT >= 0 ? ((int)Math.Floor(n.SitT / 1.5f) % 2 == 0 ? "sit_eat" : "sit_happy") : n.Eat ? "eat" : "stand";   // 앉아서는 1.5초마다 번갈아
 
     // 맨 앞 손님이 붕어빵을 받아 먹으며 떠나고, 뒤가 한 칸씩 당김
     public void ServeFront()
@@ -108,7 +199,7 @@ public class Town
         f.Slot = -1;
         f.Eat = true;
         f.Dir = -1;
-        Wait(f, 1.1f, () => { Show(f, "heart"); WalkOff(f, -1); });   // 줄 반대쪽(왼쪽)으로 떠남
+        Wait(f, 1.1f, () => { Show(f, "heart"); if (!TrySit(f)) WalkOff(f, -1); });   // 앉지 않으면 줄 반대쪽(왼쪽)으로 떠남
         foreach (var n in q.Skip(1))
         {
             n.Slot--;
@@ -137,6 +228,7 @@ public class Town
         foreach (var n in Npcs)
         {
             n.EmoT += dt;
+            if (n.SitT >= 0) n.SitT += dt;
             if (n.Emo == "heart" && n.EmoT >= 1.4f) n.Emo = null;
         }
         if ((SpawnIn -= dt) <= 0)
@@ -154,11 +246,11 @@ public class Town
 
         foreach (var n in Npcs.ToList())
         {
-            if (!n.Busy) { n.Pose = n.Eat ? "eat" : "stand"; continue; }
+            if (!n.Busy) { n.Pose = Rest(n); continue; }
             var s = n.Path[0];
             if (s.wait >= 0)
             {
-                n.Pose = n.Eat ? "eat" : "stand";
+                n.Pose = Rest(n);
                 s.wait -= dt;
                 n.Path[0] = s;
                 if (s.wait <= 0) { n.Path.RemoveAt(0); s.then?.Invoke(); }

@@ -160,4 +160,86 @@ public class TownTests
         Assert.That(q[1].Emo, Is.Null);
         Assert.That(q[0].Emo, Is.EqualTo("want"));
     }
+
+    [Test]
+    public void PropCount_OnePerFiveUpgrades_UpToThree() =>
+        Assert.That(new[] { 0, 4, 5, 10, 15, 17 }.Select(Town.PropCount), Is.EqualTo(new[] { 0, 0, 1, 2, 3, 3 }));
+
+    [Test]
+    public void SeatPos_PropFloorPlusOffsetTimesScale()
+    {
+        var s = Town.Scale(648);   // 벤치 바닥
+        Assert.That(Town.SeatPos(0).x, Is.EqualTo(82 - 23 * s).Within(1e-3));
+        Assert.That(Town.SeatPos(1).y, Is.EqualTo(648 - 23 * s).Within(1e-3));
+        Assert.That(Town.SeatPos(5).x, Is.EqualTo(205 + 23 * Town.Scale(588)).Within(1e-3));   // 분수대 오른쪽
+    }
+
+    [Test]
+    public void TrySit_NearestFreeVisibleSeat_NoSharing_FullOrNoPropsFails()
+    {
+        Config.TownSitChance = 1;
+        var t = Still();
+        var a = t.Add("cat", 200, 396, -1);
+        Assert.That(t.TrySit(a), Is.False);   // 강화 0: 구조물 없음
+        t.Tick(0.01f, 5);                       // 벤치만
+        Assert.That(t.TrySit(a), Is.True);
+        Assert.That(a.Seat, Is.EqualTo(1));     // 오른쪽 자리가 더 가까움
+        var b = t.Add("bear", 200, 396, -1);
+        Assert.That(t.TrySit(b), Is.True);
+        Assert.That(b.Seat, Is.EqualTo(0));
+        Assert.That(t.TrySit(t.Add("rabbit", 200, 396, -1)), Is.False);   // 다 참
+    }
+
+    [Test]
+    public void TrySit_ChanceMissWalksOn()
+    {
+        Config.TownSitChance = 0.5f;
+        var t = Still(0.5);
+        t.Tick(0.01f, 15);
+        Assert.That(t.TrySit(t.Add("cat", 200, 396, -1)), Is.False);
+    }
+
+    [Test]
+    public void Served_WalksToSeat_EatsAlternating_ThenLeaves()
+    {
+        Config.TownSitChance = 1;
+        var t = Still();
+        var f = Line(t, 1)[0];
+        t.ServeIn = 0.05f;
+        Run(t, 1.3f, 5);
+        Assert.That(f.Seat, Is.EqualTo(1));
+        Assert.That(t.Seats[1], Is.SameAs(f));
+        Run(t, 9f, 5);   // 걸어가서 (약 8초) 앉음
+        Assert.That((f.X, f.Y), Is.EqualTo(Town.SeatPos(1)));
+        Assert.That(f.Pose, Does.StartWith("sit_"));
+        Assert.That(t.SortY(f), Is.EqualTo(649));   // 벤치 바닥 + 1: 벤치 앞에 그림
+        var p0 = f.Pose;
+        Run(t, 1.5f, 5);
+        Assert.That(f.Pose, Does.StartWith("sit_").And.Not.EqualTo(p0));
+        Run(t, 8f, 5);   // 6 ~ 10초 (Rnd 0.5 → 8초) 먹고 일어남
+        Assert.That(f.Seat, Is.EqualTo(-1));
+        Assert.That(t.Seats[1], Is.Null);
+        Assert.That(f.Pose, Does.Not.StartWith("sit_"));
+        Run(t, 20f, 5);
+        Assert.That(t.Npcs, Does.Not.Contain(f));
+    }
+
+    [Test]
+    public void TwoOnOneProp_FaceEachOtherWithHearts()
+    {
+        Config.TownSitChance = 1;
+        var t = Still();
+        t.Tick(0.01f, 5);
+        var (x1, y1) = Town.SeatPos(1);
+        var a = t.Add("cat", x1, y1, -1);
+        t.TrySit(a);
+        t.Tick(0.1f, 5);
+        Assert.That(a.Emo, Is.Null);   // 혼자 앉으면 하트 없음 (Rnd 0.5 ≥ 30%)
+        var (x0, y0) = Town.SeatPos(0);
+        var b = t.Add("bear", x0, y0, -1);
+        t.TrySit(b);
+        t.Tick(0.1f, 5);
+        Assert.That((a.Emo, a.Dir), Is.EqualTo(("heart", -1)));
+        Assert.That((b.Emo, b.Dir), Is.EqualTo(("heart", 1)));
+    }
 }

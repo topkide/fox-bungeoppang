@@ -1,7 +1,5 @@
 // 하루 끝 영수증 (프로토타입 openResult · .receipt CSS): 별 3개 · 영수증 종이 · 메인으로를 세로 가운데로. 패널 없이 어두운 바탕
-using System;
 using System.Collections.Generic;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -37,9 +35,8 @@ public static partial class Popups
 
         Ui.Img(Row(0, 59), "ui/result/ui_receipt_logo", 100, 0, 58, 59);
         Ui.Txt(Row(61, 24), "여우의 붕어빵 가게", 0, 2, CW, 20, TextAnchor.MiddleCenter, RcInk);
-        Ui.Txt(Row(87, 16.25f), "동네 골목 · " + DateTime.Now.ToString("yyyy.MM.dd HH:mm", CultureInfo.InvariantCulture), 0, 1.6f, CW, 13, TextAnchor.MiddleCenter, RcDim);
-        Cut(Row(111.25f, 2));
-        float y = 121.25f;
+        Cut(Row(87, 2));
+        float y = 97;
         foreach (var kv in d.Sold)   // 처음 판 순서
         {
             var m = Config.Menu[kv.Key];
@@ -65,8 +62,7 @@ public static partial class Popups
         Pair(total, "순이익", net, 26, 7, RcInk, d.Net < 0 ? RcRed : RcInk);
         Ui.Img(total, "ui/icons/icon_coin", CW - Ui.Width(net, 26) - 5 - 26, 7, 26, 26);
         y += 40;
-        Ui.Txt(Row(y, 62), "감사합니다 · 또 오세요", 0, 23.5f, CW, 15, TextAnchor.MiddleLeft, RcDim);
-        y += 62;
+        y += 50;   // 멘트는 뺐지만 자리는 남김: 오른쪽 아래 도장이 순이익 금액을 덮지 않게
 
         // 높이: 종이 = 위아래 테두리 22 + 줄 + 여백 4, 묶음 = 별 52 + 12 + 종이 + 12 + 버튼 60
         float H = y + 48, top = Mathf.Round((844 - (H + 136)) / 2);

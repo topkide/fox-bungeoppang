@@ -7,6 +7,8 @@ public class MainScreen
 {
     const string FoxIdle = "characters/fox/frames/char_fox_idle_strip", FoxBaking = "characters/fox/frames/char_fox_bake_strip";
     public RawImage Fox;
+    public Text Money;            // 강화 연출이 돈을 세면서 줄임
+    public RectTransform NextBar;   // 다음 강화 바 내용 (강화 연출이 산 것을 잠깐 남기고 새 것을 올림)
     StripAnim foxAnim;
     bool foxBaking;
 
@@ -31,33 +33,34 @@ public class MainScreen
 
         // 상단 바
         Ui.Part(root, "ui_topbar_bg", 6, 6, 378, 52);
-        Ui.Img(root, "ui/common/ui_level_badge", 12, 12, 58, 34);
-        Ui.Txt(root, "Lv." + p.Level, 12, 20, 58, 17, TextAnchor.MiddleCenter);
+        Ui.Img(root, "ui/common/ui_level_badge", 12, 15, 58, 34);
+        Ui.Txt(root, "Lv." + p.Level, 12, 23, 58, 17, TextAnchor.MiddleCenter);
         Ui.Txt(root, "동네 골목", 76, 13, 96, 15, TextAnchor.MiddleLeft, Ui.Hex("#fff1d6"));
         Ui.Part(root, "ui_progress_frame", 76, 34, 92, 16);
         Ui.Fill9(Ui.Part(root, "ui_progress_fill", 78, 35, 88, 14), 88, done / (float)total);
-        Ui.Img(root, "ui/icons/icon_coin", 176, 17, 26, 26);
-        Ui.Part(root, "ui_counter_pill", 194, 16, 76, 28);
-        Ui.Txt(root, Names.Won(p.Save.money), 200, 23, 66, 16, TextAnchor.MiddleCenter);
-        Ui.Img(root, "ui/icons/icon_gem", 276, 19, 24, 22);
-        Ui.Part(root, "ui_counter_pill", 292, 16, 48, 28);
-        Ui.Txt(root, "0", 298, 23, 36, 16, TextAnchor.MiddleCenter);
-        var set = Ui.Btn(root, 344, 10, 40, 40, Popups.Settings).transform;
+        Ui.Part(root, "ui_counter_pill", 188, 18, 76, 28);   // 코인 · 보석은 칸 다음에 그려서 칸 왼쪽 끝에 반쯤 걸쳐 앞에 보이게
+        Money = Ui.Txt(root, Names.Won(p.Save.money), 198, 24, 64, 16, TextAnchor.MiddleCenter);
+        Ui.Img(root, "ui/icons/icon_coin", 174, 19, 26, 26);
+        Ui.Part(root, "ui_counter_pill", 281, 18, 48, 28);
+        Ui.Txt(root, "0", 291, 24, 34, 16, TextAnchor.MiddleCenter);
+        Ui.Img(root, "ui/icons/icon_gem", 268, 21, 24, 22);
+        var set = Ui.Btn(root, 333, 12, 40, 40, Popups.Settings).transform;
         Ui.Img(set, "ui/common/ui_btn_square_small", 0, 0, 40, 40);
         Ui.Img(set, "ui/icons/icon_settings", 7, 7, 26, 26);
 
         // 빠른 버튼 (준비 중)
         Quick(root, "goal", 8, 70, "0/3", true);
-        Quick(root, "book", 8, 134, "1/275");
-        Quick(root, "ad", 8, 198, "×2");
+        Quick(root, "book", 8, 146, "1/275");
+        Quick(root, "ad", 8, 222, "×2");
         Quick(root, "map", 324, 70);
-        Quick(root, "shop", 324, 134);
+        Quick(root, "shop", 324, 146);
 
         // 다음 강화 바
         Ui.Part(root, "ui_panel_next_upgrade", 8, 688, 374, 66);
         Ui.Btn(root, 8, 688, 374, 66, Popups.Upgrades);   // 바 어디를 눌러도 강화 창 ('강화하기' 버튼은 위에 있어서 따로 동작)
+        var bar = NextBar = Ui.Node(root, 0, 0, 390, 844, "next");
         var nu = p.NextUpgrade();
-        var arrow = Ui.Node(root, 14, 694, 54, 54, "arrow");
+        var arrow = Ui.Node(bar, 14, 694, 54, 54, "arrow");
         Ui.Img(arrow, "ui/common/ui_btn_square_small", 0, 0, 54, 54);
         if (nu != null)
         {
@@ -65,32 +68,33 @@ public class MainScreen
             bool ok = p.CanBuy(nu);
             Ui.UpIcon(arrow, nu);
             Ui.Img(arrow, "ui/icons/icon_arrow_up", -4, -6, 22, 24);
-            Ui.Lines(root, Ui.Wrap(name, 16, 118), 76, 700, 118, 16, 16 * 1.15f);
-            Ui.Img(root, "ui/common/ui_ribbon_red", 196, 704, 64, 26);
-            Ui.Txt(root, tag, 196, 710, 64, 13, TextAnchor.MiddleCenter, Ui.Cream);
+            if (Ui.Width(name, 18) <= 120) Ui.Txt(bar, name, 76, 712, 120, 18);
+            else Ui.Lines(bar, Ui.Wrap(name, 16, 118), 76, 700, 118, 16, 16 * 1.15f);   // 안 들어가면 두 줄
+            Ui.Img(bar, "ui/common/ui_ribbon_red", 196, 704, 64, 26);
+            Ui.Txt(bar, tag, 196, 710, 64, 13, TextAnchor.MiddleCenter, Ui.Cream);
 
             RectTransform buy = null;
-            buy = (RectTransform)Ui.Btn(root, 270, 694, 106, 54, () => { if (Game.I.P.Buy(nu)) Game.I.Refresh(); else Tween.Shake(buy); }, !ok).transform;
+            buy = (RectTransform)Ui.Btn(bar, 270, 694, 106, 54, () => { if (!UpgradeFx.Buy(nu, buy, arrow, bar)) Tween.Shake(buy); }, !ok).transform;
             Ui.Part(buy, ok ? "ui_btn_green_normal" : "ui_btn_gray_disabled", 0, 0, 106, 54);
-            Ui.Outline(Ui.Txt(buy, "강화하기", 0, 10, 106, 16, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShGreen);
-            Ui.Img(buy, "ui/icons/icon_coin", 26, 30, 15, 15);
-            Ui.Outline(Ui.Txt(buy, Names.Won(nu.Cost), 44, 31, 54, 14, TextAnchor.MiddleLeft, Ui.Cream), Ui.ShGreen);
+            Ui.Outline(Ui.Txt(buy, "강화하기", 0, 7, 106, 16, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShGreen);
+            Ui.Img(buy, "ui/icons/icon_coin", 30, 27, 15, 15);
+            Ui.Outline(Ui.Txt(buy, Names.Won(nu.Cost), 47, 28, 40, 14, TextAnchor.MiddleLeft, Ui.Cream), Ui.ShGreen);
         }
         else
         {
             Ui.Img(arrow, "ui/icons/icon_mold", 8, 6, 38, 42);
-            Ui.Txt(root, "동네 골목 강화 완료", 76, 712, 290, 18);
+            Ui.Txt(bar, "동네 골목 강화 완료", 76, 712, 290, 18);
         }
 
         // 꾸미기 (준비 중) · 붕어빵 만들기 → 굽기 화면
         var deco = Ui.Btn(root, 8, 762, 70, 70, null, true).transform;
         Ui.Img(deco, "ui/common/ui_btn_square_small", 0, 0, 70, 70);
-        Ui.Img(deco, "ui/icons/icon_deco", 12, 8, 46, 28);
-        Ui.Txt(deco, "꾸미기", 0, 44, 70, 14, TextAnchor.MiddleCenter);
+        Ui.Img(deco, "ui/icons/icon_deco", 12, 7, 46, 28);
+        Ui.Txt(deco, "꾸미기", 0, 43, 70, 14, TextAnchor.MiddleCenter);
         var go = Ui.Btn(root, 86, 762, 296, 72, () => Game.I.StartDay()).transform;
         Ui.Part(go, "ui_btn_orange_normal", 0, 0, 296, 72);
-        Ui.Img(go, "ui/icons/icon_mold", 16, 12, 40, 44);
-        Ui.Outline(Ui.Txt(go, "붕어빵 만들기", 60, 24, 220, 24, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShBrown);
+        Ui.Img(go, "ui/icons/icon_mold", 16, 10, 40, 44);
+        Ui.Outline(Ui.Txt(go, "붕어빵 만들기", 60, 21, 220, 24, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShBrown);
     }
 
     // 여우: 숨쉬기 24fps 기준 4·4·2·2·4·8장 / 굽기(주민에게 건넬 붕어빵) 4장 0.9초 반복 (.fox.bake)
@@ -108,8 +112,8 @@ public class MainScreen
     {
         var b = Ui.Btn(root, x, y, 58, 58, null, true).transform;
         Ui.Img(b, "ui/common/ui_btn_square_normal", 0, 0, 58, 58);
-        Ui.Img(b, "ui/icons/icon_" + icon, 12, caption.Length > 0 ? 6 : 12, 34, 34);
-        if (caption.Length > 0) Ui.Txt(b, caption, 0, 42, 58, 12, TextAnchor.MiddleCenter);
+        Ui.Img(b, "ui/icons/icon_" + icon, 12, 10, 34, 34);
+        if (caption.Length > 0) Ui.Outline(Ui.Txt(b, caption, -6, 61, 70, 12, TextAnchor.MiddleCenter, Ui.Cream), Ui.Hex("#5a2d1e"));   // 버튼 아래 밖
         if (dot) Ui.Img(b, "ui/common/ui_dot_red", 44, -6, 18, 18);
     }
 }

@@ -132,6 +132,10 @@ public class GameDataTests
     }
 
     [Test]
+    public void Error_TownPropEveryZero() =>
+        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "11,townPropEvery,5,", "11,townPropEvery,0,")), "Town", "townPropEvery");
+
+    [Test]
     public void Error_TownQueueGrowEveryZero() =>
         ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "3,townQueueGrowEvery,8,", "3,townQueueGrowEvery,0,")), "Town", "townQueueGrowEvery");
 

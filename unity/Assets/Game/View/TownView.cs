@@ -11,7 +11,8 @@ public class TownView : MonoBehaviour
 {
     Town town;
     readonly Dictionary<Npc, NpcView> views = new Dictionary<Npc, NpcView>();
-    bool baking;
+    readonly List<RectTransform> props = new List<RectTransform>();   // 지금까지 보여 준 광장 구조물 (Town.Props 순서)
+    bool baking, started;
 
     public static TownView Build(RectTransform mainLayer, Town town)
     {
@@ -35,8 +36,34 @@ public class TownView : MonoBehaviour
             if (!views.TryGetValue(n, out var v)) views[n] = v = new NpcView(transform, town, n);
             v.Place();
         }
+        Props();
+        // 가까운(아래)이 위에 (z-index: y): 주민과 구조물을 바닥 y로 함께. 반짝이 같은 나머지는 맨 위
         int i = 0;
-        foreach (var n in town.Npcs.OrderBy(n => n.Y)) views[n].Root.SetSiblingIndex(i++);   // 가까운(아래) 주민이 위에 (z-index: y)
+        foreach (var r in town.Npcs.Select(n => (y: town.SortY(n), r: views[n].Root)).Concat(props.Select((r, k) => (y: Town.Props[k].y, r))).OrderBy(e => e.y).Select(e => e.r))
+            r.SetSiblingIndex(i++);
+    }
+
+    // 강화 개수만큼 구조물. 처음(앱을 켬)엔 그냥 두고, 그 뒤 새로 생기면 메인 화면이 보일 때(팝업 · 강화 연출이 없을 때) 하나씩 톡
+    void Props()
+    {
+        int want = Town.PropCount(Game.I.P.Save.bought.Count);
+        while (props.Count > want) { Destroy(props[props.Count - 1].gameObject); props.RemoveAt(props.Count - 1); }   // 처음부터 다시
+        if (props.Count == want) { started = true; return; }
+        if (started && (Popups.IsOpen("up") || UpgradeFx.Busy)) return;
+        var p = Town.Props[props.Count];
+        float s = Town.Scale(p.y);
+        var r = Ui.Img(transform, "props/town/" + p.pic, 0, 0, p.w, p.h).rectTransform;
+        r.pivot = new Vector2(.5f, 0);   // 바닥 가운데
+        r.anchoredPosition = new Vector2(p.x, -p.y);
+        r.localScale = Vector3.one * s;
+        props.Add(r);
+        if (!started) return;
+        var fx = Ui.Node(transform, 0, 0, 390, 844, "prop-pop");
+        var anim = fx.gameObject.AddComponent<ReceiptAnim>();
+        anim.Track(0, .35f, q => r.localScale = Vector3.one * s * (q < .6f ? Mathf.Lerp(0, 1.15f, q / .6f) : Mathf.Lerp(1.15f, 1, (q - .6f) / .4f)));
+        UpgradeFx.Sparkles(fx, anim, new Vector2(p.x, p.y - p.h * s / 2), 0);
+        Tween.After(fx, .6f, () => Destroy(fx.gameObject));
+        Sound.Sfx("unlock");
     }
 }
 
@@ -47,6 +74,7 @@ class NpcView
     readonly RectTransform body;
     readonly RawImage pic;
     readonly Npc n;
+    readonly Town town;
     readonly float w;
     RectTransform emo;
     CanvasGroup emoAlpha;
@@ -56,6 +84,7 @@ class NpcView
     public NpcView(Transform layer, Town town, Npc n)
     {
         this.n = n;
+        this.town = town;
         w = Town.W[n.Animal];
         Root = Ui.Node(layer, 0, 0, w, 70, "npc-" + n.Animal);
         Root.pivot = new Vector2(.5f, 0);
@@ -68,7 +97,15 @@ class NpcView
 
     public void Place()
     {
-        if (n.Pose != pose) { pose = n.Pose; pic.texture = Art.Tex(GameRes.Resident(n.Animal, pose)); }
+        if (n.Pose != pose)
+        {
+            pose = n.Pose;
+            pic.texture = Art.Tex(GameRes.Resident(n.Animal, pose));
+            // 앉은 그림은 크기가 달라서 그림 px ÷ 3, 아래 가운데를 발 위치에 (서 있는 그림은 w × 70)
+            var sz = pose.StartsWith("sit_") && pic.texture ? new Vector2(pic.texture.width, pic.texture.height) / 3 : new Vector2(w, 70);
+            body.sizeDelta = pic.rectTransform.sizeDelta = sz;
+            body.anchoredPosition = new Vector2(w / 2, -(70 - sz.y / 2));
+        }
         body.localScale = new Vector3(n.Dir < 0 ? -1 : 1, 1, 1);
         float y = n.Y + (pose == "walk2" ? -2 : 0);
         if (hop >= 0)
@@ -78,7 +115,7 @@ class NpcView
             if (hop >= .26f) hop = -1;
         }
         Root.anchoredPosition = new Vector2(n.X, -y);
-        Root.localScale = Vector3.one * Town.Scale(n.Y);
+        Root.localScale = Vector3.one * town.ScaleOf(n);
         Emote();
     }
 

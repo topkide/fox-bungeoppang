@@ -1,5 +1,6 @@
 // 팝업: 어둡게(#1e1228 62%) + 패널(폭 342, 위아래 가운데). 프로토타입 openPop · openUpgrades · openSettings
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -13,6 +14,11 @@ public static partial class Popups
     const float W = 342, Pad = 20, Inner = 302, Gap = 12;   // Pad = 테두리 4 + 안쪽 여백 16
 
     public static bool IsOpen(string k) => kind == k && root != null;
+
+    // 강화 팝업: 강화 연출이 돈을 세면서 줄이고, 산 줄을 목록 창에서 자르고, 아래 줄을 올림
+    public static Text UpMoney;
+    public static RectTransform UpView;
+    public static List<RectTransform> UpRows;
 
     public static void Close()
     {
@@ -46,43 +52,59 @@ public static partial class Popups
         return y + 28.6f;
     }
 
-    public static void Upgrades() => Show("up", panel =>
+    public static void Upgrades()
+    {
+        float keep = IsOpen("up") && UpView ? ((RectTransform)UpView.GetChild(0)).anchoredPosition.y : 0;   // 사서 다시 그려도 보던 자리 그대로
+        Show("up", panel => UpgradeList(panel, keep));
+    }
+
+    static float UpgradeList(RectTransform panel, float keep)
     {
         var p = Game.I.P;
         float y = H2(panel, "강화") + Gap;
         Ui.Img(panel, "ui/icons/icon_coin", Pad + 4, y, 30, 30);
-        Ui.Txt(panel, Names.Won(p.Save.money), Pad + 4 + 30 + 8, y + 4, 200, 22);
+        UpMoney = Ui.Txt(panel, Names.Won(p.Save.money), Pad + 4 + 30 + 8, y + 4, 200, 22);
         y += 30 + Gap;
 
         var left = Config.Upgrades.Where(u => !p.Has(u.Id)).ToList();
         int n = Math.Max(1, left.Count);
         float listH = n * 72 + (n - 1) * 8 + 4, viewH = Mathf.Min(listH, 470);
-        var view = Ui.Node(panel, Pad, y, Inner, viewH, "scroll");
+        Ui.Sliced(panel, "well", Pad - 6, y - 6, Inner + 12, viewH + 12);   // 목록 틀(우물): 줄 뒤에 6 크게 깔아 줄이 틀 안에서 잘려 보이게
+        var view = UpView = Ui.Node(panel, Pad, y, Inner, viewH, "scroll");
         view.gameObject.AddComponent<Image>().color = Color.clear;   // 줄 사이를 끌어도 스크롤
         view.gameObject.AddComponent<RectMask2D>();
         var list = Ui.Node(view, 0, 0, Inner, listH, "list");
         var sr = view.gameObject.AddComponent<ScrollRect>();
         sr.content = list; sr.viewport = view; sr.horizontal = false;
         sr.movementType = ScrollRect.MovementType.Clamped; sr.scrollSensitivity = 30;
+        list.anchoredPosition = new Vector2(0, Mathf.Clamp(keep, 0, Mathf.Max(0, listH - viewH)));
 
         if (left.Count == 0)
         {
             var row = Ui.Sliced(list, "row", 2, 2, Inner - 4, 72).transform;
             Ui.Txt(row, "동네 골목 강화를 모두 마쳤어요", 13, (72 - 17) / 2f, Inner - 30, 17);
         }
-        for (int i = 0; i < left.Count; i++) Row(list, 2 + i * 80, left[i]);
-        return y + viewH;
-    });
+        UpRows = new List<RectTransform>();
+        for (int i = 0; i < left.Count; i++) UpRows.Add(Row(list, 2 + i * 80, left[i], i));
+
+        // 위 · 아래 그늘: 위로 가려진 줄 · 아래에 더 있는 줄이 있을 때만
+        var ws = view.gameObject.AddComponent<WellShade>();
+        ws.Top = Ui.Img(panel, "ui/gen/well_shade", Pad, y, Inner, 14);
+        ws.Bottom = Ui.Img(panel, "ui/gen/well_shade", Pad, y + viewH - 14, Inner, 14);
+        ws.Bottom.uvRect = new Rect(0, 1, 1, -1);   // 위아래 뒤집기
+        ws.Top.color = ws.Bottom.color = new Color(1, 1, 1, 0);   // 첫 Update가 바로 맞춤
+        return y + viewH + 6;
+    }
 
     // .row: 높이 72, 테두리 3, 안쪽 여백 10, 아이콘 52 · 이름(빨간 꼬리표 + 이름, 줄바꿈) · 구매 88 × 46
-    static void Row(Transform list, float y, UpgradeDef u)
+    static RectTransform Row(Transform list, float y, UpgradeDef u, int index)
     {
         var p = Game.I.P;
         var (name, tag) = Names.UpInfo(u);
         bool ok = p.CanBuy(u);
-        var row = Ui.Sliced(list, "row", 2, y, Inner - 4, 72).transform;
+        var row = Ui.Sliced(list, "row", 2, y, Inner - 4, 72).rectTransform;
 
-        var ic = Ui.Sliced(row, "ic", 13, 10, 52, 52).transform;
+        var ic = Ui.Sliced(row, "ic", 13, 10, 52, 52).rectTransform;
         Ui.UpIcon(ic, u);
 
         const float nx = 13 + 52 + 10, nw = 112, lh = 17 * 1.15f;
@@ -93,14 +115,16 @@ public static partial class Popups
         Ui.Txt(pill, tag, 0, 3, tagW, 13, TextAnchor.MiddleCenter, Ui.Cream);
         Ui.Lines(row, lines, nx, top, nw, 17, lh, indent);
 
-        // 못 사는 버튼은 눌러도 아무 일 없음 (HTML disabled), 사면 탭 소리 없이 바로
-        var b = Ui.Btn(row, Inner - 4 - 3 - 10 - 88, 13, 88, 46, () => { if (Game.I.P.Buy(u)) Game.I.Refresh(); }, false, null);
+        // 못 사는 버튼은 눌러도 아무 일 없음 (HTML disabled), 사면 탭 소리 없이 강화 연출
+        Button b = null;
+        b = Ui.Btn(row, Inner - 4 - 3 - 10 - 88, 13, 88, 46, () => UpgradeFx.Buy(u, (RectTransform)b.transform, ic, row, index), false, null);
         b.interactable = ok;
         Ui.Sliced(b.transform, ok ? "btn_green" : "btn_gray", 0, 0, 88, 50);
         var cost = Names.Won(u.Cost);
         float cx = (88 - (18 + 5 + Ui.Width(cost, 17))) / 2;
         Ui.Img(b.transform, "ui/icons/icon_coin", cx, 14, 18, 18);
         Ui.Txt(b.transform, cost, cx + 23, 14.5f, 60, 17, TextAnchor.MiddleLeft, Ui.Cream);
+        return row;
     }
 
     public static void Settings() => Show("set", panel =>
@@ -186,5 +210,30 @@ public static partial class Popups
             Big(panel, y, "영업 마치기", false, _ => { if (!IsOpen("pause")) return; Close(); Game.I.FinishDay(); });   // 한 프레임에 두 번 눌려도 두 번째가 방금 뜬 영수증을 닫지 않게
             return y + 60;
         }, false);
+    }
+}
+
+// 강화 목록 틀 그늘: 위로 가려진 줄이 있으면 위 그늘, 아래에 더 있으면 아래 그늘 (0.15초에 켜고 끔, 처음은 바로)
+public class WellShade : MonoBehaviour
+{
+    public RawImage Top, Bottom;
+    ScrollRect sr;
+    bool first = true;
+
+    void Awake() => sr = GetComponent<ScrollRect>();
+
+    void Update()
+    {
+        float y = sr.content.anchoredPosition.y, max = sr.content.rect.height - sr.viewport.rect.height;
+        Fade(Top, y > .5f);
+        Fade(Bottom, y < max - .5f);
+        first = false;
+    }
+
+    void Fade(RawImage im, bool on)
+    {
+        var c = im.color;
+        c.a = first ? (on ? 1 : 0) : Mathf.MoveTowards(c.a, on ? 1 : 0, Time.unscaledDeltaTime / .15f);
+        im.color = c;
     }
 }
