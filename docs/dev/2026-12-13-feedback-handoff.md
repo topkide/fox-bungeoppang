@@ -8,7 +8,7 @@
 | 2 | 메인 윗부분 · 빠른 버튼 · 다음 강화 바를 배치도대로 (코인 · 보석을 칸 앞으로) | `2026-12-13-hub-topbar-align.md` | 없음 |
 | 3 | 고른 재료 표시 (주황 테두리 · 들림 · 둥실 + 틀 가운데 '든 것' 배지) | `2026-12-13-pick-clear.md` | `ui/gen/sel_frame.png` |
 | 4 | 강화 팝업 목록 틀 + 강화하기 연출 · 효과음 | `2026-12-13-upgrade-feel.md` | `ui/gen/well` · `well_shade` · `fx_ring` · `fx_sparkle` · `fx_rays`, `audio/sfx/sfx_upgrade` · `sfx_unlock` |
-| 5 | 메인 광장 분수대 · 벤치 + 앉아서 먹는 주민 | `2026-12-13-town-plaza.md` | `props/town/prop_fountain` · `prop_bench` · `prop_bench_lamp`, `characters/residents/char_res_*_sit_{eat,happy}` 6장 |
+| 5 | 메인 광장 분수대 · 벤치 (강화 5 · 10 · 15개마다 하나씩 생김) + 앉아서 먹는 주민 | `2026-12-13-town-plaza.md` | `props/town/prop_fountain` · `prop_bench` · `prop_bench_lamp`, `characters/residents/char_res_*_sit_{eat,happy}` 6장 |
 
 - 새 그림 · 소리는 `unity/Assets/Resources/` 아래에 이미 넣어 둠 (`.meta`는 유니티가 만듦 → 함께 커밋)
 - `ui/gen/` 그림은 `tools/gen_unity_ui.py`로 다시 만들 수 있음 (`borders.json`에 `well` · `sel_frame` 추가)
