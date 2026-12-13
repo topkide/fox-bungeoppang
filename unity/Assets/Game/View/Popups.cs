@@ -84,7 +84,7 @@ public static partial class Popups
         if (left.Count == 0)
         {
             var row = Ui.Sliced(list, "row", 2, 2, Inner - 4, 72).transform;
-            Ui.Txt(row, "동네 골목 강화를 모두 마쳤어요", 13, (72 - 17) / 2f, Inner - 30, 17);
+            Ui.Txt(row, Config.RegionName + " 강화를 모두 마쳤어요", 13, (72 - 17) / 2f, Inner - 30, 17);
         }
         UpRows = new List<RectTransform>();
         for (int i = 0; i < left.Count; i++) UpRows.Add(Row(list, 2 + i * 80, left[i], i));
@@ -145,8 +145,9 @@ public static partial class Popups
             var fresh = SaveData.New();
             fresh.bgm = old.bgm; fresh.sfx = old.sfx;
             Game.I.P = new Progress(fresh);
+            Game.I.LoadSaveRegion();   // 처음 지역으로
             Close();
-            Game.I.Refresh();
+            Game.I.ShowRegion();
         });
         return y + 60;
     });

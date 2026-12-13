@@ -7,7 +7,7 @@ public class MainScreen
 {
     const string FoxIdle = "characters/fox/frames/char_fox_idle_strip", FoxBaking = "characters/fox/frames/char_fox_bake_strip";
     public RawImage Fox;
-    public Text Money;            // 강화 연출이 돈을 세면서 줄임
+    public Text Money, Gems;      // 강화 연출이 돈을 세면서 줄임 · 이사 선물 보석을 세면서 늘림
     public RectTransform NextBar;   // 다음 강화 바 내용 (강화 연출이 산 것을 잠깐 남기고 새 것을 올림)
     public RectTransform Make, Buy, Arrow;   // 튜토리얼 구멍: 붕어빵 만들기 · 강화하기 · 다음 강화 바 화살표 아이콘
     StripAnim foxAnim;
@@ -20,7 +20,7 @@ public class MainScreen
         var p = Game.I.P;
         int total = Config.Upgrades.Length, done = p.Save.bought.Count;
 
-        Ui.Img(root, "backgrounds/region01_alley/bg_region01_alley_phone", 0, 0, 390, 844);
+        Ui.Img(root, GameRes.Background(Config.Region), 0, 0, 390, 844);
 
         // 여우: 80 × 80 그림의 위 49px만 (clip-path: inset(0 0 31px 0)), 숨쉬기 24fps 기준 4·4·2·2·4·8장
         var clip = Ui.Node(root, 130, 234, 80, 49, "fox");
@@ -36,24 +36,24 @@ public class MainScreen
         Ui.Part(root, "ui_topbar_bg", 6, 6, 378, 52);
         Ui.Img(root, "ui/common/ui_level_badge", 12, 15, 58, 34);
         Ui.Txt(root, "Lv." + p.Level, 12, 23, 58, 17, TextAnchor.MiddleCenter);
-        Ui.Txt(root, "동네 골목", 76, 13, 96, 15, TextAnchor.MiddleLeft, Ui.Hex("#fff1d6"));
+        Ui.Txt(root, Config.RegionName, 76, 13, 96, 15, TextAnchor.MiddleLeft, Ui.Hex("#fff1d6"));
         Ui.Part(root, "ui_progress_frame", 76, 34, 92, 16);
         Ui.Fill9(Ui.Part(root, "ui_progress_fill", 78, 35, 88, 14), 88, done / (float)total);
         Ui.Part(root, "ui_counter_pill", 188, 18, 76, 28);   // 코인 · 보석은 칸 다음에 그려서 칸 왼쪽 끝에 반쯤 걸쳐 앞에 보이게
         Money = Ui.Txt(root, Names.Won(p.Save.money), 198, 24, 64, 16, TextAnchor.MiddleCenter);
         Ui.Img(root, "ui/icons/icon_coin", 174, 19, 26, 26);
         Ui.Part(root, "ui_counter_pill", 281, 18, 48, 28);
-        Ui.Txt(root, "0", 291, 24, 34, 16, TextAnchor.MiddleCenter);
+        Gems = Ui.Txt(root, p.Save.gems.ToString(), 291, 24, 34, 16, TextAnchor.MiddleCenter);
         Ui.Img(root, "ui/icons/icon_gem", 268, 21, 24, 22);
         var set = Ui.Btn(root, 333, 12, 40, 40, Popups.Settings).transform;
         Ui.Img(set, "ui/common/ui_btn_square_small", 0, 0, 40, 40);
         Ui.Img(set, "ui/icons/icon_settings", 7, 7, 26, 26);
 
-        // 빠른 버튼 (준비 중)
+        // 빠른 버튼 (지도 말고는 준비 중)
         Quick(root, "goal", 8, 70, "0/3", true);
         Quick(root, "book", 8, 146, "1/275");
         Quick(root, "ad", 8, 222, "×2");
-        Quick(root, "map", 324, 70);
+        Quick(root, "map", 324, 70, act: () => { if (!Game.I.Tut.Active) Popups.Map(); });   // 튜토리얼 중엔 막힘 (영업 중엔 메인이 없음)
         Quick(root, "shop", 324, 146);
 
         // 다음 강화 바
@@ -87,7 +87,7 @@ public class MainScreen
         else
         {
             Ui.Img(arrow, "ui/icons/icon_mold", 8, 6, 38, 42);
-            Ui.Txt(bar, "동네 골목 강화 완료", 76, 712, 290, 18);
+            Ui.Txt(bar, Config.RegionName + " 강화 완료", 76, 712, 290, 18);
         }
 
         // 꾸미기 (준비 중) · 붕어빵 만들기 → 굽기 화면
@@ -112,9 +112,9 @@ public class MainScreen
                      : StripAnim.Play(Fox, 4, new[] { 0, 1, 2, 3, 1, 0 }, new[] { 4f, 4, 2, 2, 4, 8 }.Select(d => d / 24).ToArray());
     }
 
-    static void Quick(Transform root, string icon, float x, float y, string caption = "", bool dot = false)
+    static void Quick(Transform root, string icon, float x, float y, string caption = "", bool dot = false, System.Action act = null)
     {
-        var b = Ui.Btn(root, x, y, 58, 58, null, true).transform;
+        var b = Ui.Btn(root, x, y, 58, 58, act, act == null).transform;
         Ui.Img(b, "ui/common/ui_btn_square_normal", 0, 0, 58, 58);
         Ui.Img(b, "ui/icons/icon_" + icon, 12, 10, 34, 34);
         if (caption.Length > 0) Ui.Outline(Ui.Txt(b, caption, -6, 61, 70, 12, TextAnchor.MiddleCenter, Ui.Cream), Ui.Hex("#5a2d1e"));   // 버튼 아래 밖

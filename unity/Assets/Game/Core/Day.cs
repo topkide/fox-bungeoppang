@@ -1,4 +1,4 @@
-// 하루 영업 상태 (프로토타입 g): 원형 틀 8칸 · 고른 재료 · 틀 각도 · 재료비. UnityEngine 없이 테스트
+// 하루 영업 상태 (프로토타입 g): 원형 틀 N칸 · 고른 재료 · 틀 각도 · 재료비 · 그날 난이도. UnityEngine 없이 테스트
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,9 +27,36 @@ public enum TapResult { Shake, NeedGlove, OutOfReach, Poured, Added, Closed, Fli
 #endif
 public partial class Day   // 팔기 부분은 DaySale.cs
 {
-    public static int N => Config.MoldTotal;           // 시트 값이라 const가 아님 (8만 됨: Front · 틀 그림이 8칸)
+    public static int N => Config.MoldTotal;           // 지역마다 다름 (골목 8 · 시장 10)
     public static float Step => 360f / N;
-    public static readonly int[] Front = { 4, 3, 5, 2, 6, 1, 7, 0 };   // 열리는 순서: 앞(아래)부터
+    public static int[] Front => FrontOf(N);           // 열리는 순서: 앞(아래)부터
+
+    // 맨 아래 칸(n / 2)부터 오른쪽 · 왼쪽 번갈아: 8칸 4,3,5,2,6,1,7,0 · 10칸 5,4,6,3,7,2,8,1,9,0
+    public static int[] FrontOf(int n)
+    {
+        var list = new List<int> { n / 2 };
+        for (int k = 1; list.Count < n; k++)
+        {
+            if (n / 2 - k >= 0) list.Add(n / 2 - k);
+            if (n / 2 + k < n) list.Add(n / 2 + k);
+        }
+        return list.ToArray();
+    }
+
+    // 날이 갈수록 어려워짐: 단계 = min(최대, 영업일 / 며칠마다)
+    public static int RampStep(int days) => Math.Min(Config.RampMaxSteps, days / Config.RampEveryDays);
+
+    // 주문 개수 비율: 1개 쪽에서 단계 × n%p를 빼서(0 아래로 안 감) 마지막 두 칸(3 · 4개)에 반씩
+    public static int[] RampOrder(int step)
+    {
+        var w = Config.OrderSize.ToArray();
+        if (w.Length < 3) return w;
+        int moved = Math.Min(w[0], Config.RampBigOrder * step);
+        w[0] -= moved;
+        w[w.Length - 2] += moved / 2;
+        w[w.Length - 1] += moved - moved / 2;
+        return w;
+    }
 
     public readonly Progress P;
     public MoldSlot[] Slots;
@@ -41,6 +68,9 @@ public partial class Day   // 팔기 부분은 DaySale.cs
     public bool Paused;
     public (HashSet<string> batters, HashSet<string> fills) Unlocked;
     public readonly Tutorial Tutor;    // 튜토리얼 날(첫 영업일)이면 있음: 대본 손님 · 시계 멈춤 · 놓을 곳 제한 (DaySale · DayEnd)
+    public readonly float Interval, TwoKinds;   // 그날 손님 간격 · 두 맛 섞기 (난이도 반영)
+    public readonly int[] Order;               // 그날 주문 개수 비율
+    public readonly bool CriticDue;            // 오늘 평론가가 옴 (튜토리얼 날은 안 옴)
 
     public Day(Progress p, Tutorial tutor = null)
     {
@@ -51,6 +81,11 @@ public partial class Day   // 팔기 부분은 DaySale.cs
         var first = Config.Menu[p.UnlockedMenus()[0]];   // StarterMenu는 늘 열림
         LastBatter = first.Batter;
         LastFill = first.Fill[0];
+        int step = RampStep(p.Save.Here.days);
+        Interval = Config.CustomerInterval * (float)Math.Pow(Config.RampIntervalMul, step);
+        Order = RampOrder(step);
+        TwoKinds = Math.Min(1, Config.TwoKinds + Config.RampTwoKinds * step);
+        CriticDue = tutor == null && p.CriticDue;
         var open = new HashSet<int>(Front.Take(p.OpenCount()));
         Slots = Enumerable.Range(0, N).Select(i => new MoldSlot { St = open.Contains(i) ? "empty" : "locked" }).ToArray();
     }

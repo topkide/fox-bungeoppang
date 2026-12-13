@@ -20,6 +20,26 @@ public class Progress
     public UpgradeDef NextUpgrade() => Config.Upgrades.FirstOrDefault(u => !Has(u.Id));
     public int Level => Save.bought.Count + 1;
 
+    // 다음 지역 (지금 지역 값): 붕어빵 모두 열기 · 명성 별 · 가진 돈 → 셋 다면 평론가가 옴 → 합격하면 이사
+    public bool AllMenus => UnlockedMenus().Count == Config.MenuIds.Length;
+    public bool StarsOk => Save.Here.stars >= Config.NextRegionStars;
+    public bool MoneyOk => Save.money >= Config.NextRegionGoal;
+    public string NextRegion => Config.Map.SkipWhile(m => m.id != Config.Region).Skip(1).Select(m => m.id).FirstOrDefault();
+    public bool NextReady => NextRegion != null && Config.RegionUpgrades.ContainsKey(NextRegion);   // 수치 칸이 없으면 '준비 중'
+    public bool CriticDue => AllMenus && StarsOk && MoneyOk && !Save.Here.critic && NextReady;
+    public bool CanMove => AllMenus && StarsOk && MoneyOk && Save.Here.critic && NextReady && Save.Find(NextRegion) == null;
+
+    // 지역 바꾸기 ① Config를 다시 읽기 전에: 처음 가는 지역이면 지금 지역의 moveRewardGem
+    public int Gift(string id) => Save.Find(id) == null ? Config.MoveRewardGem : 0;
+
+    // ② 그 지역으로 Config를 다시 읽은 뒤: 보석을 받고 그 지역 저장으로 (처음이면 startMoney로 만듦)
+    public void Arrive(int gift)
+    {
+        Save.gems += gift;
+        Save.region = Config.Region;
+        _ = Save.Here;
+    }
+
     // 살 수 없으면 아무것도 안 바꿈 → 빠른 두 번 탭에도 한 번만 사지고 돈이 음수가 안 됨
     public bool Buy(UpgradeDef u)
     {

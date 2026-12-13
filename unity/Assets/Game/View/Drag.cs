@@ -178,6 +178,7 @@ public class Drag
             Tween.Move(g, to, .22f, .5f, 0, true, () => Object.Destroy(g.gameObject));
             return;
         }
+        if (hit.HasValue && hit.Value.To == To.Cust && d.Cust[hit.Value.I] is Customer cr && cr.Critic && !cr.Done) Tween.Shake(s.Sale.Vis(hit.Value));   // 평론가가 안 받음 (식었거나 주문과 다름)
         returning = true;   // 놓을 곳이 아니면 제자리로
         back = g; backFrom = from; backItems = its;
         Tween.Move(g, Home(from), .18f, 1, 1, true, () => { Object.Destroy(g.gameObject); if (back == g) Land(); });   // Cancel이 먼저 마무리했으면 (Destroy는 프레임 끝이라 이번 프레임엔 아직 불릴 수 있음) 건너뜀

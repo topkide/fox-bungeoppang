@@ -12,11 +12,13 @@ public partial class Day
     public bool Closed => (Tutor != null ? TutNext >= TutCust.Length : TimeUp) && Cust.All(c => c == null);
     public int StarCount => Config.Stars.Count(s => Net >= s);
 
-    // 한 번만: 멈추고, 진열대 · 봉투 · 반죽이 든 틀 칸을 못 판 것으로 셈. 끌던 것은 부르기 전에 제자리로 돌려놓을 것
+    // 한 번만: 멈추고, 진열대 · 봉투 · 반죽이 든 틀 칸을 못 판 것으로 셈, 이 지역 영업일 +1 · 명성 별 + 오늘 별. 끌던 것은 부르기 전에 제자리로 돌려놓을 것
     public bool Finish()
     {
         if (Over) return false;
         Over = Paused = true;
+        P.Save.Here.days++;
+        P.Save.Here.stars += StarCount;
         foreach (var it in Shelf.SelectMany(l => l).Concat(Bags.SelectMany(b => b)))
             Waste(it);
         foreach (var s in Slots.Where(s => s.Batter != null))

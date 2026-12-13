@@ -10,7 +10,9 @@ using UnityEngine.UI;
 public class MoldWheel
 {
     public const float K = 290f / 230, CX = 195, CY = 596;   // 굽기 화면 앞 테두리도 이 값을 씀
-    const float RC = 64 * 1.15f;
+    // 칸 중심 반지름 · 칸 크기: 칸 수에 따라 (docs/design-spec.md 원형 틀 조각 표: 6 · 8칸 73.6 · 10칸 75.9 · 12칸 80.5에 88%)
+    static float RC => Day.N <= 8 ? 73.6f : Day.N <= 10 ? 75.9f : 80.5f;
+    static float SlotScale => Day.N <= 10 ? 1 : .88f;
     static readonly Color GaugeBg = Ui.Hex("#5b4a52"), Cooking = Ui.Hex("#ffb347"), Ready = Ui.Hex("#7bd36b");
 
     readonly Day d;
@@ -42,6 +44,7 @@ public class MoldWheel
             Ui.Img(div, "props/mold/prop_mold_divider", 0, 0, 6, 59);
 
             slot[i] = Ui.Center(wheel, 115 + RC * Mathf.Cos(r), 115 + RC * Mathf.Sin(r), 56, 39, a, "slot" + i);
+            slot[i].localScale = Vector3.one * SlotScale;
             Target(slot[i], i, false);
             glow[i] = Ui.Glow(slot[i], "props/mold/prop_mold_slot_empty", 0, 0, 56, 39);
             pic[i] = Ui.Img(slot[i], "props/mold/prop_mold_slot_empty", 0, 0, 56, 39);

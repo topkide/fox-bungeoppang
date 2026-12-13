@@ -26,7 +26,8 @@ public static class Config
 {
     // 아래 값은 기본값 (Reset). 게임은 시작할 때 Resources/data/ CSV(구글 시트에서 불러온 것)로 덮어씀 → GameData
     // docs/dev/2026-12-13-google-sheet-import.md 5절 연결표
-    public static string Region, RegionName;           // 지금 지역 (지역 이동이 생기면 저장 데이터로 옮김)
+    public const string FirstRegion = "region01_alley";   // 처음 지역 (새 저장 · 예전 저장 옮기기)
+    public static string Region, RegionName;           // 지금 지역 (저장의 region. 바꾸면 GameData를 다시 읽음)
     public static int DayLength;                       // 하루 영업 시간(초)
     public static int StartMoney;                      // 처음 시작 돈(창업 자금). 첫날 재료비를 낼 수 있게
     public static string StarterMenu;                  // 처음부터 열린 붕어빵
@@ -42,6 +43,19 @@ public static class Config
     public static float TwoKinds;                      // 2개 이상 주문할 때 두 종류로 나눠 주문할 확률
     public static int[] Stars;                         // 하루 순이익(매출 - 재료비) 별 기준
     public static float CookDefaultTime;               // 메뉴에 없는 조합의 굽는 시간(초, 앞면+뒷면). 타는 것 없음
+
+    // 다음 지역 조건 (지금 지역 값): 가진 돈 · 명성 별 + 붕어빵 모두 열기 → 평론가 합격 → 이사. 처음 이사할 때 보석 선물
+    public static int NextRegionGoal, NextRegionStars, MoveRewardGem;
+    public static (string id, string name)[] Map;          // 지도 순서 (BaseConfig Sub:Map)
+    public static Dictionary<string, int> RegionUpgrades;  // 수치 칸이 있는 지역 → 강화 수. 없는 지역 = 지도에서 '준비 중'
+
+    // 날이 갈수록 어려워짐 (지역마다 영업일 수로): 단계 = min(최대, 영업일 / 며칠마다)
+    public static int RampEveryDays, RampMaxSteps, RampBigOrder;   // RampBigOrder: 단계마다 1개 주문 비율에서 빼서 3 · 4개 쪽으로(%p)
+    public static float RampIntervalMul, RampTwoKinds;
+
+    // 평론가 손님: 조건 셋을 채우면 영업 시작 n초 뒤 옴, 비싼 붕어빵 n가지 1개씩, 따끈한 것만, 값 × n
+    public static int CriticKinds;
+    public static float CriticWarmAt, CriticArriveAfter, CriticPayMul;
 
     public static float PriceStep;                     // 가격 강화 1단계 +10%
     public static int PriceRound;                      // 팔 때 이 단위(원)로 반올림
@@ -74,7 +88,7 @@ public static class Config
     // 기본값 = 시트를 처음 만들 때의 값 (CSV가 없거나 깨졌을 때 이 값으로 동작)
     public static void Reset()
     {
-        Region = "region01_alley"; RegionName = "동네 골목";
+        Region = FirstRegion; RegionName = "동네 골목";
         DayLength = 120;
         StartMoney = 200;
         StarterMenu = "redbean";
@@ -88,6 +102,11 @@ public static class Config
         TwoKinds = 0.35f;
         Stars = new[] { 200, 500, 850 };
         CookDefaultTime = 8;
+        NextRegionGoal = 3000; NextRegionStars = 30; MoveRewardGem = 30;
+        Map = new[] { (FirstRegion, "동네 골목"), ("region02_market", "시장"), ("region03_station", "역 앞"), ("region04_ski", "스키장") };
+        RegionUpgrades = new Dictionary<string, int> { [FirstRegion] = 17, ["region02_market"] = 24 };
+        RampEveryDays = 3; RampMaxSteps = 5; RampBigOrder = 4; RampIntervalMul = 0.94f; RampTwoKinds = 0.04f;
+        CriticKinds = 3; CriticWarmAt = 0.5f; CriticArriveAfter = 20; CriticPayMul = 2;
         PriceStep = 0.1f; PriceRound = 10; BuyAnyOrder = true;
         WarmCoolTime = 45; WarmBonus = 0.3f; WarmSteamAt = 0.5f; WarmSmellAt = 0.3f;
         TownQueueStart = 3; TownQueueMax = 4; TownQueueGrowEvery = 8; TownMax = 7;

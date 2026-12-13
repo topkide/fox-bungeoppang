@@ -1,7 +1,7 @@
 Sub:Bgm,,,,,,,,,
 Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
 R01,region01_alley,-,동네 골목 배경음악,,bgm,bgm_region01_alley.wav,26.2초,임시,Suno 무료 녹음이라 출시 전 정식으로 다시 받아야 함. 같은 곡 .ogg도 있음
-R02,region02_market,-,시장 배경음악,,bgm,-,-,없음,[미정]
+R02,region02_market,-,시장 배경음악,,bgm,bgm_region01_alley.wav,26.2초,임시,시장 곡이 정해질 때까지 골목 곡을 같이 씀 (2026-12-14). 시장 곡을 넣으면 파일 이름만 바꿈
 R03,region03_station,-,역 앞 배경음악,,bgm,-,-,없음,[미정]
 R04,region04_ski,-,스키장 배경음악,,bgm,-,-,없음,[미정]
 -,stall,-,예전 노점 배경음악,,bgm,bgm_stall_loop.mp3,86.0초,안 씀,HTML 프로토타입만 씀
