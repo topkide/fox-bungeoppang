@@ -68,10 +68,11 @@ public class MainScreen
             bool ok = p.CanBuy(nu);
             Ui.UpIcon(arrow, nu);
             Ui.Img(arrow, "ui/icons/icon_arrow_up", -4, -6, 22, 24);
-            if (Ui.Width(name, 18) <= 120) Ui.Txt(bar, name, 76, 712, 120, 18);
-            else Ui.Lines(bar, Ui.Wrap(name, 16, 118), 76, 700, 118, 16, 16 * 1.15f);   // 안 들어가면 두 줄
-            Ui.Img(bar, "ui/common/ui_ribbon_red", 196, 704, 64, 26);
-            Ui.Txt(bar, tag, 196, 710, 64, 13, TextAnchor.MiddleCenter, Ui.Cream);
+            var label = name + " " + tag;   // 값은 이름 뒤 색 글자 (강화하기 버튼 앞 8pt까지 186)
+            var lines = Ui.Wrap(label, 16, 186);
+            Ui.UpTag(Ui.Width(label, 18) <= 186 ? Ui.Txt(bar, label, 76, 712, 186, 18)
+                : lines.Count == 1 ? Ui.Txt(bar, label, 76, 713, 186, 16)
+                : Ui.Lines(bar, lines, 76, 700, 186, 16, 16 * 1.15f), tag);
 
             RectTransform buy = null;
             buy = (RectTransform)Ui.Btn(bar, 270, 694, 106, 54, () => { if (!UpgradeFx.Buy(nu, buy, arrow, bar)) Tween.Shake(buy); }, !ok).transform;

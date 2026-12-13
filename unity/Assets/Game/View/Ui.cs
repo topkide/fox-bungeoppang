@@ -143,11 +143,21 @@ public static class Ui
         return t;
     }
 
-    // 여러 줄 글자: Wrap으로 나눈 줄을 lineH 간격으로 (줄 높이 가운데에 글자, 첫 줄은 indent만큼 비움)
-    public static void Lines(Transform p, List<string> lines, float x, float y, float w, float size, float lineH, float indent = 0, Color? c = null)
+    // 여러 줄 글자: Wrap으로 나눈 줄을 lineH 간격으로 (줄 높이 가운데에 글자, 첫 줄은 indent만큼 비움). 마지막 줄을 돌려줌
+    public static Text Lines(Transform p, List<string> lines, float x, float y, float w, float size, float lineH, float indent = 0, Color? c = null)
     {
+        Text last = null;
         for (int i = 0; i < lines.Count; i++)
-            Txt(p, lines[i], x + (i == 0 ? indent : 0), y + i * lineH + (lineH - size) / 2, w, size, TextAnchor.MiddleLeft, c);
+            last = Txt(p, lines[i], x + (i == 0 ? indent : 0), y + i * lineH + (lineH - size) / 2, w, size, TextAnchor.MiddleLeft, c);
+        return last;
+    }
+
+    // 강화 '이름 값'에서 끝의 값만 빨간 갈색 (docs/dev/2026-12-13-upgrade-label.md). 값은 띄어쓰기 없는 한 낱말이라 늘 마지막 줄 끝
+    public static void UpTag(Text t, string tag)
+    {
+        if (!t.text.EndsWith(tag)) return;
+        t.supportRichText = true;
+        t.text = t.text.Substring(0, t.text.Length - tag.Length) + "<color=#c8381f>" + tag + "</color>";
     }
 
     public static float Width(string s, int size)
