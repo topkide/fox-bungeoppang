@@ -1,0 +1,136 @@
+// 첫 튜토리얼 (docs/dev/2026-12-13-tutorial.md): 단계 표 + 지금 단계. 화면이 알린 일(On)이나 하루 상태(Check)가 맞으면 다음 단계로
+// 대사 · 구멍 · 손가락은 모두 이 표 한 곳에 (나중에 시트로 옮기기 쉽게). UnityEngine 없이 테스트
+using System.Collections.Generic;
+using System.Linq;
+
+public enum Guide { Strong, Light, Wait }   // 어둡게 + 구멍 / 손가락만 (안 보이는 구멍) / 여우 말만 (누름은 다 막음)
+
+public class TutStep
+{
+    public string Id, Screen;   // Screen = main · bake · receipt
+    public Guide Kind;
+    public string[] Holes;      // make · bowl:flour · tub:redbean · glove · slot:4 · cust:0 · bubble:0 · bag:0 · lane:0 · home · buy · upArrow
+    public string Hand;         // 탭 "slot:4" · 끌기 "slot:4>cust:0" · 없음 null
+    public string Line;         // 여우 말 ('\n' = 줄바꿈), 없음 null
+    public float Y;             // 말풍선 위 y
+    public string Next;         // 일(On) "pick:batter:flour" 또는 상태(Check) "side:4" · "done:4 done:3" · "arrive:1"
+    public string Drop;         // 끌어서 놓을 수 있는 곳 "Cust:0" (없으면 아무 데도)
+}
+
+#if UNITY_5_3_OR_NEWER
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // 읽기 전용 표뿐
+#endif
+public class Tutorial
+{
+    public const int DayDone = 10, Done = 99;   // SaveData.tutorial: 0 안 함 · 10 첫 영업일 끝남(⑩만 남음) · 99 끝
+
+    public static readonly TutStep[] Steps = Build();
+
+    public readonly SaveData Save;
+    int i;
+
+    public Tutorial(SaveData s)
+    {
+        Save = s;
+        // 영업 중 상태는 저장하지 않음 → 굽다가 끄면 ①부터. 영수증 뒤(10)면 메인 ⑩부터 (U01을 이미 샀으면 화살표)
+        i = s.tutorial >= Done ? Steps.Length
+          : s.tutorial >= DayDone ? Index(s.bought.Count > 0 ? "10c" : "10b")
+          : 0;
+    }
+
+    public bool Active => i < Steps.Length;
+    public TutStep Step => Active ? Steps[i] : null;
+
+    // 화면이 알린 일이 지금 단계의 다음 일이면 넘어감
+    public bool On(string e)
+    {
+        if (!Active || Steps[i].Next != e) return false;
+        Go();
+        return true;
+    }
+
+    // 매 프레임 (Day.Advance): 손님이 왔는지 · 칸이 익었는지
+    public void Check(Day d)
+    {
+        while (Active && Ready(d, Steps[i].Next)) Go();
+    }
+
+    public bool AllowsDrop(Target t) => Step?.Drop == t.To + ":" + t.I;
+
+    public static string PickEv(string kind, string id) => kind == "glove" ? "pick:glove" : "pick:" + kind + ":" + id;
+    public static string TapEv(TapResult r, int slot) => "tap:" + r + ":" + slot;
+    public static string DropEv(Target t) => "drop:" + t.To + ":" + t.I;
+
+    void Go()
+    {
+        if (Steps[i].Next == "close") Save.tutorial = DayDone;
+        i++;
+        if (!Active) Save.tutorial = Done;
+    }
+
+    static bool Ready(Day d, string next) => next.Split(' ').All(c =>
+    {
+        int k = c.IndexOf(':');
+        if (k < 0 || !int.TryParse(c.Substring(k + 1), out var n)) return false;
+        var kind = c.Substring(0, k);
+        if (kind == "arrive") return d.Cust[n] != null && !d.Cust[n].Done;
+        var s = d.Slots[n];
+        return kind == "side" ? s.St == "cookA" && s.P >= 1 : kind == "done" && s.St == "cookB" && s.P >= 1;
+    });
+
+    static int Index(string id) => System.Array.FindIndex(Steps, x => x.Id == id);
+
+    static TutStep S(string id, string screen, Guide kind, string holes, string hand, string line, float y, string next, string drop = null) =>
+        new TutStep { Id = id, Screen = screen, Kind = kind, Holes = holes.Length == 0 ? new string[0] : holes.Split(' '), Hand = hand, Line = line, Y = y, Next = next, Drop = drop };
+
+    // 단계표 (요청서 2절). 손님 대본은 Day.TutCust, 칸은 앞 3칸 4 · 3 · 5 (Day.Front 순서)
+    static TutStep[] Build()
+    {
+        const string M = "main", B = "bake";
+        const float Y = 470;
+        var three = new[] { 4, 3, 5 };
+        const string pour = "고른 재료는 계속 쓸 수 있어요\n칸 3개에 부어요", flip = "익으면 뒤집어요";
+        var l = new List<TutStep>
+        {
+            S("1", M, Guide.Strong, "make", "make", "손님이 기다려요!\n붕어빵을 구워 볼까요?", 560, "enter"),
+            S("2", B, Guide.Wait, "", null, null, 0, "arrive:0"),   // 손님①이 나타날 때까지 (안내 없음)
+            S("2a", B, Guide.Strong, "bubble:0 bowl:flour", "bowl:flour", "팥 붕어빵 주문이에요!\n먼저 반죽을 골라요", 560, "pick:batter:flour"),
+            S("2b", B, Guide.Strong, "slot:4", "slot:4", "틀에 부어요", Y, "tap:Poured:4"),
+            S("3a", B, Guide.Strong, "tub:redbean slot:4", "tub:redbean", "속에 팥을 넣어요", Y, "pick:fill:redbean"),
+            S("3b", B, Guide.Strong, "slot:4", "slot:4", "속에 팥을 넣어요", Y, "tap:Added:4"),
+            S("4a", B, Guide.Strong, "glove slot:4", "glove", "장갑을 끼고\n뚜껑을 덮어요", Y, "pick:glove"),
+            S("4b", B, Guide.Strong, "slot:4", "slot:4", "장갑을 끼고\n뚜껑을 덮어요", Y, "tap:Closed:4"),
+            S("4c", B, Guide.Wait, "", null, "한쪽이 익을 때까지\n기다려요", Y, "side:4"),
+            S("5a", B, Guide.Strong, "slot:4", "slot:4", "한쪽이 다 익었어요!\n뒤집어요", Y, "tap:Flipped:4"),
+            S("5b", B, Guide.Wait, "", null, "조금만 더!", Y, "done:4"),
+            S("6", B, Guide.Strong, "slot:4 cust:0", "slot:4>cust:0", "다 구웠어요!\n손님에게 끌어다 줘요", Y, "drop:Cust:0", "Cust:0"),
+            S("6w", B, Guide.Wait, "", null, null, 0, "arrive:1"),  // 손님①이 떠나고 ②가 올 때까지
+            S("7a", B, Guide.Strong, "bubble:1 bowl:flour", "bowl:flour", "이번엔 2개 주문이에요!\n반죽을 골라요", Y, "pick:batter:flour"),
+        };
+        foreach (var k in three) l.Add(S("7b" + k, B, Guide.Light, "slot:" + k, "slot:" + k, pour, Y, "tap:Poured:" + k));
+        l.Add(S("7c", B, Guide.Light, "tub:redbean", "tub:redbean", "팥도 3칸에 넣어요", Y, "pick:fill:redbean"));
+        foreach (var k in three) l.Add(S("7c" + k, B, Guide.Light, "slot:" + k, "slot:" + k, "팥도 3칸에 넣어요", Y, "tap:Added:" + k));
+        l.Add(S("7d", B, Guide.Light, "glove", "glove", "장갑으로 다 덮어요", Y, "pick:glove"));
+        foreach (var k in three) l.Add(S("7d" + k, B, Guide.Light, "slot:" + k, "slot:" + k, "장갑으로 다 덮어요", Y, "tap:Closed:" + k));
+        foreach (var k in three)   // 다 익은 칸부터: 기다림 → 가볍게 → 기다림
+        {
+            l.Add(S("7e" + k + "w", B, Guide.Wait, "", null, flip, Y, "side:" + k));
+            l.Add(S("7e" + k, B, Guide.Light, "slot:" + k, "slot:" + k, flip, Y, "tap:Flipped:" + k));
+        }
+        l.Add(S("7ew", B, Guide.Wait, "", null, flip, Y, "done:4 done:3 done:5"));
+        foreach (var k in new[] { 4, 3 }) l.Add(S("7f" + k, B, Guide.Strong, "slot:" + k + " bag:0", "slot:" + k + ">bag:0", "봉투에 2개 담아요", Y, "drop:Bag:0", "Bag:0"));
+        l.AddRange(new[]
+        {
+            S("7g", B, Guide.Strong, "bag:0 cust:1", "bag:0>cust:1", "봉투째 건네요", Y, "drop:Cust:1", "Cust:1"),
+            S("8a", B, Guide.Strong, "slot:5 lane:0", "slot:5>lane:0", "앗, 하나 더 구웠네요!\n진열대에 올려 둬요", Y, "drop:Lane:0", "Lane:0"),
+            S("8b", B, Guide.Wait, "", null, "따끈한 냄새가\n손님을 불러요", Y, "arrive:2"),
+            S("9b", B, Guide.Strong, "lane:0 cust:2", "lane:0>cust:2", "냄새를 맡고 손님이 왔어요!\n진열대에서 바로 건네요", Y, "drop:Cust:2", "Cust:2"),
+            S("9c", B, Guide.Wait, "", null, null, 0, "close"),      // 손님이 다 떠나면 마감 → 영수증 (tutorial = 10 저장)
+            S("10a", "receipt", Guide.Light, "home", "home", null, 0, "home"),
+            S("10b", M, Guide.Strong, "buy", "buy", "번 돈으로 강화해요!\n팥 붕어빵이 더 비싸져요", 560, "bought"),
+            S("10bw", M, Guide.Wait, "", null, null, 0, "fx"),        // U01 강화 연출이 끝날 때까지
+            S("10c", M, Guide.Light, "upArrow", "upArrow", "다른 강화도\n여기서 볼 수 있어요", 560, "upopen"),
+        });
+        return l.ToArray();
+    }
+}

@@ -159,6 +159,7 @@ public class Drag
             var t = hit.Value;
             int earned = d.Earned;
             d.Put(t, from, its);
+            d.Tutor?.On(Tutorial.DropEv(t));
             switch (t.To)
             {
                 case To.Trash: Sound.Sfx("trash"); break;

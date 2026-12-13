@@ -7,6 +7,7 @@ public static partial class Popups
 {
     static readonly Color RcInk = Ui.Hex("#5a3a28"), RcDim = Ui.Hex("#9a7a5e"), RcRed = Ui.Hex("#c8423f"), RcCut = Ui.Hex("#c9a27a");
     const float CW = 258;   // 영수증 안쪽 폭 = 300 − 테두리 7 × 2 − 여백 14 × 2
+    public static RectTransform Home;   // 튜토리얼 구멍: 메인으로
 
     public static void Result()
     {
@@ -86,7 +87,7 @@ public static partial class Popups
             stars[i].anchoredPosition += new Vector2(26, -26);
         }
 
-        var home = Big(root, top + 64 + H + 12, "메인으로", false, _ => { Close(); Game.I.ShowMain(); }, true, 45, 300);
+        var home = Home = Big(root, top + 64 + H + 12, "메인으로", false, _ => { Close(); Game.I.ShowMain(); }, true, 45, 300);
 
         // 연출: 마감 종 → 종이 출력(줄이 하나씩) → 도장 쾅 → 별 · 버튼. "메인으로"는 처음부터 눌림
         Sound.Sfx("dayend");
