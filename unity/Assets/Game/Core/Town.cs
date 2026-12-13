@@ -57,8 +57,79 @@ public class Town
         return (p.x + p.seats[i % 2 * 2] * s, p.y + p.seats[i % 2 * 2 + 1] * s);
     }
 
-    // 앉은 주민은 그 구조물 바닥 + 1로 겹침 순서 · 크기 (구조물 앞에 그림)
-    public float SortY(Npc n) => n.SitT >= 0 ? Props[n.Seat / 2].y + 1 : n.Y;
+    // 구조물 i에서 주민 발이 들어가면 안 되는 사각형: 바닥 사각형 + 몸 반 폭 · 발 여유. x0 x1 / y0 뒤 · y1 앞
+    public static (float x0, float x1, float y0, float y1) Box(int i)
+    {
+        var p = Props[i];
+        float s = Scale(p.y);
+        return (p.x - p.fw * s / 2 - 22, p.x + p.fw * s / 2 + 22, p.y - p.fh * s - 6, p.y + 6);
+    }
+    static bool In((float x0, float x1, float y0, float y1) b, float x, float y) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
+
+    // 선분 a→c가 사각형 안(테두리 제외)을 지나는지 (Liang–Barsky)
+    static bool Cross((float x0, float x1, float y0, float y1) b, float ax, float ay, float cx, float cy)
+    {
+        float t0 = 0, t1 = 1;
+        bool Clip(float p, float d, float lo, float hi)
+        {
+            if (Math.Abs(d) < 1e-6f) return p > lo && p < hi;
+            float u = (lo - p) / d, v = (hi - p) / d;
+            t0 = Math.Max(t0, Math.Min(u, v));
+            t1 = Math.Min(t1, Math.Max(u, v));
+            return t0 < t1 - 1e-4f;
+        }
+        return Clip(ax, cx - ax, b.x0, b.x1) && Clip(ay, cy - ay, b.y0, b.y1);
+    }
+
+    static float Dist(float ax, float ay, float bx, float by) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+
+    // 사각형을 도는 가장 짧은 길(모서리 1 ~ 2개)의 첫 모서리
+    static (float x, float y) Around((float x0, float x1, float y0, float y1) b, float px, float py, float tx, float ty)
+    {
+        var c = new[] { (x: b.x0, y: b.y0), (x: b.x1, y: b.y0), (x: b.x1, y: b.y1), (x: b.x0, y: b.y1) };   // 고리 순서
+        var pick = c[0];
+        float best = float.MaxValue;
+        for (int k = 0; k < 4; k++)
+        {
+            if (Dist(px, py, c[k].x, c[k].y) < .01f || Cross(b, px, py, c[k].x, c[k].y)) continue;   // 서 있는 모서리는 건너뜀 (제자리 멈춤 방지)
+            float d0 = Dist(px, py, c[k].x, c[k].y);
+            if (!Cross(b, c[k].x, c[k].y, tx, ty) && d0 + Dist(c[k].x, c[k].y, tx, ty) < best) { best = d0 + Dist(c[k].x, c[k].y, tx, ty); pick = c[k]; }
+            foreach (var j in new[] { (k + 1) % 4, (k + 3) % 4 })
+            {
+                float d = d0 + Dist(c[k].x, c[k].y, c[j].x, c[j].y) + Dist(c[j].x, c[j].y, tx, ty);
+                if (!Cross(b, c[j].x, c[j].y, tx, ty) && d < best) { best = d; pick = c[k]; }
+            }
+        }
+        return pick;
+    }
+
+    // 걷는 길이 보이는 구조물을 지나면 먼저 들를 곳. 앉는 자리처럼 사각형 안의 목표는 그 앞에서 똑바로 들어가고, 안에서 나갈 땐 앞으로
+    (float x, float y)? Detour(float px, float py, float tx, float ty)
+    {
+        for (int i = 0; i < PropCount(bought); i++)
+        {
+            var b = Box(i);
+            bool pin = In(b, px, py), tin = In(b, tx, ty);
+            if (pin && tin) continue;
+            if (pin) return (px, b.y1);
+            if (tin)
+            {
+                if (Math.Abs(px - tx) < .01f && py >= b.y1) continue;   // 앞에서 들어가는 중
+                ty = b.y1;
+                if (!Cross(b, px, py, tx, ty)) return (tx, ty);
+            }
+            if (Cross(b, px, py, tx, ty)) return Around(b, px, py, tx, ty);
+        }
+        return null;
+    }
+
+    // 앉은 주민 · 자리로 들어가고 나오는 주민은 구조물 바닥 + 1로 겹침 순서 (구조물 앞에 그림)
+    public float SortY(Npc n)
+    {
+        if (n.SitT >= 0) return Props[n.Seat / 2].y + 1;
+        for (int i = 0; i < PropCount(bought); i++) if (In(Box(i), n.X, n.Y)) return Props[i].y + 1;
+        return n.Y;
+    }
     public float ScaleOf(Npc n) => Scale(n.SitT >= 0 ? Props[n.Seat / 2].y : n.Y);
 
     float R(float a, float b) => a + (float)Rnd() * (b - a);
@@ -128,7 +199,7 @@ public class Town
         return n;
     }
 
-    // 광장 아무 데나: 보이는 구조물 바닥 사각형 안이면 다시 고름 (10번까지)
+    // 광장 아무 데나: 보이는 구조물 사각형(Box) 안이면 다시 고름 (10번까지)
     (float x, float y) FreeSpot()
     {
         float x = 0, y = 0;
@@ -136,7 +207,7 @@ public class Town
         {
             x = R(Plaza[0], Plaza[1]);
             y = R(Plaza[2], Plaza[3]);
-            if (!Props.Take(PropCount(bought)).Any(p => { float s = Scale(p.y); return Math.Abs(x - p.x) <= p.fw * s / 2 && y <= p.y && y >= p.y - p.fh * s; })) break;
+            if (!Enumerable.Range(0, PropCount(bought)).Any(i => In(Box(i), x, y))) break;
         }
         return (x, y);
     }
@@ -256,6 +327,7 @@ public class Town
                 if (s.wait <= 0) { n.Path.RemoveAt(0); s.then?.Invoke(); }
                 continue;
             }
+            if (Detour(n.X, n.Y, s.x, s.y) is (float, float) w) n.Path.Insert(0, s = (w.x, w.y, -1, null));   // 구조물을 돌아감
             float dx = s.x - n.X, dy = s.y - n.Y, d = (float)Math.Sqrt(dx * dx + dy * dy);
             if (d <= n.V * dt) { n.X = s.x; n.Y = s.y; n.Path.RemoveAt(0); s.then?.Invoke(); }
             else { n.X += dx / d * n.V * dt; n.Y += dy / d * n.V * dt; if (Math.Abs(dx) > 1) n.Dir = Math.Sign(dx); }
