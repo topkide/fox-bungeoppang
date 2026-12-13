@@ -50,6 +50,7 @@ BOXES = {
     "tag":        ("#e0525a", "#e0525a", 0, 8, 0, None),    # .row .tag 빨간 꼬리표
     "note":       ("#fff7e8", "#8a4b16", 1.5, 5, 1, "#d9c3ae"),   # 봉투 쪽지 .tag (그림자 rgba(90,45,30,.25)를 크림 위 색으로)
     "want":       ("#fff7e8", "#8a4b16", 2, 14, 0, None),     # 메인 화면 주민 주문 말풍선 .emo.want (34 × 28)
+    "well":       ("#f2dcb2", "#b98a5e", 2, 16, 0, None),     # 강화 팝업 목록 우물 (목록이 이 틀 안에서 잘림, 2026-12-13)
 }
 
 
@@ -73,6 +74,53 @@ def box(cr, w, h, bg, bc, bw, r, sh, shc):
         rrect(cr, 0, sh, w, h, r); cr.set_source_rgba(*rgb(shc)); cr.fill()
     rrect(cr, 0, 0, w, h, r); cr.set_source_rgba(*rgb(bc)); cr.fill()
     rrect(cr, bw, bw, w - 2 * bw, h - 2 * bw, max(r - bw, 0)); cr.set_source_rgba(*rgb(bg)); cr.fill()
+
+
+def write_fx(borders):
+    """2026-12-13 추가: 목록 그늘 · 고른 칸 테두리 · 강화 연출 조각 (글자 없음)."""
+    # 목록 위 그늘: 위 진함 → 아래 투명 (8 × 14). 아래 그늘은 뒤집어서 씀
+    s, cr = surface(8, 14)
+    g = cairo.LinearGradient(0, 0, 0, 14)
+    g.add_color_stop_rgba(0, *rgb("#5a2d1e")[:3], .32); g.add_color_stop_rgba(1, *rgb("#5a2d1e")[:3], 0)
+    cr.rectangle(0, 0, 8, 14); cr.set_source(g); cr.fill()
+    s.write_to_png(str(OUT / "well_shade.png")); borders["well_shade"] = [0, 0, 0, 0]
+
+    # 고른 그릇 · 통 · 장갑 테두리: 주황 3 + 안쪽 크림 1.5, 가운데 비움 (9칸, 둥글기 14)
+    r = 14; w = h = 2 * r + 4
+    s, cr = surface(w, h)
+    rrect(cr, 0, 0, w, h, r); rrect(cr, 3, 3, w - 6, h - 6, r - 3); cr.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+    cr.set_source_rgba(*rgb("#ff9a2e")); cr.fill()
+    cr.set_fill_rule(cairo.FILL_RULE_WINDING)
+    rrect(cr, 3, 3, w - 6, h - 6, r - 3); rrect(cr, 4.5, 4.5, w - 9, h - 9, r - 4.5); cr.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+    cr.set_source_rgba(*rgb("#fff7e8")); cr.fill()
+    cr.set_fill_rule(cairo.FILL_RULE_WINDING)
+    s.write_to_png(str(OUT / "sel_frame.png")); borders["sel_frame"] = [r * S] * 4
+
+    # 반짝이: 네 갈래 별 32 × 32 (크림 + 주황 테두리)
+    s, cr = surface(32, 32)
+    cr.move_to(16, 1)
+    for a, b in ((19, 13), (31, 16), (19, 19), (16, 31), (13, 19), (1, 16), (13, 13)):
+        cr.line_to(a, b)
+    cr.close_path(); cr.set_source_rgba(*rgb("#fff3b0")); cr.fill_preserve()
+    cr.set_line_width(1.5); cr.set_source_rgba(*rgb("#ff9a2e")); cr.stroke()
+    s.write_to_png(str(OUT / "fx_sparkle.png")); borders["fx_sparkle"] = [0, 0, 0, 0]
+
+    # 빛 고리 64 × 64 (노랑, 퍼지며 사라짐)
+    s, cr = surface(64, 64)
+    cr.arc(32, 32, 28, 0, 2 * math.pi); cr.set_line_width(5); cr.set_source_rgba(*rgb("#ffd84a")); cr.stroke()
+    s.write_to_png(str(OUT / "fx_ring.png")); borders["fx_ring"] = [0, 0, 0, 0]
+
+    # 해금 빛줄기 200 × 200: 12갈래, 가운데 진하고 바깥으로 투명 (천천히 돌림)
+    s, cr = surface(200, 200)
+    g = cairo.RadialGradient(100, 100, 10, 100, 100, 100)
+    g.add_color_stop_rgba(0, *rgb("#fff1b8")[:3], .9); g.add_color_stop_rgba(1, *rgb("#fff1b8")[:3], 0)
+    for i in range(12):
+        a = i * math.pi / 6
+        cr.move_to(100, 100)
+        cr.arc(100, 100, 100, a - .13, a + .13)
+        cr.close_path()
+    cr.set_source(g); cr.fill()
+    s.write_to_png(str(OUT / "fx_rays.png")); borders["fx_rays"] = [0, 0, 0, 0]
 
 
 def surface(w, h):
@@ -175,6 +223,7 @@ def main():
     c.write_to_png(str(OUT / "circle.png"))
     borders["circle"] = [0, 0, 0, 0]
 
+    write_fx(borders)
     glows = write_glows()
 
     (OUT / "borders.json").write_text(json.dumps(borders, indent=1), encoding="utf-8")
