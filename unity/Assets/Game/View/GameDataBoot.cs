@@ -8,9 +8,13 @@ public static class GameDataBoot
     public const string NumbersDir = "data/numbers/", ResourcesDir = "data/resources/";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    public static void Load()
+    static void Boot() => Load(null);
+
+    // region 지역 칸으로 다시 읽음 (null = 처음 지역). 못 읽으면 false + Config 기본값 (처음 지역)
+    public static bool Load(string region)
     {
         Config.Reset();
+        if (region != null) Config.Region = region;
         GameRes.Current = null;
         var missing = new List<string>();
         var numbers = Read(NumbersDir, GameData.NumberTabs, missing);
@@ -18,15 +22,18 @@ public static class GameDataBoot
         if (missing.Count > 0)
         {
             Debug.LogWarning("시트 데이터가 없어서 Config 기본값으로 동작: Resources/" + string.Join(", Resources/", missing) + " (메뉴 붕어빵 > 구글 시트 불러오기)");
-            return;
+            Config.Reset();
+            return region == null;
         }
         var g = GameData.Read(numbers, resources);
         if (g.Errors.Count > 0)
         {
             Debug.LogError($"시트 데이터 오류 {g.Errors.Count}개 → Config 기본값으로 동작\n" + string.Join("\n", g.Errors));
-            return;
+            Config.Reset();
+            return false;
         }
         g.Apply();
+        return true;
     }
 
     static Dictionary<string, string> Read(string dir, string[] tabs, List<string> missing)

@@ -98,6 +98,24 @@ public class GameData
             Flt(town, tw, "townSitMin", v => Config.TownSitMin = v);
             Flt(town, tw, "townSitMax", v => Config.TownSitMax = v);
         }
+        var ramp = Sec(tabs, "BaseConfig", "Ramp");
+        if (Values(ramp) is var rp && rp != null)
+        {
+            if (Int(ramp, rp, "rampEveryDays", v => Config.RampEveryDays = v) <= 0) Errors.Add($"{ramp.Name} / rampEveryDays: 0보다 커야 함");   // 영업일 수를 나눔
+            Int(ramp, rp, "rampMaxSteps", v => Config.RampMaxSteps = v);
+            Flt(ramp, rp, "rampIntervalMul", v => Config.RampIntervalMul = v);
+            Int(ramp, rp, "rampBigOrder", v => Config.RampBigOrder = v);
+            Flt(ramp, rp, "rampTwoKinds", v => Config.RampTwoKinds = v);
+        }
+        var critic = Sec(tabs, "BaseConfig", "Critic");
+        if (Values(critic) is var cr && cr != null)
+        {
+            Int(critic, cr, "criticKinds", v => Config.CriticKinds = v);
+            Flt(critic, cr, "criticWarmAt", v => Config.CriticWarmAt = v);
+            Flt(critic, cr, "criticArriveAfter", v => Config.CriticArriveAfter = v);
+            Flt(critic, cr, "criticPayMul", v => Config.CriticPayMul = v);
+        }
+        ReadMap(tabs);
         var outfitRule = Sec(tabs, "BaseConfig", "OutfitRule");   // 아직 게임에 없음 → 검사만
         if (Values(outfitRule) is var orl && orl != null) { Bool(outfitRule, orl, "outfitStack", null); Bool(outfitRule, orl, "outfitKeepOnMove", null); }
 
@@ -117,6 +135,25 @@ public class GameData
 
     string starter;
     readonly List<UpgradeDef> upgrades = new List<UpgradeDef>();
+    const int MaxMold = 12;   // docs/design-spec.md 원형 틀 조각: 13칸부터는 원판을 키워야 함
+
+    // 지도 (Sub:Map 순서) + 수치 칸이 있는 지역 (BaseConfig에 그 regionId 칸) → 강화 수. 칸이 없는 지역은 '준비 중'
+    void ReadMap(Dictionary<string, List<SheetSection>> tabs)
+    {
+        var s = Sec(tabs, "BaseConfig", "Map");
+        if (s == null || !Cols(s, "Key", "Value")) return;
+        var map = ByKey(s).Select(x => (x.key, s.Get(x.row, "Value"))).ToArray();
+        var ready = new Dictionary<string, int>();
+        foreach (var sec in tabs["BaseConfig"].Where(x => x.Has("Key") && x.Has("Value")))
+        {
+            var id = sec.Rows.Where(r => sec.Get(r, "Key") == "regionId").Select(r => sec.Get(r, "Value")).FirstOrDefault();
+            if (id == null) continue;
+            if (!map.Any(m => m.Item1 == id)) Errors.Add($"{sec.Name} / regionId: {id}이(가) BaseConfig / Map에 없음 (지도로 갈 수 없음)");
+            var up = tabs["Upgrade"].FirstOrDefault(x => x.Title == sec.Title);
+            ready[id] = up == null || !up.Has("Key") ? 0 : up.Rows.Count(r => up.Get(r, "Key") != "");
+        }
+        sets.Add(() => { Config.Map = map; Config.RegionUpgrades = ready; });
+    }
 
     void ReadRegion(SheetSection s)
     {
@@ -144,8 +181,9 @@ public class GameData
         var oMax = Int(s, v, "orderMax", null);
         Flt(s, v, "twoKindsChance", x => Config.TwoKinds = x);
         var st = new[] { Int(s, v, "star1Profit", null), Int(s, v, "star2Profit", null), Int(s, v, "star3Profit", null) };
-        Opt(s, v, "nextRegionGoal");   // 아직 없음: 지역 이동을 만들 때 연결
-        Opt(s, v, "moveRewardGem");
+        Int(s, v, "nextRegionGoal", x => Config.NextRegionGoal = x);
+        Int(s, v, "nextRegionStars", x => Config.NextRegionStars = x);
+        Int(s, v, "moveRewardGem", x => Config.MoveRewardGem = x);
         Flt(s, v, "cookDefaultTime", x => Config.CookDefaultTime = x);
 
         // orderWeight1~N → OrderSize (1개부터 차례로)
@@ -163,7 +201,7 @@ public class GameData
             sets.Add(() => Config.Stars = stars);
         }
         if (open > max) Errors.Add($"{s.Name} / moldStartSlots: moldMaxSlots({max})보다 큼 ({open})");
-        if (max != null && max != Day.Front.Length) Errors.Add($"{s.Name} / moldMaxSlots: 지금은 {Day.Front.Length}만 됨 (틀 그림이 {Day.Front.Length}칸)");
+        if (max > MaxMold) Errors.Add($"{s.Name} / moldMaxSlots: {MaxMold}보다 큼 ({max}). 원판 그림이 {MaxMold}칸까지 (더 많으면 큰 원판이 필요)");
         if (rows > Day.ShelfX.Length) Errors.Add($"{s.Name} / rackRows: {Day.ShelfX.Length}보다 큼 ({rows}). 진열대 줄 자리가 {Day.ShelfX.Length}개");
         if (bags > Day.BagX.Length) Errors.Add($"{s.Name} / bagSlots: {Day.BagX.Length}보다 큼 ({bags}). 봉투 자리가 {Day.BagX.Length}개");
         if (cust > Day.CustX.Length) Errors.Add($"{s.Name} / customerMax: {Day.CustX.Length}보다 큼 ({cust}). 손님 자리가 {Day.CustX.Length}개");
@@ -285,6 +323,7 @@ public class GameData
         foreach (var a in animals) { need.Add(("Customer", a, "normal")); need.Add(("Customer", a, "happy")); }
         foreach (var a in Town.Animals) foreach (var p in new[] { "walk1", "walk2", "stand", "eat" }) need.Add(("Customer", a, p));   // 메인 화면 주민
         need.Add(("Sound", regionId, "-"));
+        need.Add(("Background", regionId, "phone"));
         foreach (var k in SfxKeys) need.Add(("Sound", k, "-"));
 
         var bad = new HashSet<ResRow>();
@@ -304,7 +343,7 @@ public class GameData
     // ── 바뀐 값 목록 (저장 전 파일과 비교) ──────────────────────────
 
     static readonly string[] UnusedSections = { "BaseConfig / OutfitRule", "Outfit / " };
-    static readonly string[] UnusedKeys = { "nextRegionGoal", "moveRewardGem", "buyAnyOrder" };
+    static readonly string[] UnusedKeys = { "buyAnyOrder" };
 
     // "BaseConfig / Alley / dayLength : 120 → 100". 지난번에 있던 강화 Key가 사라졌거나, 게임이 아직 안 쓰는 값이 바뀌면 경고도 남김
     public List<string> Changes(GameData old)
@@ -435,12 +474,5 @@ public class GameData
         if (x == null) return;
         if (!SheetCsv.TryBool(x, out var b)) { Errors.Add($"{s.Name} / {key}: TRUE · FALSE가 아님 ({x})"); return; }
         if (set != null) sets.Add(() => set(b));
-    }
-
-    // 값이 없어도 되는 Key ("-"). 있으면 숫자여야 함
-    void Opt(SheetSection s, Dictionary<string, string> v, string key)
-    {
-        var x = Raw(s, v, key);
-        if (x != null && !SheetCsv.None(x)) Num(s, key, "Value", x, false);
     }
 }

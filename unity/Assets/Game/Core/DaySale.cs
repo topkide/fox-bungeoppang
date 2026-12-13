@@ -24,6 +24,7 @@ public class Customer
     public bool Done;
     public float Leave = -1;   // 팔린 뒤 자리를 비울 때까지 남은 초
     public bool Heart;         // 냄새를 맡고 온 손님 (튜토리얼 ③): 머리 위 하트
+    public bool Critic;        // 평론가: 따끈한 붕어빵만 받고 값 × criticPayMul, 받으면 이 지역 합격
 }
 
 public enum From { Slot, Lane, Top, Bag }
@@ -46,6 +47,8 @@ public partial class Day
     public int WasteN, WasteCost;
     public Func<double> Rnd = new Random().NextDouble;
     MoldSlot kept;   // 틀에서 꺼낸 칸의 사본 (한 번에 하나만 끔)
+    bool criticCame;
+    public bool CriticPassed;   // 오늘 평론가 합격 (영수증 배지)
 
     public float Warmth(Item it) => Math.Max(0, 1 - (T - it.Made) / Config.WarmCoolTime);
     public int Smell() => Math.Min(Shelf.Sum(l => l.Count(it => Warmth(it) > Config.WarmSmellAt)), Config.CustomerMaxSmell);
@@ -128,7 +131,7 @@ public partial class Day
                 return one && !(s.From == From.Lane && s.I == t.I) && lane.Count < P.RackCap() && (lane.Count == 0 || SameItem(lane[0], it));
             default:   // 손님: 주문과 똑같을 때만 (1개 주문은 붕어빵 하나, 여러 개는 봉투째)
                 var c = Cust[t.I];
-                return c != null && !c.Done && Fits(c, items);
+                return c != null && !c.Done && Takes(c, items);
         }
     }
 
@@ -143,6 +146,9 @@ public partial class Day
             default: return Sell(t.I, items);
         }
     }
+
+    // 받는지: 주문과 똑같고, 평론가면 모두 따끈해야 함
+    public bool Takes(Customer c, List<Item> items) => Fits(c, items) && (!c.Critic || items.All(it => Warmth(it) >= Config.CriticWarmAt));
 
     // 봉투 내용이 주문과 정확히 같은지
     public static bool Fits(Customer c, List<Item> items)
@@ -160,13 +166,13 @@ public partial class Day
     public List<OrderLine> NewOrder()
     {
         var menus = P.UnlockedMenus();
-        var w = Config.OrderSize;
+        var w = Order;
         string Pick() => menus[(int)Math.Floor(Rnd() * menus.Count)];
         double r = Rnd() * w.Sum();
         int n = 1;
         while (n < w.Length && r >= w[n - 1]) { r -= w[n - 1]; n++; }
         var a = Pick();
-        if (n > 1 && menus.Count > 1 && Rnd() < Config.TwoKinds)
+        if (n > 1 && menus.Count > 1 && Rnd() < TwoKinds)
         {
             var b2 = a;
             while (b2 == a) b2 = Pick();
@@ -176,7 +182,11 @@ public partial class Day
         return new List<OrderLine> { new OrderLine { Menu = a, N = n } };
     }
 
-    // 붕어빵마다 기본 가격 × 가격 강화 × 온기 보너스, 10원 단위 (JS Math.round)
+    // 평론가 주문: 이 지역에서 연 붕어빵 중 비싼 것부터 n가지를 1개씩
+    public List<OrderLine> CriticOrder() => P.UnlockedMenus().OrderByDescending(m => Config.Menu[m].Price).Take(Config.CriticKinds)
+        .Select(m => new OrderLine { Menu = m, N = 1 }).ToList();
+
+    // 붕어빵마다 기본 가격 × 가격 강화 × 온기 보너스, 10원 단위 (JS Math.round). 평론가는 그 값 × criticPayMul
     public int Sell(int k, List<Item> items)
     {
         var c = Cust[k];
@@ -186,6 +196,7 @@ public partial class Day
             var id = Names.MenuOf(it.Batter, it.Fill);
             double price = Config.Menu[id].Price * (1 + Config.PriceStep * (double)P.PriceLevel(id)) * (1 + Config.WarmBonus * (double)Warmth(it));
             int p = (int)Math.Floor(price / Config.PriceRound + 0.5) * Config.PriceRound;
+            if (c.Critic) p = (int)Math.Round(p * (double)Config.CriticPayMul);
             total += p;
             Sold[id] = (Sold.TryGetValue(id, out var sn) ? sn : 0) + 1;
             SoldAmt[id] = (SoldAmt.TryGetValue(id, out var sa) ? sa : 0) + p;
@@ -193,6 +204,7 @@ public partial class Day
         Earned += total;
         P.Save.money += total;
         c.Done = true;
+        if (c.Critic) CriticPassed = P.Save.Here.critic = true;
         c.Leave = 1.08f;   // 0.7초 뒤 떠나기 시작, 0.38초 동안 사라짐
         return total;
     }
@@ -201,7 +213,7 @@ public partial class Day
     public bool BagFits(int k)
     {
         var c = Cust[k];
-        return c != null && !c.Done && Bags.Any(b => b.Count > 0 && Fits(c, b));
+        return c != null && !c.Done && Bags.Any(b => b.Count > 0 && Takes(c, b));
     }
 
     // 한 프레임: 팔린 손님은 떠나고, 냄새(따끈한 진열 붕어빵)가 많을수록 새 손님이 자주 옴
@@ -216,12 +228,19 @@ public partial class Day
         }
         if (Tutor != null) { Script(); return; }
         if (T >= Config.DayLength) return;
-        SpawnIn -= dt;
         var free = Enumerable.Range(0, Cust.Length).Where(k => Cust[k] == null).ToList();
+        if (CriticDue && !criticCame && T >= Config.CriticArriveAfter)   // 평론가: 빈 자리에 (자리가 날 때까지 보통 손님도 안 옴)
+        {
+            if (free.Count == 0) return;
+            Cust[free[0]] = new Customer { Animal = Config.Animals[(int)Math.Floor(Rnd() * Config.Animals.Length)], Order = CriticOrder(), Critic = true };
+            criticCame = true;
+            return;
+        }
+        SpawnIn -= dt;
         if (SpawnIn > 0 || free.Count == 0) return;
         int at = free[(int)Math.Floor(Rnd() * free.Count)];
         Cust[at] = new Customer { Animal = Config.Animals[(int)Math.Floor(Rnd() * Config.Animals.Length)], Order = NewOrder() };
-        SpawnIn = (float)(Config.CustomerInterval / (1 + Config.CustomerSmellBoost * Smell()) * (1 - Config.CustomerIntervalRandom + Rnd() * 2 * Config.CustomerIntervalRandom));
+        SpawnIn = (float)(Interval / (1 + Config.CustomerSmellBoost * Smell()) * (1 - Config.CustomerIntervalRandom + Rnd() * 2 * Config.CustomerIntervalRandom));
     }
 
     // 튜토리얼 날 대본 손님 (자리, 동물, 팥 붕어빵 개수, 하트): ① 들어오고 firstCustomerDelay 뒤 · ② ①이 떠나면 · ③ 진열하고 1.5초 뒤

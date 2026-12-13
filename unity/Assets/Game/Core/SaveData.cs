@@ -1,25 +1,65 @@
-// 저장 데이터: 프로토타입 localStorage 'fox-bung-proto-v1'과 같은 항목 · 같은 이름 (JSON이 그대로 맞음)
+// 저장 데이터: 프로토타입 localStorage 'fox-bung-proto-v1'과 같은 키. 2026-12-14부터 돈 · 강화는 지역마다 따로 (regions)
 using System;
 using System.Collections.Generic;
+using System.Linq;
+
+// 한 지역의 가게: 돈 · 산 강화 · 영업일 수(난이도) · 명성 별 · 평론가 합격
+[Serializable]
+public class RegionSave
+{
+    public string id;
+    public int money;
+    public List<string> bought = new List<string>();
+    public int days, stars;
+    public bool critic;
+}
 
 [Serializable]
 public class SaveData
 {
-    public int money;
-    public List<string> bought;
+    public string region = Config.FirstRegion;               // 지금 지역 (앱을 켜면 이 지역으로)
+    public List<RegionSave> regions = new List<RegionSave>();   // 가 본 지역
+    public int gems;                                          // 보석: 모든 지역이 같이
     public string reach;
     public bool bgm;
     public bool sfx;
     public int tutorial;   // 첫 튜토리얼: 0 안 함 · 10 첫 영업일 끝남(⑩만 남음) · 99 끝 (Tutorial.DayDone · Done)
 
-    public static SaveData New() => new SaveData
-        { money = Config.StartMoney, bought = new List<string>(), reach = Config.Reach, bgm = true, sfx = true };
+    public static SaveData New() => new SaveData { reach = Config.Reach, bgm = true, sfx = true };
 
-    // 예전 형식이거나 깨진 값 → 쓸 수 있게만 고침. 모르는 강화 id는 다음 지역을 위해 남김. 돈은 재료비로 음수가 될 수 있어 그대로
+    public RegionSave Find(string id) => regions?.Find(r => r.id == id);
+
+    // 지금 지역 저장. 처음 가는 지역이면 startMoney로 만듦 → Config가 그 지역 값일 때 부를 것 (Game이 지역을 바꾸면 먼저 다시 읽음)
+    public RegionSave Here
+    {
+        get
+        {
+            if (regions == null) regions = new List<RegionSave>();
+            var r = Find(region);
+            if (r == null) regions.Add(r = new RegionSave { id = region, money = Config.StartMoney });
+            return r;
+        }
+    }
+
+    // 지금 지역의 돈 · 산 강화 (예전 저장의 money · bought 자리. 속성이라 JSON에는 regions 안에만)
+    public int money { get => Here.money; set => Here.money = value; }
+    public List<string> bought { get => Here.bought; set => Here.bought = value; }
+
+    // 예전 저장(지역 없이 money · bought만) → 골목으로
+    public void Migrate(int oldMoney, List<string> oldBought)
+    {
+        region = Config.FirstRegion;
+        regions = new List<RegionSave> { new RegionSave { id = region, money = oldMoney, bought = oldBought ?? new List<string>() } };
+    }
+
+    // 깨진 값 → 쓸 수 있게만 고침. 모르는 강화 id는 남김. 돈은 재료비로 음수가 될 수 있어 그대로
     public void Sanitize()
     {
-        if (bought == null) bought = new List<string>();
+        if (regions == null) regions = new List<RegionSave>();
+        regions.RemoveAll(r => r == null || string.IsNullOrEmpty(r.id));
+        foreach (var r in regions) if (r.bought == null) r.bought = new List<string>();
+        if (string.IsNullOrEmpty(region)) region = Config.FirstRegion;
         if (reach != "front" && reach != "any") reach = "front";
-        if (tutorial == 0 && bought.Count > 0) tutorial = Tutorial.Done;   // 튜토리얼 전 저장(테스트하던 사람)에겐 띄우지 않음
+        if (tutorial == 0 && regions.Any(r => r.bought.Count > 0)) tutorial = Tutorial.Done;   // 튜토리얼 전 저장(테스트하던 사람)에겐 띄우지 않음
     }
 }

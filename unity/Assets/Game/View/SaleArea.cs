@@ -201,11 +201,21 @@ public class SaleArea
         if (c == null) return;
         var o = c.Order;
         bool one = o.Count == 1 && o[0].N == 1;
-        float H = o.Count > 1 ? 104 : 72;
+        float H = c.Critic ? 112 : o.Count > 1 ? 104 : 72;
         var bub = Ui.Node(v, 12, 82 - H, 84, H, "bubble");
         g.Add(Ui.Glow(bub, Bubble, 0, 0, 84, H));
         Ui.Panel9(bub, Bubble, 60, 29, 0, 0, 84, H);
-        if (one) { var m = Config.Menu[o[0].Menu]; Ui.Bung(bub, m.Batter, m.Fill, 58, 13, 13); }
+        if (c.Critic)   // 평론가 (임시 모습): 말풍선 금테 + 붕어빵마다 김(따끈한 것만 받음) + 머리 위 금별 배지
+        {
+            Ui.Sliced(bub, "critic_frame", 2, 2, 80, H - 19);
+            for (int j = 0; j < o.Count; j++)
+            {
+                var m = Config.Menu[o[j].Menu];
+                Ui.Bung(bub, m.Batter, m.Fill, 40, 16, 12 + 26 * j);
+                Ui.Img(bub, Steam, 58, 7 + 26 * j, 12, 21);
+            }
+        }
+        else if (one) { var m = Config.Menu[o[0].Menu]; Ui.Bung(bub, m.Batter, m.Fill, 58, 13, 13); }
         else
             for (int j = 0; j < o.Count; j++)
             {
@@ -217,6 +227,7 @@ public class SaleArea
         bubble[k] = bub;
         g.Add(Ui.Glow(v, GameRes.Face(c.Animal, "normal"), 0, 79, 96, 111));
         Ui.Img(v, GameRes.Face(c.Animal, c.Done ? "happy" : "normal"), 0, 79, 96, 111);
+        if (c.Critic) Ui.Img(v, "ui/gen/critic_badge", -2, 70, 30, 30);
         if (c.Heart && !c.Done)   // 냄새를 맡고 온 손님: 말풍선 오른쪽 위 하트가 톡
         {
             var heart = Ui.Center(v, 88, 14, 26, 24, 0, "heart");

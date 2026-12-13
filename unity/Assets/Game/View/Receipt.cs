@@ -72,11 +72,14 @@ public static partial class Popups
         tap.anchoredPosition = new Vector2(45, -top);
         tap.sizeDelta = new Vector2(300, H + 136);
 
-        var stamp = Ui.Center(paper, 249, H - 55, 80, 78, -14, "stamp");   // 오른쪽 아래 (right 4, bottom -6), 비스듬히
-        Ui.Img(stamp, "ui/result/ui_receipt_stamp", 0, 0, 80, 78).color = new Color(1, 1, 1, .88f);
+        // 평론가 합격 날은 도장 자리에 금별 배지 (위 끝을 도장과 맞춤: 순이익 금액을 덮지 않게)
+        string sp = d.CriticPassed ? "ui/gen/critic_badge" : "ui/result/ui_receipt_stamp";
+        float sw = d.CriticPassed ? 84 : 80, sh = d.CriticPassed ? 84 : 78, sa = d.CriticPassed ? 1 : .88f, sy = H - 94 + sh / 2;
+        var stamp = Ui.Center(paper, 249, sy, sw, sh, -14, "stamp");   // 오른쪽 아래 (right 4, bottom -6), 비스듬히
+        Ui.Img(stamp, sp, 0, 0, sw, sh).color = new Color(1, 1, 1, sa);
         // 도장 그림자: 프로토타입은 영수증 전체에 drop-shadow라 종이 밖으로 나온 도장 아래에도 그림자 (종이 그림자 바로 위, 진짜 종이 아래)
-        var stampSh = Ui.Center(paper, 249, H - 55 + 6, 80, 78, -14, "stamp-shadow");
-        Ui.Img(stampSh, "ui/result/ui_receipt_stamp", 0, 0, 80, 78).color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .35f * .88f);
+        var stampSh = Ui.Center(paper, 249, sy + 6, sw, sh, -14, "stamp-shadow");
+        Ui.Img(stampSh, sp, 0, 0, sw, sh).color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .35f * sa);
         stampSh.SetSiblingIndex(shadow.transform.GetSiblingIndex() + 1);
 
         var stars = new RectTransform[3];

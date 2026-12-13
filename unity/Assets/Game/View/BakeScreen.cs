@@ -93,9 +93,8 @@ public class BakeScreen
         wheel.Build(WheelArea);
 
         // 앞 테두리 = 탭할 수 있는 앞쪽 3칸 표시. 주황 빛남은 그 뒤에 (못 닿는 칸을 탭하면 Task 4가 잠깐 켬)
-        const string arc = "props/mold/prop_mold_front_arc";
-        ArcGlow = Ui.Glow(layer, arc, CX - 115 * K, CY + 57 * K, 230 * K, 73 * K).rectTransform;
-        Arc = Ui.Img(layer, arc, CX - 115 * K, CY + 57 * K, 230 * K, 73 * K).rectTransform;
+        ArcGlow = FrontArc(layer, true);
+        Arc = FrontArc(layer, false);
         ArcGlow.gameObject.SetActive(false);
         Arc.gameObject.SetActive(d.P.Save.reach == "front");
 
@@ -124,6 +123,24 @@ public class BakeScreen
     }
 
     // 재료 쟁반 (docs/dev/2026-12-13-bake-tray.md): 윗줄 반죽 5개 고정, 아랫줄 부재료(연 것 먼저)는 옆으로 밀어서 더 봄
+    // 앞 테두리 그림은 8칸용(칸 3개 = 135°) → 칸 수가 다르면 왼쪽 · 오른쪽 반을 틀 가운데로 돌려 칸 3개 폭(3 × 360° / N)에 맞춤
+    static RectTransform FrontArc(Transform layer, bool glow)
+    {
+        const string arc = "props/mold/prop_mold_front_arc";
+        var r = Ui.Node(layer, 0, 0, 390, 844, glow ? "arc-glow" : "arc");
+        float turn = 67.5f - 540f / Day.N;
+        for (int s = 0; s < 2; s++)
+        {
+            var pivot = Ui.Center(r, CX, CY, 0, 0, s == 0 ? -turn : turn, "half");   // 틀 가운데
+            var im = glow ? Ui.Glow(pivot, arc, -115 * K, 57 * K, 230 * K, 73 * K) : Ui.Img(pivot, arc, -115 * K, 57 * K, 230 * K, 73 * K);
+            var t = im.rectTransform;
+            t.sizeDelta = new Vector2(t.sizeDelta.x / 2, t.sizeDelta.y);   // 반쪽만
+            t.anchoredPosition += new Vector2(s * t.sizeDelta.x, 0);
+            im.uvRect = new Rect(s * .5f, 0, .5f, 1);
+        }
+        return r;
+    }
+
     void Tray(Transform layer)
     {
         Ui.Part(layer, "ui_panel_next_upgrade", 6, 326, 378, 122, 22);

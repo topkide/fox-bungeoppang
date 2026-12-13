@@ -3,3 +3,10 @@ CustomerId,Key,Name,Weight,비고
 C01,rabbit,토끼,1,굽기 화면 손님이자 메인 화면 주민. Weight가 모두 같으면 똑같은 확률로 옴
 C02,bear,곰,1,-
 C03,cat,고양이,1,-
+,,,,
+,,,,
+Sub:Market,,,,
+CustomerId,Key,Name,Weight,비고
+C01,rabbit,토끼,1,골목과 같은 손님. 시장에만 오는 새 손님은 디자이너 그림이 생기면 추가
+C02,bear,곰,1,-
+C03,cat,고양이,1,-

@@ -46,7 +46,7 @@ public class GameDataTests
     [Test]
     public void DayLength100_Applied()
     {
-        var g = Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "3,dayLength,120,", "3,dayLength,100,"));
+        var g = Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "3,dayLength,120,하루 장사 시간(초),120초", "3,dayLength,100,하루 장사 시간(초),120초"));
         Assert.That(g.Errors, Is.Empty);
         g.Apply();
         Assert.That(Config.DayLength, Is.EqualTo(100));
@@ -56,7 +56,7 @@ public class GameDataTests
     public void Changes_ListsChangedValue()
     {
         var old = Read();
-        var g = Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "3,dayLength,120,", "3,dayLength,100,"));
+        var g = Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "3,dayLength,120,하루 장사 시간(초),120초", "3,dayLength,100,하루 장사 시간(초),120초"));
         Assert.That(g.Changes(old), Is.EqualTo(new[] { "BaseConfig / Alley / dayLength : 120 → 100" }));
     }
 
@@ -68,11 +68,11 @@ public class GameDataTests
 
     [Test]
     public void Error_UnknownUpgradeTarget() =>
-        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "Upgrade", "u_custard,슈크림 붕어빵,unlock,custard,", "u_custard,슈크림 붕어빵,unlock,custardd,")), "Upgrade", "Alley", "u_custard", "custardd");
+        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "Upgrade", "U02,u_custard,슈크림 붕어빵,unlock,custard,", "U02,u_custard,슈크림 붕어빵,unlock,custardd,")), "Upgrade", "Alley", "u_custard", "custardd");
 
     [Test]
     public void Error_OrderWeightCount() =>
-        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "24,orderWeight4,5,4개 사는 손님 비율,5%\r\n", "")), "BaseConfig", "Alley", "orderWeight");
+        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "24,orderWeight4,5,4개 사는 손님 비율,5%\n", "")), "BaseConfig", "Alley", "orderWeight");
 
     [Test]
     public void Error_StarOrder() =>
@@ -80,7 +80,7 @@ public class GameDataTests
 
     [Test]
     public void Error_NotANumber() =>
-        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "3,dayLength,120,", "3,dayLength,abc,")), "BaseConfig", "Alley", "dayLength", "abc");
+        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "3,dayLength,120,하루 장사 시간(초),120초", "3,dayLength,abc,하루 장사 시간(초),120초")), "BaseConfig", "Alley", "dayLength", "abc");
 
     [Test]
     public void Error_DuplicateKey() =>
@@ -88,7 +88,7 @@ public class GameDataTests
 
     [Test]
     public void Error_MissingMappedKey() =>
-        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "11,bagSlots,3,", "11,bagSlotz,3,")), "BaseConfig", "Alley", "bagSlots");
+        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "늘어남\n11,bagSlots,", "늘어남\n11,bagSlotz,")), "BaseConfig", "Alley", "bagSlots");
 
     [Test]
     public void Error_MenuWithoutRegionPrice() =>
@@ -151,13 +151,13 @@ public class GameDataTests
     {
         // Customer 탭의 Key · Name 열을 서로 바꿈 (머리줄 이름으로 찾으므로 결과가 같아야 함)
         var tabs = Fixtures.Numbers();
-        var lines = tabs["Customer"].Split("\r\n").Select(l =>
+        var lines = tabs["Customer"].Split("\n").Select(l =>
         {
             var c = l.Split(',');
             if (c.Length >= 3 && !c[0].StartsWith("Sub:")) (c[1], c[2]) = (c[2], c[1]);
             return string.Join(",", c);
         });
-        tabs["Customer"] = string.Join("\r\n", lines);
+        tabs["Customer"] = string.Join("\n", lines);
         var before = Snap();
         var g = Read(tabs);
         Assert.That(g.Errors, Is.Empty);

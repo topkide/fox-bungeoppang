@@ -27,7 +27,7 @@ public class GameResTests
         var r = GameRes.Read(Fixtures.Resources());
         Assert.That(r.Get("Bungeoppang", "redbean"), Is.Null);              // bungCombo: localPath -
         Assert.That(r.Get("Background", "region01_alley", "original"), Is.Null);   // bgSource
-        Assert.That(r.Get("Sound", "region02_market"), Is.Null);            // FileName -
+        Assert.That(r.Get("Sound", "region03_station"), Is.Null);           // FileName -
         Assert.That(r.Get("Customer", "fox", "happy"), Is.Null);            // 없는 줄
     }
 

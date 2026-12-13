@@ -33,6 +33,7 @@ public partial class Game : MonoBehaviour
         I = this;
         Application.targetFrameRate = 60;
         P = new Progress(Store.Load());
+        LoadSaveRegion();   // 앱을 켜면 마지막 지역으로
 
         var cam = Camera.main;
         if (cam) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Ui.Hex("#e9dcf4"); }
@@ -83,6 +84,36 @@ public partial class Game : MonoBehaviour
     }
 
     public void Persist() => Store.Save(P.Save);
+
+    // 저장의 지역(region)으로 수치 · 리소스를 맞춤 (앱을 켤 때 · 처음부터 다시). 못 읽으면(시트 오류) 기본값 지역으로
+    public void LoadSaveRegion()
+    {
+        if (P.Save.region != Config.Region && !GameDataBoot.Load(P.Save.region)) P.Save.region = Config.Region;
+        _ = P.Save.Here;
+    }
+
+    // 지도에서 지역 바꾸기 (메인에서만): 그 지역 수치 · 리소스를 다시 읽고 저장. 처음 가는 지역이면 보석 선물을 돌려줌, 못 가면 -1
+    // 화면은 ShowRegion이 (이사 연출은 보석이 날아간 뒤에)
+    public int MoveTo(string id)
+    {
+        if (Today != null || Tut.Active || id == Config.Region) return -1;
+        int gift = P.Gift(id);
+        Persist();
+        if (!GameDataBoot.Load(id)) { GameDataBoot.Load(P.Save.region); return -1; }
+        P.Arrive(gift);
+        Persist();
+        return gift;
+    }
+
+    // 지금 지역으로 메인을 새로: 광장 · 주민 · 배경음악 · 배경 · 돈
+    public void ShowRegion()
+    {
+        if (TownView) Destroy(TownView.gameObject);
+        Town = new Town();
+        TownView = TownView.Build(MainLayer, Town);
+        Sound.UpdateBgm();
+        Refresh();
+    }
 
     // 화면 좌표(픽셀, 왼쪽 아래 0) → 무대 px (왼쪽 위 0,0, 아래로 +)
     public static Vector2 ToStage(Vector2 screen)
