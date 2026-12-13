@@ -92,7 +92,6 @@ public class Drag
 
     void Pick()
     {
-        s.SetDrawer(null);
         items = d.Lift(src);
         Sound.Sfx(src.From == From.Slot ? "takeout" : src.From == From.Lane ? "tap" : src.From == From.Top ? "bag" : "fold");   // 봉투째: 입구를 접어서 듦
         Redraw(src);

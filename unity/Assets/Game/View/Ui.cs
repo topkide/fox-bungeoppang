@@ -60,14 +60,44 @@ public static class Ui
     }
 
     // CSS border-image: url(path) slice fill / border stretch — 네 변을 slice px로 잘라 border px 두께로 그림
-    public static Image Panel9(Transform p, string path, int slice, float border, float x, float y, float w, float h)
+    public static Image Panel9(Transform p, string path, int slice, float border, float x, float y, float w, float h) =>
+        Panel9(p, path, Vector4.one * slice, border, x, y, w, h);
+
+    // 네 변이 다른 자르기 (왼, 아래, 오른, 위 그림 px): 위 변이 화면에서 top px, 나머지 변은 같은 비율
+    public static Image Panel9(Transform p, string path, Vector4 slice, float top, float x, float y, float w, float h)
     {
         var im = Node(p, x, y, w, h, path).gameObject.AddComponent<Image>();
-        im.sprite = Art.Border(path, slice, border);
+        im.sprite = Art.Border(path, slice, top);
         im.type = Image.Type.Sliced;
         im.raycastTarget = false;
         im.enabled = im.sprite != null;
         return im;
+    }
+
+    // UI 부품 v2 (ui/common, 모서리만 둥근 박스) 9칸 자르기: 위·왼·오른 = 그림 높이 30%, 아래 = 36% (docs/dev/2026-12-13-ui-parts-v2.md)
+    static readonly Dictionary<string, Vector4> PartCut = new Dictionary<string, Vector4>
+    {
+        ["ui_topbar_bg"] = new Vector4(42, 50, 42, 42),
+        ["ui_counter_pill"] = new Vector4(41, 49, 41, 41),
+        ["ui_progress_frame"] = new Vector4(28, 33, 28, 28),
+        ["ui_progress_fill"] = new Vector4(25, 30, 25, 25),
+        ["ui_panel_next_upgrade"] = new Vector4(59, 71, 59, 59),
+        ["ui_btn_green_normal"] = new Vector4(48, 58, 48, 48),
+        ["ui_btn_orange_normal"] = new Vector4(48, 58, 48, 48),
+        ["ui_btn_gray_disabled"] = new Vector4(48, 58, 48, 48),
+    };
+
+    // UI 부품 v2를 9칸으로: 위 테두리 = 표시 높이 × 0.3 (그림을 그 높이로 줄였을 때와 같은 비율), top을 주면 그 두께
+    public static Image Part(Transform p, string name, float x, float y, float w, float h, float top = 0) =>
+        Panel9(p, "ui/common/" + name, PartCut[name], top > 0 ? top : h * .3f, x, y, w, h);
+
+    // 9칸 진행 바 채움: 0이면 숨기고, 작아도 왼+오른 테두리보다 좁히지 않음 (더 좁으면 모서리가 깨짐)
+    public static void Fill9(Image im, float full, float ratio)
+    {
+        if (im.sprite == null) return;
+        var b = im.sprite.border * 100 / im.sprite.pixelsPerUnit;   // 화면 테두리 (캔버스 100 기준)
+        im.enabled = ratio > 0;
+        im.rectTransform.sizeDelta = new Vector2(Mathf.Max(b.x + b.z, full * Mathf.Min(1, ratio)), im.rectTransform.sizeDelta.y);
     }
 
     // 동그라미 (CSS conic-gradient): 위에서 시계 방향으로 fill만큼 채움
@@ -220,5 +250,23 @@ public class TextShadows : BaseMeshEffect
         all.AddRange(src);
         vh.Clear();
         vh.AddUIVertexTriangleStream(all);
+    }
+}
+
+// 가로 그러데이션 (왼쪽 투명 → 오른쪽 color): 꼭짓점 색으로 그려서 그림이 필요 없음 (재료 쟁반 부재료 줄 오른쪽 흐림)
+public class HFade : MaskableGraphic
+{
+    protected override void OnPopulateMesh(VertexHelper vh)
+    {
+        var r = GetPixelAdjustedRect();
+        Color32 c = color, clear = color;
+        clear.a = 0;
+        vh.Clear();
+        vh.AddVert(new Vector3(r.xMin, r.yMin), clear, Vector2.zero);
+        vh.AddVert(new Vector3(r.xMin, r.yMax), clear, Vector2.zero);
+        vh.AddVert(new Vector3(r.xMax, r.yMax), c, Vector2.zero);
+        vh.AddVert(new Vector3(r.xMax, r.yMin), c, Vector2.zero);
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
     }
 }
