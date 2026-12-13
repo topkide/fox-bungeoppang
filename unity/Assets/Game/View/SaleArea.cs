@@ -60,7 +60,8 @@ public class SaleArea
         Apply(gTrash, false);
         for (int b = 0; b < d.Bags.Length; b++)
         {
-            bagRoot[b] = Base(bags, Day.BagX[b], 731, 70, 102, new Target { To = To.Bag, I = b });   // 위 36은 쌓인 붕어빵까지 잡히게
+            bagRoot[b] = Base(bags, Day.BagX[b], 731, 70, 102, new Target { To = To.Bag, I = b });   // 위 36은 쌓인 붕어빵 그림 자리
+            bagRoot[b].GetComponent<Image>().raycastPadding = new Vector4(0, 0, 0, MoldWheel.CY + 128 * MoldWheel.K - 731);   // 누름은 원형 틀 영역 아래부터 (틀 앞 손잡이를 가리지 않게)
             bagVis[b] = Ui.Center(bagRoot[b], 35, 51, 70, 102, 0, "vis");
             var bs = bagRoot[b].gameObject.AddComponent<DragSource>();
             bs.from = From.Bag; bs.i = b;
