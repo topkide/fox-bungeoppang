@@ -147,6 +147,28 @@ def write_tut(borders):
     s.write_to_png(str(OUT / "tut_hand.png")); borders["tut_hand"] = [0, 0, 0, 0]
 
 
+def write_map(borders):
+    """2026-12-14 추가: 평론가 손님 임시 표시 (금별 배지 · 금테 9칸). 디자이너가 평론가 캐릭터를 그리면 배지는 빼도 됨."""
+    s, cr = surface(48, 48)
+    cr.arc(24, 24, 21, 0, 2 * math.pi); cr.set_source_rgba(*rgb("#ffd84a")); cr.fill_preserve()
+    cr.set_line_width(3); cr.set_source_rgba(*rgb("#b07a1f")); cr.stroke()
+    pts = [(24 + r * math.sin(a * math.pi / 5), 24 - r * math.cos(a * math.pi / 5)) for a, r in zip(range(10), [13, 5.5] * 5)]
+    cr.move_to(*pts[0])
+    for x, y in pts[1:]: cr.line_to(x, y)
+    cr.close_path(); cr.set_source_rgba(*rgb("#fff7e8")); cr.fill()
+    s.write_to_png(str(OUT / "critic_badge.png")); borders["critic_badge"] = [0, 0, 0, 0]
+
+    # 평론가 말풍선 금테: 금색 4 + 안쪽 연노랑 2, 가운데 비움 (9칸, 둥글기 16)
+    r = 16; w = h = 2 * r + 4
+    s, cr = surface(w, h)
+    rrect(cr, 0, 0, w, h, r); rrect(cr, 4, 4, w - 8, h - 8, r - 4); cr.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+    cr.set_source_rgba(*rgb("#e8b100")); cr.fill()
+    rrect(cr, 4, 4, w - 8, h - 8, r - 4); rrect(cr, 6, 6, w - 12, h - 12, r - 6)
+    cr.set_source_rgba(*rgb("#fff3b0")); cr.fill()
+    cr.set_fill_rule(cairo.FILL_RULE_WINDING)
+    s.write_to_png(str(OUT / "critic_frame.png")); borders["critic_frame"] = [r * S] * 4
+
+
 def surface(w, h):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, round(w * S), round(h * S))
     cr = cairo.Context(s)
@@ -249,6 +271,7 @@ def main():
 
     write_fx(borders)
     write_tut(borders)
+    write_map(borders)
     glows = write_glows()
 
     (OUT / "borders.json").write_text(json.dumps(borders, indent=1), encoding="utf-8")
