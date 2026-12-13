@@ -1,0 +1,281 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+// 첫 튜토리얼 (docs/dev/2026-12-13-tutorial.md 4절): 단계 표 · 튜토리얼 날 규칙 · 저장
+public class TutorialTests
+{
+    static (SaveData s, Progress p, Tutorial t) Fresh()
+    {
+        var s = SaveData.New();
+        return (s, new Progress(s), new Tutorial(s));
+    }
+
+    // 화면이 하는 일을 흉내: Day에 행동 → 튜토리얼에 알림 (MoldWheel.Tap · BakeScreen 고르기 · Drag.Drop과 같은 알림)
+    class Play
+    {
+        public Day D;
+        public Tutorial T;
+        public bool Pick(string kind, string id) => D.Choose(kind, id) && T.On(Tutorial.PickEv(kind, id));
+        public bool Tap(int i) => T.On(Tutorial.TapEv(D.Tap(i), i));
+        public bool Move(From f, int i, To to, int j)
+        {
+            var src = new Src { From = f, I = i };
+            var tg = new Target { To = to, I = j };
+            var its = D.Lift(src);
+            if (!D.CanDrop(tg, src, its)) { D.Unlift(src, its); return false; }
+            D.Put(tg, src, its);
+            return T.On(Tutorial.DropEv(tg));
+        }
+        public void Run(float s) { for (float x = 0; x < s; x += .1f) D.Advance(.1f); }
+        public void Until(string id, float max = 60)
+        {
+            for (float x = 0; x < max && T.Step?.Id != id; x += .1f) D.Advance(.1f);
+            Assert.That(T.Step?.Id, Is.EqualTo(id));
+        }
+    }
+
+    static Play Enter(Tutorial t, Progress p)
+    {
+        Assert.That(t.On("enter"));
+        return new Play { D = new Day(p, t), T = t };
+    }
+
+    // ① ~ ⑥ (첫 붕어빵을 손님①에게 건넴)까지
+    static void FirstBung(Play g)
+    {
+        g.Until("2a");
+        Assert.That(g.Pick("batter", "flour"));
+        Assert.That(g.Tap(4));
+        Assert.That(g.Pick("fill", "redbean"));
+        Assert.That(g.Tap(4));
+        Assert.That(g.Pick("glove", null));
+        Assert.That(g.Tap(4));
+        Assert.That(g.T.Step.Id, Is.EqualTo("4c"));
+        g.Until("5a");
+        Assert.That(g.Tap(4));
+        g.Until("6");
+    }
+
+    [Test]
+    public void FullRun_GoesTo10ThenTo99()
+    {
+        var (s, p, t) = Fresh();
+        s.money = 50;   // 튜토리얼 날을 시작하면 200으로
+        Assert.That(t.Step.Id, Is.EqualTo("1"));
+        var g = Enter(t, p);
+        Assert.That(s.money, Is.EqualTo(200));
+        FirstBung(g);
+        Assert.That(g.Move(From.Slot, 4, To.Cust, 0));
+
+        // ⑦ 2개 주문 → 3칸 굽기 → 봉투에 2개 → 봉투째
+        g.Until("7a");
+        Assert.That(g.D.Cust[1].Animal, Is.EqualTo("bear"));
+        Assert.That(g.D.Cust[1].Order.Single().N, Is.EqualTo(2));
+        Assert.That(g.Pick("batter", "flour"));
+        foreach (var k in new[] { 4, 3, 5 }) Assert.That(g.Tap(k), "부음 " + k);
+        Assert.That(g.Pick("fill", "redbean"));
+        foreach (var k in new[] { 4, 3, 5 }) Assert.That(g.Tap(k), "팥 " + k);
+        Assert.That(g.Pick("glove", null));
+        foreach (var k in new[] { 4, 3, 5 }) Assert.That(g.Tap(k), "덮음 " + k);
+        foreach (var k in new[] { 4, 3, 5 })
+        {
+            g.Until("7e" + k);
+            Assert.That(g.Tap(k), "뒤집음 " + k);
+        }
+        g.Until("7f4");
+        Assert.That(g.Move(From.Slot, 4, To.Bag, 0));
+        Assert.That(g.Move(From.Slot, 3, To.Bag, 0));
+        Assert.That(g.Move(From.Bag, 0, To.Cust, 1));
+
+        // ⑧ 남은 1개 진열 → ⑨ 하트 손님에게 진열대에서
+        Assert.That(t.Step.Id, Is.EqualTo("8a"));
+        Assert.That(g.Move(From.Slot, 5, To.Lane, 0));
+        g.Until("9b");
+        Assert.That(g.D.Cust[2].Heart);
+        Assert.That(g.Move(From.Lane, 0, To.Cust, 2));
+        Assert.That(t.Step.Id, Is.EqualTo("9c"));
+        g.Run(2);
+        Assert.That(g.D.Closed);
+        Assert.That(t.On("close"));
+        Assert.That(s.tutorial, Is.EqualTo(Tutorial.DayDone));
+        Assert.That(s.money, Is.GreaterThanOrEqualTo(Config.Upgrades[0].Cost), "U01을 살 수 있음");
+
+        // ⑩ 영수증 → 메인 → 강화하기 → 화살표 → 강화 팝업
+        Assert.That(t.Step.Screen, Is.EqualTo("receipt"));
+        Assert.That(t.On("home"));
+        Assert.That(t.Step.Id, Is.EqualTo("10b"));
+        Assert.That(p.Buy(p.NextUpgrade()));
+        Assert.That(t.On("bought"));
+        Assert.That(t.On("fx"));
+        Assert.That(t.Step.Id, Is.EqualTo("10c"));
+        Assert.That(t.On("upopen"));
+        Assert.That(t.Active, Is.False);
+        Assert.That(s.tutorial, Is.EqualTo(Tutorial.Done));
+    }
+
+    [Test]
+    public void WrongActions_DoNotAdvance()
+    {
+        var (s, p, t) = Fresh();
+        Assert.That(t.On("pick:batter:flour"), Is.False);   // ① 굽기 화면부터
+        var g = Enter(t, p);
+        g.Until("2a");
+        Assert.That(g.Pick("glove", null), Is.False);       // 장갑을 먼저 고름
+        Assert.That(t.Step.Id, Is.EqualTo("2a"));
+        Assert.That(g.Pick("batter", "flour"));
+        Assert.That(g.Tap(3), Is.False);                     // 구멍 밖 칸
+        Assert.That(t.Step.Id, Is.EqualTo("2b"));
+        Assert.That(g.Tap(4));
+        Assert.That(g.Pick("glove", null), Is.False);        // 팥보다 장갑 먼저
+        Assert.That(t.On("enter"), Is.False);
+        Assert.That(t.Step.Id, Is.EqualTo("3a"));
+    }
+
+    [Test]
+    public void TutDay_NoRandomCustomers_ClockStops()
+    {
+        var (s, p, t) = Fresh();
+        var d = Enter(t, p).D;
+        for (int k = 0; k < 2000; k++) d.Advance(.1f);   // 200초 > dayLength
+        Assert.That(d.T, Is.GreaterThan(Config.DayLength));
+        Assert.That(d.TimeUp, Is.False);
+        Assert.That(d.TimeLeft, Is.EqualTo(1));
+        Assert.That(d.Closed, Is.False);
+        Assert.That(d.Cust[0].Animal, Is.EqualTo("rabbit"));
+        Assert.That(d.Cust[0].Order.Single().Menu, Is.EqualTo(Config.StarterMenu));
+        Assert.That(d.Cust[0].Order.Single().N, Is.EqualTo(1));
+        Assert.That(d.Cust[1], Is.Null);
+        Assert.That(d.Cust[2], Is.Null);
+    }
+
+    [Test]
+    public void TutDay_FirstCustomerAfterDelay()
+    {
+        var (s, p, t) = Fresh();
+        var d = Enter(t, p).D;
+        while (d.T < Config.FirstCustomerDelay - .06f) d.Advance(.05f);   // Advance는 한 번에 0.1초까지
+        Assert.That(d.Cust[0], Is.Null);
+        Assert.That(t.Step.Id, Is.EqualTo("2"));
+        d.Advance(.1f);
+        Assert.That(t.Step.Id, Is.EqualTo("2a"));
+        Assert.That(d.Cust[0], Is.Not.Null);
+        Assert.That(d.Cust[0].Heart, Is.False);
+    }
+
+    [Test]
+    public void TutDay_ClosesWhenThreeScriptedCustomersLeave()
+    {
+        var (s, p, t) = Fresh();
+        var d = new Day(p, t);
+        Item Bung() => new Item { Batter = "flour", Fill = new List<string> { "redbean" }, Made = d.T };
+        void Run(float sec) { for (float x = 0; x < sec; x += .1f) d.Advance(.1f); }
+
+        Run(1);
+        d.Sell(0, new List<Item> { Bung() });
+        Run(1.2f);
+        Assert.That(d.Cust[0], Is.Null);
+        Assert.That(d.Cust[1].Animal, Is.EqualTo("bear"));
+        d.Sell(1, new List<Item> { Bung(), Bung() });
+        Run(5);
+        Assert.That(d.Cust[2], Is.Null, "③은 진열한 뒤에");
+        Assert.That(d.Closed, Is.False);
+        d.Shelf[0].Add(Bung());
+        Run(1.4f);
+        Assert.That(d.Cust[2], Is.Null);
+        Run(.2f);
+        Assert.That(d.Cust[2].Animal, Is.EqualTo("cat"));
+        Assert.That(d.Cust[2].Heart);
+        d.Sell(2, d.Lift(new Src { From = From.Lane, I = 0 }));
+        Run(1.2f);
+        Assert.That(d.Closed);
+    }
+
+    [Test]
+    public void TutDay_DropOnlyWhereStepSays()
+    {
+        var (s, p, t) = Fresh();
+        var g = Enter(t, p);
+        FirstBung(g);
+        var src = new Src { From = From.Slot, I = 4 };
+        var its = g.D.Lift(src);
+        Assert.That(g.D.CanDrop(new Target { To = To.Trash }, src, its), Is.False, "버리기 없음");
+        Assert.That(g.D.CanDrop(new Target { To = To.Bag, I = 0 }, src, its), Is.False);
+        Assert.That(g.D.CanDrop(new Target { To = To.Lane, I = 0 }, src, its), Is.False);
+        Assert.That(g.D.CanDrop(new Target { To = To.Cust, I = 0 }, src, its));
+    }
+
+    [Test]
+    public void NormalDay_Unchanged()
+    {
+        var (s, p, t) = Fresh();
+        s.money = 50;
+        var d = new Day(p);
+        Assert.That(s.money, Is.EqualTo(50));
+        Assert.That(d.CanDrop(new Target { To = To.Trash }, new Src { From = From.Lane }, new List<Item> { new Item { Batter = "flour", Fill = new List<string>() } }));
+        d.T = Config.DayLength;
+        Assert.That(d.TimeUp);
+    }
+
+    [Test]
+    public void KilledMidDay_StartsAgainFrom1_With200()
+    {
+        var (s, p, t) = Fresh();
+        var g = Enter(t, p);
+        g.Until("2a");
+        g.Pick("batter", "flour");
+        g.Tap(4);
+        Assert.That(s.money, Is.LessThan(200));
+        Assert.That(s.tutorial, Is.EqualTo(0), "영업 중엔 저장하지 않음");
+        var again = new Tutorial(s);
+        Assert.That(again.Step.Id, Is.EqualTo("1"));
+        Assert.That(again.On("enter"));
+        new Day(p, again);
+        Assert.That(s.money, Is.EqualTo(200));
+    }
+
+    [Test]
+    public void AfterReceipt_StartsAt10_EndedStaysOff()
+    {
+        var s = SaveData.New();
+        s.tutorial = Tutorial.DayDone;
+        Assert.That(new Tutorial(s).Step.Id, Is.EqualTo("10b"));
+        s.bought.Add(Config.Upgrades[0].Id);   // U01을 사고 강화 팝업을 열기 전에 끔
+        Assert.That(new Tutorial(s).Step.Id, Is.EqualTo("10c"));
+        s.tutorial = Tutorial.Done;
+        Assert.That(new Tutorial(s).Active, Is.False);
+        Assert.That(new Tutorial(s).Step, Is.Null);
+        Assert.That(new Tutorial(s).On("enter"), Is.False);
+    }
+
+    [Test]
+    public void Sanitize_OldSaveWithBought_Skips()
+    {
+        var old = SaveData.New();
+        old.bought.Add("p_redbean1");
+        old.Sanitize();
+        Assert.That(old.tutorial, Is.EqualTo(Tutorial.Done));
+        var fresh = SaveData.New();
+        fresh.Sanitize();
+        Assert.That(fresh.tutorial, Is.EqualTo(0));
+        var mid = SaveData.New();
+        mid.tutorial = Tutorial.DayDone;
+        mid.bought.Add("p_redbean1");
+        mid.Sanitize();
+        Assert.That(mid.tutorial, Is.EqualTo(Tutorial.DayDone));
+    }
+
+    [Test]
+    public void Steps_AreWellFormed()
+    {
+        var ids = Tutorial.Steps.Select(x => x.Id).ToList();
+        Assert.That(ids, Is.Unique);
+        foreach (var x in Tutorial.Steps)
+        {
+            Assert.That(new[] { "main", "bake", "receipt" }, Does.Contain(x.Screen), x.Id);
+            Assert.That(x.Next, Is.Not.Empty, x.Id);
+            if (x.Kind != Guide.Wait) Assert.That(x.Holes, Is.Not.Empty, x.Id);
+            if (x.Line != null) Assert.That(x.Line.Split('\n').Length, Is.LessThanOrEqualTo(2), x.Id);
+        }
+    }
+}

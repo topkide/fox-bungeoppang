@@ -40,10 +40,13 @@ public partial class Day   // 팔기 부분은 DaySale.cs
     public int Net => Earned - Spent;
     public bool Paused;
     public (HashSet<string> batters, HashSet<string> fills) Unlocked;
+    public readonly Tutorial Tutor;    // 튜토리얼 날(첫 영업일)이면 있음: 대본 손님 · 시계 멈춤 · 놓을 곳 제한 (DaySale · DayEnd)
 
-    public Day(Progress p)
+    public Day(Progress p, Tutorial tutor = null)
     {
         P = p;
+        Tutor = tutor;
+        if (tutor != null) p.Save.money = Config.StartMoney;   // 굽다가 끄고 다시 해도 돈이 줄지 않게
         Unlocked = p.UnlockedIngredients();
         var first = Config.Menu[p.UnlockedMenus()[0]];   // StarterMenu는 늘 열림
         LastBatter = first.Batter;
@@ -107,6 +110,7 @@ public partial class Day   // 팔기 부분은 DaySale.cs
             s.P = Math.Min(1, s.P + dt / s.T);
             if (s.P >= 1) done.Add(i);
         }
+        Tutor?.Check(this);
         return done;
     }
 

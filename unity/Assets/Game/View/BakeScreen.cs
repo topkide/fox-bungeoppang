@@ -14,7 +14,8 @@ public class BakeScreen
     static readonly Color ClockOrange = Ui.Hex("#ffb347"), ClockRed = Ui.Hex("#e0525a");
 
     readonly Day d;
-    public RectTransform Arc, ArcGlow, Glove;
+    public RectTransform Arc, ArcGlow, Glove, Pause;
+    public readonly Dictionary<string, RectTransform> Picks = new Dictionary<string, RectTransform>();   // 튜토리얼 구멍: "bowl:flour" · "tub:redbean"
     public Transform Cust, Shelf, Bags;   // 손님 · 진열대 · 봉투 레이어 (SaleArea가 채움)
     public SaleArea Sale;
     public Drag Drag;
@@ -82,7 +83,7 @@ public class BakeScreen
         Ui.Disc(layer, 300, 20, 26, Ui.Hex("#6b3f2a"));
         Ui.Disc(layer, 303, 23, 20, Ui.Hex("#fff1d6"));
         clock = Ui.Disc(layer, 303, 23, 20, ClockOrange);
-        var pause = Ui.Btn(layer, 338, 8, 44, 44, Popups.Pause).transform;
+        var pause = Pause = (RectTransform)Ui.Btn(layer, 338, 8, 44, 44, () => { if (d.Tutor != null) Tween.Shake(Pause); else Popups.Pause(); }).transform;   // 튜토리얼 날은 멈추지 않음
         Ui.Img(pause, "ui/baking/ui_btn_pause", 0, 0, 44, 44);
 
         Cust = Ui.Node(layer, 0, 0, 390, 844, "cust");
@@ -112,7 +113,7 @@ public class BakeScreen
         Bags = Ui.Node(layer, 0, 0, 390, 844, "bags");
         Sale = new SaleArea(d);
         Sale.Build(Cust, Shelf, trash, Bags);
-        Glove = (RectTransform)Ui.Btn(layer, 312, 768, 64, 64, () => { d.Choose("glove", null); DrawPick(); }).transform;
+        Glove = (RectTransform)Ui.Btn(layer, 312, 768, 64, 64, () => { d.Choose("glove", null); DrawPick(); d.Tutor?.On(Tutorial.PickEv("glove", null)); }).transform;
         glovePic = new Pickable(Glove, "ui/baking/ui_btn_glove", 0, 0, 64, 64, false);
         Fx = Ui.Node(layer, 0, 0, 390, 844, "fx");         // 떠오르는 글자 (끄는 그림 아래, 나머지 위)
         Ghost = Ui.Node(layer, 0, 0, 390, 844, "ghost");
@@ -157,7 +158,8 @@ public class BakeScreen
     {
         bool ok = (kind == "batter" ? d.Unlocked.batters : d.Unlocked.fills).Contains(id);
         System.Func<string, string> pic = kind == "batter" ? GameRes.Bowl : GameRes.Tub;
-        var b = Ui.Btn(p, x, y, 56, 48, () => { if (d.Choose(kind, id)) DrawPick(); }, !ok).transform;
+        var b = Ui.Btn(p, x, y, 56, 48, () => { if (d.Choose(kind, id)) { DrawPick(); d.Tutor?.On(Tutorial.PickEv(kind, id)); } }, !ok).transform;
+        Picks[(kind == "batter" ? "bowl:" : "tub:") + id] = (RectTransform)b;
         if (ok) items.Add((kind, id, new Pickable(b, pic(id), 0, 0, 56, 48, true)));
         else Ui.Contain(b, pic("locked"), 0, 0, 56, 48);   // 잠긴 것은 빛나지 않음
     }

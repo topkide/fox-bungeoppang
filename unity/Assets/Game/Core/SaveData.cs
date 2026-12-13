@@ -10,6 +10,7 @@ public class SaveData
     public string reach;
     public bool bgm;
     public bool sfx;
+    public int tutorial;   // 첫 튜토리얼: 0 안 함 · 10 첫 영업일 끝남(⑩만 남음) · 99 끝 (Tutorial.DayDone · Done)
 
     public static SaveData New() => new SaveData
         { money = Config.StartMoney, bought = new List<string>(), reach = Config.Reach, bgm = true, sfx = true };
@@ -19,5 +20,6 @@ public class SaveData
     {
         if (bought == null) bought = new List<string>();
         if (reach != "front" && reach != "any") reach = "front";
+        if (tutorial == 0 && bought.Count > 0) tutorial = Tutorial.Done;   // 튜토리얼 전 저장(테스트하던 사람)에겐 띄우지 않음
     }
 }

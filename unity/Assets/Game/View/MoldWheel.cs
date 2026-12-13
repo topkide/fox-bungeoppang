@@ -113,6 +113,8 @@ public class MoldWheel
         if (arcGlow > 0 && (arcGlow -= Time.deltaTime) <= 0) s.ArcGlow.gameObject.SetActive(false);
     }
 
+    public RectTransform Slot(int i) => slot[i];
+
     // 칸 i의 화면 가운데 (끌어낸 붕어빵이 돌아갈 곳)
     public Vector2 SlotCenter(int i)
     {
@@ -124,6 +126,7 @@ public class MoldWheel
     {
         int spent = d.Spent;
         var r = d.Tap(i);
+        d.Tutor?.On(Tutorial.TapEv(r, i));
         if (d.Spent > spent)   // 재료비: 칸 위에 빨간 '-n', 칸마다 마지막 것만
         {
             if (cost[i]) Object.Destroy(cost[i].gameObject);
@@ -198,7 +201,7 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
         if (d.Paused) return;   // 누른 채 일시정지되면 돌리지 않음
         var p = Game.ToStage(e.position);
         if (!drag && Vector2.Distance(p, downP) > 7) drag = true;
-        if (!drag) return;
+        if (!drag || d.Tutor != null) return;   // 튜토리얼 날은 틀을 돌리지 않음 (앞 3칸만 씀)
         var now = Ang(p);
         d.Turn(Day.DeltaAngle(a, now));   // 왼쪽 아래(±180°)를 지나도 한 바퀴 튀지 않음
         a = now;

@@ -217,6 +217,12 @@ public class SaleArea
         bubble[k] = bub;
         g.Add(Ui.Glow(v, GameRes.Face(c.Animal, "normal"), 0, 79, 96, 111));
         Ui.Img(v, GameRes.Face(c.Animal, c.Done ? "happy" : "normal"), 0, 79, 96, 111);
+        if (c.Heart && !c.Done)   // 냄새를 맡고 온 손님: 말풍선 오른쪽 위 하트가 톡
+        {
+            var heart = Ui.Center(v, 88, 14, 26, 24, 0, "heart");
+            Ui.Img(heart, "ui/common/ui_heart", 0, 0, 26, 24);
+            Tween.Keys(heart, .4f, Vector2.zero, Vector2.one * 1.3f, Vector2.one);
+        }
         Apply(g, onCust[k]);
     }
 
@@ -281,6 +287,7 @@ public class SaleArea
 
     public RectTransform Vis(Target t) => t.To == To.Cust ? custVis[t.I] : t.To == To.Lane ? laneVis[t.I] : t.To == To.Bag ? bagVis[t.I] : trashVis;
     public RectTransform LaneRoot(int k) => laneRoot[k];
+    public RectTransform CustRoot(int k) => custRoot[k];
     public RectTransform BagRoot(int b) => bagRoot[b];
 }
 

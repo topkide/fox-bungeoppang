@@ -9,6 +9,7 @@ public class MainScreen
     public RawImage Fox;
     public Text Money;            // 강화 연출이 돈을 세면서 줄임
     public RectTransform NextBar;   // 다음 강화 바 내용 (강화 연출이 산 것을 잠깐 남기고 새 것을 올림)
+    public RectTransform Make, Buy, Arrow;   // 튜토리얼 구멍: 붕어빵 만들기 · 강화하기 · 다음 강화 바 화살표 아이콘
     StripAnim foxAnim;
     bool foxBaking;
 
@@ -60,7 +61,8 @@ public class MainScreen
         Ui.Btn(root, 8, 688, 374, 66, Popups.Upgrades);   // 바 어디를 눌러도 강화 창 ('강화하기' 버튼은 위에 있어서 따로 동작)
         var bar = NextBar = Ui.Node(root, 0, 0, 390, 844, "next");
         var nu = p.NextUpgrade();
-        var arrow = Ui.Node(bar, 14, 694, 54, 54, "arrow");
+        var arrow = Arrow = Ui.Node(bar, 14, 694, 54, 54, "arrow");
+        Buy = null;
         Ui.Img(arrow, "ui/common/ui_btn_square_small", 0, 0, 54, 54);
         if (nu != null)
         {
@@ -76,6 +78,7 @@ public class MainScreen
 
             RectTransform buy = null;
             buy = (RectTransform)Ui.Btn(bar, 270, 694, 106, 54, () => { if (!UpgradeFx.Buy(nu, buy, arrow, bar)) Tween.Shake(buy); }, !ok).transform;
+            Buy = buy;
             Ui.Part(buy, ok ? "ui_btn_green_normal" : "ui_btn_gray_disabled", 0, 0, 106, 54);
             Ui.Outline(Ui.Txt(buy, "강화하기", 0, 7, 106, 16, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShGreen);
             Ui.Img(buy, "ui/icons/icon_coin", 30, 27, 15, 15);
@@ -92,7 +95,7 @@ public class MainScreen
         Ui.Img(deco, "ui/common/ui_btn_square_small", 0, 0, 70, 70);
         Ui.Img(deco, "ui/icons/icon_deco", 12, 7, 46, 28);
         Ui.Txt(deco, "꾸미기", 0, 43, 70, 14, TextAnchor.MiddleCenter);
-        var go = Ui.Btn(root, 86, 762, 296, 72, () => Game.I.StartDay()).transform;
+        var go = Make = (RectTransform)Ui.Btn(root, 86, 762, 296, 72, () => Game.I.StartDay()).transform;
         Ui.Part(go, "ui_btn_orange_normal", 0, 0, 296, 72);
         Ui.Img(go, "ui/icons/icon_mold", 16, 10, 40, 44);
         Ui.Outline(Ui.Txt(go, "붕어빵 만들기", 60, 21, 220, 24, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShBrown);

@@ -15,6 +15,9 @@ public partial class Game : MonoBehaviour
     [System.NonSerialized] public TownView TownView;
     [System.NonSerialized] public Day Today;        // 굽는 중이면 그날 영업, 메인이면 null
     [System.NonSerialized] public BakeScreen Bake;
+    [System.NonSerialized] public TutorialLayer TutLayer;
+    Tutorial tut;
+    public Tutorial Tut => tut != null && tut.Save == P.Save ? tut : (tut = new Tutorial(P.Save));   // 처음부터 다시(새 저장)면 새로
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -70,6 +73,13 @@ public partial class Game : MonoBehaviour
         Sound.UpdateBgm();
         Main = new MainScreen();
         Main.Render();
+        ShowTutorial();
+    }
+
+    // 첫 튜토리얼이 남았으면 안내 층 (끝나면 층이 스스로 사라짐)
+    void ShowTutorial()
+    {
+        if (Tut.Active && !TutLayer) TutLayer = TutorialLayer.Build(Stage);
     }
 
     public void Persist() => Store.Save(P.Save);
@@ -100,6 +110,7 @@ public partial class Game : MonoBehaviour
         if (Today == null || Today.Over) return;
         Bake.Drag.Cancel();
         Today.Finish();
+        Today.Tutor?.On("close");   // 튜토리얼 날 끝 → tutorial = 10 (아래에서 저장)
         Persist();
         Popups.Result();
     }
@@ -112,7 +123,9 @@ public partial class Game : MonoBehaviour
 
     public void StartDay()
     {
-        Today = new Day(P);
+        var first = Tut.Active && P.Save.tutorial < Tutorial.DayDone ? Tut : null;   // 첫 영업일 = 튜토리얼 날
+        first?.On("enter");
+        Today = new Day(P, first);
         MainLayer.gameObject.SetActive(false);
         BakeLayer = Ui.Node(Stage, 0, 0, 390, 844, "Bake");
         PopLayer.SetAsLastSibling();
@@ -127,6 +140,7 @@ public partial class Game : MonoBehaviour
         Today = null;
         Bake = null;
         MainLayer.gameObject.SetActive(true);
+        Tut.On("home");
         Refresh();   // 오늘 쓴 재료비가 반영된 돈을 저장하고 다시 그림
     }
 
@@ -136,5 +150,6 @@ public partial class Game : MonoBehaviour
         Persist();
         Main.Render();
         if (Popups.IsOpen("up")) Popups.Upgrades();
+        ShowTutorial();
     }
 }

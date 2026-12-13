@@ -23,6 +23,7 @@ public class Customer
     public List<OrderLine> Order;
     public bool Done;
     public float Leave = -1;   // 팔린 뒤 자리를 비울 때까지 남은 초
+    public bool Heart;         // 냄새를 맡고 온 손님 (튜토리얼 ③): 머리 위 하트
 }
 
 public enum From { Slot, Lane, Top, Bag }
@@ -113,6 +114,7 @@ public partial class Day
 
     public bool CanDrop(Target t, Src s, List<Item> items)
     {
+        if (Tutor != null && !Tutor.AllowsDrop(t)) return false;   // 튜토리얼 날: 그 단계가 정한 곳만 (버리기 없음)
         bool one = s.From != From.Bag;
         var it = items[0];
         switch (t.To)
@@ -212,6 +214,7 @@ public partial class Day
             c.Leave -= dt;
             if (c.Leave <= 0) Cust[k] = null;
         }
+        if (Tutor != null) { Script(); return; }
         if (T >= Config.DayLength) return;
         SpawnIn -= dt;
         var free = Enumerable.Range(0, Cust.Length).Where(k => Cust[k] == null).ToList();
@@ -219,5 +222,23 @@ public partial class Day
         int at = free[(int)Math.Floor(Rnd() * free.Count)];
         Cust[at] = new Customer { Animal = Config.Animals[(int)Math.Floor(Rnd() * Config.Animals.Length)], Order = NewOrder() };
         SpawnIn = (float)(Config.CustomerInterval / (1 + Config.CustomerSmellBoost * Smell()) * (1 - Config.CustomerIntervalRandom + Rnd() * 2 * Config.CustomerIntervalRandom));
+    }
+
+    // 튜토리얼 날 대본 손님 (자리, 동물, 팥 붕어빵 개수, 하트): ① 들어오고 firstCustomerDelay 뒤 · ② ①이 떠나면 · ③ 진열하고 1.5초 뒤
+    public static readonly (int seat, string animal, int n, bool heart)[] TutCust = { (0, "rabbit", 1, false), (1, "bear", 2, false), (2, "cat", 1, true) };
+    public const float TutSmellWait = 1.5f;
+    public int TutNext;        // 다음에 올 대본 손님
+    float shelvedAt = -1;      // 처음 진열한 Day.T
+
+    void Script()
+    {
+        if (TutNext >= TutCust.Length) return;
+        if (shelvedAt < 0 && Shelf.Any(l => l.Count > 0)) shelvedAt = T;
+        bool go = TutNext == 0 ? T >= Config.FirstCustomerDelay
+                : TutNext == 1 ? Cust[0] == null
+                : shelvedAt >= 0 && T - shelvedAt >= TutSmellWait - 1e-4f;
+        if (!go) return;
+        var (seat, animal, n, heart) = TutCust[TutNext++];
+        Cust[seat] = new Customer { Animal = animal, Order = new List<OrderLine> { new OrderLine { Menu = Config.StarterMenu, N = n } }, Heart = heart };
     }
 }

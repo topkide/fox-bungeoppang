@@ -14,6 +14,7 @@ public static partial class Popups
     const float W = 342, Pad = 20, Inner = 302, Gap = 12;   // Pad = 테두리 4 + 안쪽 여백 16
 
     public static bool IsOpen(string k) => kind == k && root != null;
+    public static bool AnyOpen => root != null;
 
     // 강화 팝업: 강화 연출이 돈을 세면서 줄이고, 산 줄을 목록 창에서 자르고, 아래 줄을 올림
     public static Text UpMoney;
@@ -56,6 +57,7 @@ public static partial class Popups
     {
         float keep = IsOpen("up") && UpView ? ((RectTransform)UpView.GetChild(0)).anchoredPosition.y : 0;   // 사서 다시 그려도 보던 자리 그대로
         Show("up", panel => UpgradeList(panel, keep));
+        if (Game.I.Tut.On("upopen")) Game.I.Persist();   // 튜토리얼 끝 (tutorial = 99)
     }
 
     static float UpgradeList(RectTransform panel, float keep)
@@ -187,7 +189,7 @@ public static partial class Popups
     public static void Pause()
     {
         var day = Game.I.Today;
-        if (day == null || day.Over) return;   // 끝난 날: 영수증을 덮지 않음 (시간 끝과 같은 프레임에 눌려도)
+        if (day == null || day.Over || day.Tutor != null) return;   // 끝난 날: 영수증을 덮지 않음 (시간 끝과 같은 프레임에 눌려도). 튜토리얼 날은 멈추지 않음
         day.Paused = true;
         Show("pause", panel =>
         {

@@ -19,6 +19,7 @@ public static partial class UpgradeFx
         var ic = StageRect(icon).center;
         var clip = row >= 0 ? StageRect(Popups.UpView) : new Rect(0, 0, 390, 844);
         if (!p.Buy(u)) return false;
+        Game.I.Tut.On("bought");
         bool unlock = u.Kind == "unlock";
         Sound.Sfx(unlock ? "unlock" : "upgrade");
 
