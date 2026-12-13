@@ -96,7 +96,7 @@ public static partial class Popups
         return y + viewH + 6;
     }
 
-    // .row: 높이 72, 테두리 3, 안쪽 여백 10, 아이콘 52 · 이름(빨간 꼬리표 + 이름, 줄바꿈) · 구매 88 × 46
+    // .row: 높이 72, 테두리 3, 안쪽 여백 10, 아이콘 52 · '이름 값'(값만 색, 줄바꿈) · 구매 88 × 46
     static RectTransform Row(Transform list, float y, UpgradeDef u, int index)
     {
         var p = Game.I.P;
@@ -107,13 +107,10 @@ public static partial class Popups
         var ic = Ui.Sliced(row, "ic", 13, 10, 52, 52).rectTransform;
         Ui.UpIcon(ic, u);
 
-        const float nx = 13 + 52 + 10, nw = 112, lh = 17 * 1.15f;
-        float tagW = Ui.Width(tag, 13) + 12, indent = tagW + 4;
-        var lines = Ui.Wrap(name, 17, nw, indent);
+        const float nx = 13 + 52 + 10, nw = 116, lh = 17 * 1.15f;   // 구매 버튼 앞 6pt까지
+        var lines = Ui.Wrap(name + " " + tag, 17, nw);
         float top = (72 - lines.Count * lh) / 2;
-        var pill = Ui.Sliced(row, "tag", nx, top + lh / 2 - 9, tagW, 19).transform;
-        Ui.Txt(pill, tag, 0, 3, tagW, 13, TextAnchor.MiddleCenter, Ui.Cream);
-        Ui.Lines(row, lines, nx, top, nw, 17, lh, indent);
+        Ui.UpTag(Ui.Lines(row, lines, nx, top, nw, 17, lh), tag);
 
         // 못 사는 버튼은 눌러도 아무 일 없음 (HTML disabled), 사면 탭 소리 없이 강화 연출
         Button b = null;
