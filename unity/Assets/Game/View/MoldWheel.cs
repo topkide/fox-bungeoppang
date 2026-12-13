@@ -1,5 +1,5 @@
 // 원형 틀: 프로토타입 buildBake()의 틀 부분 · drawSlot() · step()의 칸 부분 · bindWheel() · tapSlot()의 소리와 움직임
-// 틀 안 좌표 = 230 × 230 (가운데 115,115). 틀 영역 256 × 256을 K배로 키워 화면 (195, 548)에 둠
+// 틀 안 좌표 = 230 × 230 (가운데 115,115). 틀 영역 256 × 256을 K배로 키워 화면 (195, 596)에 둠 (원판 290, 재료 쟁반 아래)
 using System.Collections.Generic;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -9,7 +9,8 @@ using UnityEngine.UI;
 [NoAutoStaticsCleanup]   // 바뀌지 않는 색 값만 있음
 public class MoldWheel
 {
-    const float K = 330f / 230, CX = 195, CY = 548, RC = 64 * 1.15f;
+    public const float K = 290f / 230, CX = 195, CY = 596;   // 굽기 화면 앞 테두리도 이 값을 씀
+    const float RC = 64 * 1.15f;
     static readonly Color GaugeBg = Ui.Hex("#5b4a52"), Cooking = Ui.Hex("#ffb347"), Ready = Ui.Hex("#7bd36b");
 
     readonly Day d;
@@ -167,7 +168,7 @@ public class WheelInput : MonoBehaviour, IInitializePotentialDragHandler, IPoint
     // 일시정지되면 누름을 잊음: 뗌을 못 받고 남은 누름(다른 손가락 번호로 오는 다음 누름을 계속 막음)이 여기서 풀림
     void Update() { if (d != null && d.Paused) active = grabbing = false; }
 
-    static float Ang(Vector2 p) => Mathf.Atan2(p.y - 548, p.x - 195) * Mathf.Rad2Deg;
+    static float Ang(Vector2 p) => Mathf.Atan2(p.y - MoldWheel.CY, p.x - MoldWheel.CX) * Mathf.Rad2Deg;
 
     public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
 

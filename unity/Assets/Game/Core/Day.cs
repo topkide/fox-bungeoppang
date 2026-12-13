@@ -35,7 +35,6 @@ public partial class Day   // 팔기 부분은 DaySale.cs
     public MoldSlot[] Slots;
     public Pick Pick;
     public string LastBatter, LastFill;
-    public string Drawer;              // "B"(반죽) | "F"(부재료) | null
     public float Rot, RotTo;
     public int Earned, Spent;          // 오늘 번 돈(판매) · 쓴 재료비
     public int Net => Earned - Spent;
@@ -117,14 +116,18 @@ public partial class Day   // 팔기 부분은 DaySale.cs
         if (!(kind == "batter" ? Unlocked.batters : Unlocked.fills).Contains(id)) return false;
         Pick = new Pick(kind, id);
         if (kind == "batter") LastBatter = id; else LastFill = id;
-        Drawer = null;   // 고르면 서랍이 닫힘
         return true;
     }
 
-    public void ToggleDrawer(string d) => Drawer = Drawer == d ? null : d;
     public void Turn(float deg) => Rot = RotTo = Rot + deg;
     public void Snap() => RotTo = (float)Math.Floor(Rot / Step + 0.5) * Step;   // 칸 하나가 정면에 오게 (JS Math.round)
     public static float DeltaAngle(float from, float to) => ((to - from + 540) % 360) - 180;
+    // 재료 쟁반 부재료 줄을 놓으면: 민 거리 x를 가장 가까운 칸(cell 배수)이나 끝(max) 중 가까운 곳으로
+    public static float TraySnap(float x, float max, float cell)
+    {
+        var c = Math.Max(0, Math.Min(max, (float)Math.Floor(x / cell + 0.5) * cell));
+        return Math.Abs(x - max) < Math.Abs(x - c) ? max : c;
+    }
 
     // 다음에 할 일 안내 (글씨 대신 빛남 · 두근)
     bool GloveJob(MoldSlot s) => s.Done;
@@ -135,5 +138,5 @@ public partial class Day   // 팔기 부분은 DaySale.cs
     }
     public bool GlovePulse() => !Glove && Enumerable.Range(0, N).Any(i => InFront(i) && GloveJob(Slots[i]));
     public bool HandlePulse(int i) => Glove && Slots[i].St == "cookA" && Slots[i].Done && InFront(i);
-    public bool TabPulse => Pick == null && Drawer == null;   // 처음엔 반죽 서랍부터
+    public bool BatterPulse => Pick == null;   // 처음엔 반죽 그릇(마지막에 쓴 반죽)부터
 }

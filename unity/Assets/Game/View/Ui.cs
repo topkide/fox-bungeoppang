@@ -252,3 +252,21 @@ public class TextShadows : BaseMeshEffect
         vh.AddUIVertexTriangleStream(all);
     }
 }
+
+// 가로 그러데이션 (왼쪽 투명 → 오른쪽 color): 꼭짓점 색으로 그려서 그림이 필요 없음 (재료 쟁반 부재료 줄 오른쪽 흐림)
+public class HFade : MaskableGraphic
+{
+    protected override void OnPopulateMesh(VertexHelper vh)
+    {
+        var r = GetPixelAdjustedRect();
+        Color32 c = color, clear = color;
+        clear.a = 0;
+        vh.Clear();
+        vh.AddVert(new Vector3(r.xMin, r.yMin), clear, Vector2.zero);
+        vh.AddVert(new Vector3(r.xMin, r.yMax), clear, Vector2.zero);
+        vh.AddVert(new Vector3(r.xMax, r.yMax), c, Vector2.zero);
+        vh.AddVert(new Vector3(r.xMax, r.yMin), c, Vector2.zero);
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+    }
+}

@@ -33,7 +33,6 @@ public class DayTests
         Assert.That(d.LastBatter, Is.EqualTo("flour"));
         Assert.That(d.LastFill, Is.EqualTo("redbean"));
         Assert.That(d.Pick, Is.Null);
-        Assert.That(d.Drawer, Is.Null);
         Assert.That(d.Rot, Is.EqualTo(0));
 
         var d5 = NewDay(200, "slot5");
@@ -214,9 +213,9 @@ public class DayTests
     public void Hints()
     {
         var d = NewDay();
-        Assert.That(d.TabPulse, Is.True);
+        Assert.That(d.BatterPulse, Is.True);
         d.Choose("batter", "flour");
-        Assert.That(d.TabPulse, Is.False);
+        Assert.That(d.BatterPulse, Is.False);
         var glowing = Enumerable.Range(0, Day.N).Where(d.Glows).ToArray();
         Assert.That(glowing, Is.EqualTo(new[] { 3, 4, 5 }));   // 칸 2는 비었지만 앞쪽이 아님, 잠긴 칸은 아님
 
@@ -231,32 +230,35 @@ public class DayTests
         Assert.That(d.GlovePulse(), Is.False);
         Assert.That(d.HandlePulse(4), Is.True);
         Assert.That(d.Glows(4), Is.True);
-
-        d.ToggleDrawer("B");
-        d.Pick = null;
-        Assert.That(d.TabPulse, Is.False);                     // 서랍이 열려 있으면 안 두근
     }
 
     [Test]
-    public void PickAndDrawer()
+    public void PickKeepsLast()
     {
         var d = NewDay();
-        d.ToggleDrawer("B"); Assert.That(d.Drawer, Is.EqualTo("B"));
-        d.ToggleDrawer("B"); Assert.That(d.Drawer, Is.Null);
-
-        d.ToggleDrawer("F");
         Assert.That(d.Choose("fill", "custard"), Is.False);   // 잠김
         Assert.That(d.Pick, Is.Null);
         Assert.That(d.LastFill, Is.EqualTo("redbean"));
-        Assert.That(d.Drawer, Is.EqualTo("F"));
 
-        Assert.That(d.Choose("fill", "redbean"), Is.True);
-        Assert.That(d.LastFill, Is.EqualTo("redbean"));
-        Assert.That(d.Drawer, Is.Null);
+        var c = NewDay(200, "u_custard");
+        Assert.That(c.Choose("fill", "custard"), Is.True);
+        Assert.That(c.LastFill, Is.EqualTo("custard"));
+        Assert.That(c.Choose("batter", "flour"), Is.True);
+        Assert.That(c.Choose("glove", null), Is.True);
+        Assert.That(c.Pick.Kind, Is.EqualTo("glove"));
+        Assert.That(c.LastBatter, Is.EqualTo("flour"));        // 장갑을 골라도 마지막 재료는 그대로
+        Assert.That(c.LastFill, Is.EqualTo("custard"));
+    }
 
-        d.ToggleDrawer("B");
-        Assert.That(d.Choose("glove", null), Is.True);
-        Assert.That(d.Pick.Kind, Is.EqualTo("glove"));
-        Assert.That(d.Drawer, Is.EqualTo("B"));
+    [Test]
+    public void TraySnap_NearestCellOrEnd()
+    {
+        Assert.That(Day.TraySnap(25, 314, 60), Is.EqualTo(0));
+        Assert.That(Day.TraySnap(35, 314, 60), Is.EqualTo(60));
+        Assert.That(Day.TraySnap(303, 314, 60), Is.EqualTo(300));
+        Assert.That(Day.TraySnap(308, 314, 60), Is.EqualTo(314));   // 끝이 더 가까우면 끝 (마지막 통이 흐림 밖에 다 보임)
+        Assert.That(Day.TraySnap(-20, 314, 60), Is.EqualTo(0));
+        Assert.That(Day.TraySnap(400, 314, 60), Is.EqualTo(314));
+        Assert.That(Day.TraySnap(10, 0, 60), Is.EqualTo(0));        // 밀 거리가 없음 (부재료 4개 이하)
     }
 }

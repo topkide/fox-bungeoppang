@@ -1,15 +1,16 @@
-// 굽기 화면: 프로토타입 buildBake() · setDrawer() · drawPick() · 한 프레임의 위 바 (뒤에 놓은 것이 위)
+// 굽기 화면: 프로토타입 buildBake() · drawPick() · 한 프레임의 위 바 + 재료 쟁반 (뒤에 놓은 것이 위)
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [NoAutoStaticsCleanup]   // 바뀌지 않는 색 값만 있음
 public class BakeScreen
 {
-    const float K = 330f / 230, CX = 195, CY = 548;
-    static readonly Color Dim = new Color(30 / 255f, 18 / 255f, 40 / 255f, .38f);
+    const float K = MoldWheel.K, CX = MoldWheel.CX, CY = MoldWheel.CY, Cell = 60;   // Cell = 쟁반 그릇 · 통 간격
+    static readonly Color TrayCream = Ui.Hex("#fde4b1");   // 쟁반 패널 안쪽 색 (부재료 줄 오른쪽 흐림)
     static readonly Color ClockOrange = Ui.Hex("#ffb347"), ClockRed = Ui.Hex("#e0525a");
 
     readonly Day d;
@@ -26,8 +27,7 @@ public class BakeScreen
     Image fill;
     RawImage[] stars;
     Image clock;
-    RectTransform dim, drawerB, drawerF, tabB, tabF, arrowB, arrowF;
-    Pickable tabPicB, tabPicF, glovePic;
+    Pickable glovePic;
     MoldWheel wheel;
     readonly List<(string kind, string id, Pickable pic)> items = new List<(string, string, Pickable)>();
 
@@ -54,13 +54,6 @@ public class BakeScreen
         {
             Glow.enabled = on && Glow.texture != null;
             Lift.anchoredPosition = new Vector2(Lift.anchoredPosition.x, y0 + (on ? 2 : 0));
-        }
-
-        public void Swap(string path)   // 손잡이 그림 바꾸기 (마지막 고른 재료)
-        {
-            Pic.texture = Art.Tex(path);
-            Pic.enabled = Pic.texture != null;
-            Glow.texture = Art.Tex("ui/gen/glow/" + path.Substring(path.LastIndexOf('/') + 1));
         }
     }
 
@@ -97,13 +90,7 @@ public class BakeScreen
         ArcGlow.gameObject.SetActive(false);
         Arc.gameObject.SetActive(d.P.Save.reach == "front");
 
-        // 서랍: 어두운 막(누르면 닫힘, 소리 없음) · 반죽 1열 · 부재료 2열(열린 것 먼저)
-        dim = (RectTransform)Ui.Btn(layer, 0, 326, 390, 434, () => SetDrawer(null), false, null).transform;
-        dim.GetComponent<Image>().color = Dim;
-        drawerB = Drawer(layer, 0, 100, "batter", GameRes.Bowl, 1, Config.Batters.Select(b => b.id), d.Unlocked.batters);
-        drawerF = Drawer(layer, 228, 162, "fill", GameRes.Tub, 2, Config.Fills.Select(f => f.id).OrderBy(f => d.Unlocked.fills.Contains(f) ? 0 : 1), d.Unlocked.fills);
-        tabB = Tab(layer, "B", 4, -90, out tabPicB, out arrowB);
-        tabF = Tab(layer, "F", 320, 90, out tabPicF, out arrowF);
+        Tray(layer);
 
         // 아래 바: 버리기 · 봉투 자리 · 장갑(오른손 엄지 자리)
         Ui.Part(layer, "ui_panel_next_upgrade", 6, 760, 378, 80, 22);
@@ -117,61 +104,53 @@ public class BakeScreen
         Ghost = Ui.Node(layer, 0, 0, 390, 844, "ghost");
         Drag = new Drag(d, this);
 
-        SetDrawer(null);
         DrawPick();
         Tick(null);
     }
 
-    RectTransform Drawer(Transform layer, float x, float w, string kind, System.Func<string, string> pic, int cols, IEnumerable<string> ids, HashSet<string> open)
+    // 재료 쟁반 (docs/dev/2026-12-13-bake-tray.md): 윗줄 반죽 5개 고정, 아랫줄 부재료(연 것 먼저)는 옆으로 밀어서 더 봄
+    void Tray(Transform layer)
     {
-        var dr = Ui.Node(layer, x, 330, w, 314, "drawer-" + kind);
-        Ui.Panel9(dr, "ui/baking/ui_list_panel", 46, 24, 0, 0, w, 314).raycastTarget = true;   // 칸 사이 · 여백을 눌러도 뒤의 어두운 막이 서랍을 닫지 않게
-        int k = 0;
-        foreach (var id in ids)
-        {
-            bool ok = open.Contains(id);
-            var b = Ui.Btn(dr, 22 + (k % cols) * 62, 18 + (k / cols) * 54, 56, 48, () => { if (d.Choose(kind, id)) { SetDrawer(null); DrawPick(); } }, !ok).transform;
-            if (ok) items.Add((kind, id, new Pickable(b, pic(id), 0, 0, 56, 48, true)));
-            else Ui.Contain(b, pic("locked"), 0, 0, 56, 48);   // 잠긴 것은 빛나지 않음
-            k++;
-        }
-        return dr;
+        Ui.Part(layer, "ui_panel_next_upgrade", 6, 326, 378, 122, 22);
+        var batters = Config.Batters.Select(b => b.id).ToArray();
+        for (int i = 0; i < batters.Length; i++) Ingredient(layer, "batter", batters[i], 32 + Cell * i, 332);
+
+        // 부재료 줄: 자르는 창은 빛남(한쪽 15%)이 위아래로 안 잘리게 y 376~444, 통은 창 안 (4 + 60i, 10) → 화면 y 386
+        var fills = Config.Fills.Select(f => f.id).OrderBy(f => d.Unlocked.fills.Contains(f) ? 0 : 1).ToArray();
+        var view = Ui.Node(layer, 28, 376, 334, 68, "fills");
+        view.gameObject.AddComponent<Image>().color = Color.clear;   // 통 사이 빈 곳을 밀어도 밀림
+        view.gameObject.AddComponent<RectMask2D>();
+        var row = Ui.Node(view, 0, 0, Cell * fills.Length + 48, 68, "row");   // 오른쪽 48 = 흐림 자리 (끝까지 밀면 마지막 통이 흐림 밖에 다 보임)
+        for (int i = 0; i < fills.Length; i++) Ingredient(row, "fill", fills[i], 4 + Cell * i, 10);
+        var sr = view.gameObject.AddComponent<ScrollRect>();
+        sr.viewport = view;
+        sr.content = row;
+        sr.horizontal = true;
+        sr.vertical = false;
+        sr.movementType = ScrollRect.MovementType.Clamped;
+        view.gameObject.AddComponent<TraySnap>().cell = Cell;
+
+        // 오른쪽 48: 쟁반 안쪽 색을 투명 → 불투명으로 얹어 끝 통이 흐려짐 (y 434 아래는 패널 테두리라 덮지 않음, 왼쪽은 그냥 자름)
+        var fo = Ui.Node(layer, 314, 376, 48, 58, "fade").gameObject;
+        fo.AddComponent<CanvasRenderer>();   // HFade가 파일 이름과 달라 RequireComponent가 안 붙여 줌
+        var fade = fo.AddComponent<HFade>();
+        fade.color = TrayCream;
+        fade.raycastTarget = false;
     }
 
-    RectTransform Tab(Transform layer, string which, float x, float rot, out Pickable pic, out RectTransform arrow)
+    // 쟁반의 그릇 · 통 하나: 연 것은 고르기(빛남 · 들림은 DrawPick), 잠긴 것은 자물쇠 그림 + 누르면 흔들림
+    void Ingredient(Transform p, string kind, string id, float x, float y)
     {
-        var t = (RectTransform)Ui.Btn(layer, x, 334, 66, 88, () => { d.ToggleDrawer(which); SetDrawer(d.Drawer); }).transform;
-        Ui.Panel9(t, "ui/baking/ui_list_panel", 46, 24, 0, 0, 66, 88);
-        pic = new Pickable(t, which == "B" ? GameRes.Bowl(d.LastBatter) : GameRes.Tub(d.LastFill), 9, 10, 48, 40, false);
-        arrow = Ui.Center(t, 33, 68, 30, 18, rot, "arrow");
-        var a = arrow.gameObject.AddComponent<RawImage>();
-        a.texture = Art.Tex("ui/baking/ui_btn_scroll_down");
-        a.raycastTarget = false;
-        a.enabled = a.texture != null;
-        return t;
-    }
-
-    // 열린 서랍만 보이고, 손잡이는 서랍 끝에 붙고 화살표가 반대로
-    public void SetDrawer(string dr)
-    {
-        d.Drawer = dr;
-        bool b = dr == "B", f = dr == "F";
-        dim.gameObject.SetActive(dr != null);
-        drawerB.gameObject.SetActive(b);
-        drawerF.gameObject.SetActive(f);
-        tabB.anchoredPosition = new Vector2(b ? 94 : 4, -334);
-        tabF.anchoredPosition = new Vector2(f ? 168 : 320, -334);
-        arrowB.localEulerAngles = new Vector3(0, 0, -(b ? 90 : -90));
-        arrowF.localEulerAngles = new Vector3(0, 0, -(f ? -90 : 90));
+        bool ok = (kind == "batter" ? d.Unlocked.batters : d.Unlocked.fills).Contains(id);
+        System.Func<string, string> pic = kind == "batter" ? GameRes.Bowl : GameRes.Tub;
+        var b = Ui.Btn(p, x, y, 56, 48, () => { if (d.Choose(kind, id)) DrawPick(); }, !ok).transform;
+        if (ok) items.Add((kind, id, new Pickable(b, pic(id), 0, 0, 56, 48, true)));
+        else Ui.Contain(b, pic("locked"), 0, 0, 56, 48);   // 잠긴 것은 빛나지 않음
     }
 
     public void DrawPick()
     {
         var p = d.Pick;
-        tabPicB.Swap(GameRes.Bowl(d.LastBatter));
-        tabPicF.Swap(GameRes.Tub(d.LastFill));
-        tabPicB.Sel(p?.Kind == "batter");
-        tabPicF.Sel(p?.Kind == "fill");
         foreach (var (kind, id, pic) in items) pic.Sel(p != null && p.Kind == kind && p.Id == id);
         glovePic.Sel(p?.Kind == "glove");
     }
@@ -192,7 +171,32 @@ public class BakeScreen
         }
         clock.fillAmount = d.TimeLeft;
         clock.color = d.TimeLeft < .2f ? ClockRed : ClockOrange;
-        Tween.Pulse(tabPicB.Beat, d.TabPulse);
+        foreach (var (kind, id, pic) in items) if (kind == "batter") Tween.Pulse(pic.Beat, d.BatterPulse && id == d.LastBatter);   // 처음엔 마지막에 쓴 반죽 그릇
         Tween.Pulse(glovePic.Beat, d.GlovePulse());
+    }
+}
+
+// 부재료 줄 멈춤: 손을 떼고 관성이 거의 멈추면(끝에 닿으면 바로) 가장 가까운 칸 · 끝으로 짧게 이동
+public class TraySnap : MonoBehaviour, IBeginDragHandler, IEndDragHandler
+{
+    public float cell;
+    ScrollRect sr;
+    bool settle;
+
+    void Awake() => sr = GetComponent<ScrollRect>();
+    public void OnBeginDrag(PointerEventData e) => settle = false;
+    public void OnEndDrag(PointerEventData e) => settle = true;
+
+    void Update()
+    {
+        if (!settle) return;
+        var c = sr.content;
+        float max = Mathf.Max(0, c.rect.width - sr.viewport.rect.width), x = -c.anchoredPosition.x;
+        if (Mathf.Abs(sr.velocity.x) > 120 && x > .5f && x < max - .5f) return;   // 아직 관성으로 미끄러지는 중
+        sr.StopMovement();
+        float to = Day.TraySnap(x, max, cell);
+        x += (to - x) * Mathf.Min(1, Time.unscaledDeltaTime * 14);
+        if (Mathf.Abs(to - x) < .5f) { x = to; settle = false; }
+        c.anchoredPosition = new Vector2(-x, c.anchoredPosition.y);
     }
 }
