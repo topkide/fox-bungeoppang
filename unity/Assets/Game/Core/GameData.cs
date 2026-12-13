@@ -93,6 +93,10 @@ public class GameData
             Flt(town, tw, "townBuyChance", v => Config.TownBuyChance = v);
             Flt(town, tw, "townServeMin", v => Config.TownServeMin = v);
             Flt(town, tw, "townServeMax", v => Config.TownServeMax = v);
+            if (Int(town, tw, "townPropEvery", v => Config.TownPropEvery = v) <= 0) Errors.Add($"{town.Name} / townPropEvery: 0보다 커야 함");   // 구조물 수 계산에서 나눔
+            Flt(town, tw, "townSitChance", v => Config.TownSitChance = v);
+            Flt(town, tw, "townSitMin", v => Config.TownSitMin = v);
+            Flt(town, tw, "townSitMax", v => Config.TownSitMax = v);
         }
         var outfitRule = Sec(tabs, "BaseConfig", "OutfitRule");   // 아직 게임에 없음 → 검사만
         if (Values(outfitRule) is var orl && orl != null) { Bool(outfitRule, orl, "outfitStack", null); Bool(outfitRule, orl, "outfitKeepOnMove", null); }

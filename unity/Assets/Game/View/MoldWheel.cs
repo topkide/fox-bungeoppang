@@ -139,8 +139,8 @@ public class MoldWheel
                 Tween.Shake(s.Arc); Tween.Shake(s.ArcGlow);
                 arcGlow = 0.32f;
                 break;
-            case TapResult.Poured: Sound.Sfx("pour"); Game.I.Persist(); DrawSlot(i); break;
-            case TapResult.Added: Sound.Sfx("plop"); Game.I.Persist(); DrawSlot(i); break;
+            case TapResult.Poured: Sound.Sfx("pour"); Game.I.Persist(); DrawSlot(i); s.BadgePop(); break;
+            case TapResult.Added: Sound.Sfx("plop"); Game.I.Persist(); DrawSlot(i); s.BadgePop(); break;
             case TapResult.Closed: Sound.Sfx("lid"); DrawSlot(i); break;
             case TapResult.Flipped:
                 Sound.Sfx("flip");

@@ -53,6 +53,8 @@ public static class Config
     // 메인 화면 주민 (유니티로 옮길 때 씀)
     public static int TownQueueStart, TownQueueMax, TownQueueGrowEvery, TownMax;
     public static float TownSpawnMin, TownSpawnMax, TownPasserChance, TownBuyChance, TownServeMin, TownServeMax;
+    public static int TownPropEvery;                       // 광장 구조물이 하나 생기는 강화 개수
+    public static float TownSitChance, TownSitMin, TownSitMax;   // 받은 주민이 앉아서 먹을 확률 · 앉아 있는 시간(초)
 
     // 재료비: 반죽을 붓거나 부재료를 넣는 순간 바로 빠짐. 메뉴 가격의 약 30%
     public static Dictionary<string, int> BatterCost, FillCost;
@@ -90,6 +92,7 @@ public static class Config
         WarmCoolTime = 45; WarmBonus = 0.3f; WarmSteamAt = 0.5f; WarmSmellAt = 0.3f;
         TownQueueStart = 3; TownQueueMax = 4; TownQueueGrowEvery = 8; TownMax = 7;
         TownSpawnMin = 2.5f; TownSpawnMax = 4.5f; TownPasserChance = 0.6f; TownBuyChance = 0.5f; TownServeMin = 5; TownServeMax = 8;
+        TownPropEvery = 5; TownSitChance = 0.5f; TownSitMin = 6; TownSitMax = 10;
 
         BatterCost = new Dictionary<string, int> { ["flour"] = 20, ["corn"] = 30, ["choco"] = 40, ["strawberry"] = 50, ["matcha"] = 50 };
         FillCost = new Dictionary<string, int>

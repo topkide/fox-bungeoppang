@@ -10,6 +10,7 @@ public static class Sound
     {
         ["tap"] = .45f, ["pour"] = .8f, ["plop"] = .9f, ["lid"] = .6f, ["flip"] = .7f, ["done"] = .35f, ["takeout"] = .7f, ["coin"] = .6f,
         ["trash"] = .7f, ["customer"] = .45f, ["print"] = .6f, ["stamp"] = .9f, ["dayend"] = .55f, ["bag"] = .8f, ["fold"] = .7f,
+        ["upgrade"] = .7f, ["unlock"] = .75f,
     };
     const float BgmVol = .32f;
     static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();

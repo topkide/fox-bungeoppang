@@ -28,32 +28,40 @@ public class BakeScreen
     RawImage[] stars;
     Image clock;
     Pickable glovePic;
+    RectTransform badge;   // 틀 가운데 '지금 든 것'
+    RawImage badgePic;
+    string badgeKey;
     MoldWheel wheel;
     readonly List<(string kind, string id, Pickable pic)> items = new List<(string, string, Pickable)>();
 
-    // 고르면 빛남을 뒤에 깔고 2px 위로 (lift), 두근은 그림과 빛남이 함께 (beat)
+    // 고르면 빛남 + 주황 테두리(사방 5 크게)를 뒤에 깔고 들림 · 톡 · 둥실 (lift = PickLift), 두근은 셋이 함께 (beat)
     class Pickable
     {
-        public RectTransform Lift, Beat;
+        public RectTransform Beat;
         public RawImage Glow, Pic;
-        readonly float y0;
+        readonly Image frame;
+        readonly PickLift lift;
 
         public Pickable(Transform p, string path, float x, float y, float w, float h, bool contain)
         {
-            Lift = Ui.Node(p, x, y, w, h, "lift");
-            y0 = -y;
-            Beat = Ui.Node(Lift, 0, 0, w, h, "beat");
+            var l = Ui.Center(p, x + w / 2, y + h / 2, w, h, 0, "lift");   // 가운데 피벗: 가운데 기준으로 커짐
+            lift = l.gameObject.AddComponent<PickLift>();
+            Beat = Ui.Node(l, 0, 0, w, h, "beat");
             Pic = contain ? Ui.Contain(Beat, path, 0, 0, w, h) : Ui.Img(Beat, path, 0, 0, w, h);
             var r = Pic.rectTransform;
             Glow = Ui.Glow(Beat, path, r.anchoredPosition.x, -r.anchoredPosition.y, r.sizeDelta.x, r.sizeDelta.y);
             Glow.transform.SetAsFirstSibling();
             Glow.enabled = false;
+            frame = Ui.Sliced(Beat, "sel_frame", -5, -5, w + 10, h + 10);
+            frame.transform.SetSiblingIndex(1);   // 빛남 위, 그림 아래
+            frame.enabled = false;
         }
 
         public void Sel(bool on)
         {
             Glow.enabled = on && Glow.texture != null;
-            Lift.anchoredPosition = new Vector2(Lift.anchoredPosition.x, y0 + (on ? 2 : 0));
+            frame.enabled = on && frame.sprite != null;
+            lift.Sel(on);
         }
     }
 
@@ -65,9 +73,9 @@ public class BakeScreen
 
         // 위 바: 돈 · 오늘 순이익 진행 · 별 3개 · 남은 시간 시계 · 일시정지
         Ui.Part(layer, "ui_topbar_bg", 6, 6, 378, 52);
-        Ui.Img(layer, "ui/icons/icon_coin", 14, 19, 26, 26);
         Ui.Part(layer, "ui_counter_pill", 36, 18, 90, 28);
         money = Ui.Txt(layer, "", 42, 25, 80, 16, TextAnchor.MiddleCenter);
+        Ui.Img(layer, "ui/icons/icon_coin", 14, 19, 26, 26);   // 칸 다음에 그려서 칸 앞
         Ui.Part(layer, "ui_progress_frame", 136, 24, 156, 18);
         fill = Ui.Part(layer, "ui_progress_fill", 138, 25, 152, 16);
         stars = Config.Stars.Select(s => Ui.Img(layer, "ui/baking/ui_star_empty", Mathf.Min(136 + 156f * s / Config.Stars[2] - 11, 276), 22, 22, 22)).ToArray();
@@ -89,6 +97,12 @@ public class BakeScreen
         Arc = Ui.Img(layer, arc, CX - 115 * K, CY + 57 * K, 230 * K, 73 * K).rectTransform;
         ArcGlow.gameObject.SetActive(false);
         Arc.gameObject.SetActive(d.P.Save.reach == "front");
+
+        // 지금 든 것 배지 (틀 가운데 손잡이 오른쪽 위): 틀 밖 층이라 틀과 같이 돌지 않음
+        badge = Ui.Center(layer, 219, 572, 32, 32, 0, "pick-badge");
+        Ui.Disc(badge, 0, 0, 32, Ui.Hex("#6b3f2a"));
+        Ui.Disc(badge, 2, 2, 28, Ui.Cream);
+        badge.gameObject.SetActive(false);
 
         Tray(layer);
 
@@ -119,7 +133,7 @@ public class BakeScreen
         var fills = Config.Fills.Select(f => f.id).OrderBy(f => d.Unlocked.fills.Contains(f) ? 0 : 1).ToArray();
         var view = Ui.Node(layer, 28, 376, 334, 68, "fills");
         view.gameObject.AddComponent<Image>().color = Color.clear;   // 통 사이 빈 곳을 밀어도 밀림
-        view.gameObject.AddComponent<RectMask2D>();
+        view.gameObject.AddComponent<RectMask2D>().padding = new Vector4(-8, -4, 0, -8);   // 고른 통(6 들림 · 1.1배 · 둥실 + 테두리)이 안 잘리게 자르는 곳만 넓힘 (누름 영역은 그대로)
         var row = Ui.Node(view, 0, 0, Cell * fills.Length + 48, 68, "row");   // 오른쪽 48 = 흐림 자리 (끝까지 밀면 마지막 통이 흐림 밖에 다 보임)
         for (int i = 0; i < fills.Length; i++) Ingredient(row, "fill", fills[i], 4 + Cell * i, 10);
         var sr = view.gameObject.AddComponent<ScrollRect>();
@@ -153,7 +167,19 @@ public class BakeScreen
         var p = d.Pick;
         foreach (var (kind, id, pic) in items) pic.Sel(p != null && p.Kind == kind && p.Id == id);
         glovePic.Sel(p?.Kind == "glove");
+
+        var key = p == null ? null : p.Kind + ":" + p.Id;
+        if (key == badgeKey) return;
+        badgeKey = key;
+        if (badgePic) Object.Destroy(badgePic.gameObject);
+        badge.gameObject.SetActive(p != null);
+        if (p == null) return;
+        badgePic = Ui.Contain(badge, p.Kind == "glove" ? "ui/baking/ui_btn_glove" : p.Kind == "batter" ? GameRes.Bowl(p.Id) : GameRes.Tub(p.Id), 3, 5, 26, 22);
+        BadgePop(.8f);
     }
+
+    // 배지 톡: 바뀔 때 0.8 → 1.15 → 1, 칸에 붓거나 넣을 때 1 → 1.15 → 1 (0.15초)
+    public void BadgePop(float from = 1) => Tween.Keys(badge, .15f, Vector2.one * from, Vector2.one * 1.15f, Vector2.one);
 
     // 매 프레임: 원형 틀 · 위 바 숫자 · 두근 (done = 이번 프레임에 한 면이 다 익은 칸)
     public void Tick(List<int> done)
@@ -198,5 +224,36 @@ public class TraySnap : MonoBehaviour, IBeginDragHandler, IEndDragHandler
         x += (to - x) * Mathf.Min(1, Time.unscaledDeltaTime * 14);
         if (Mathf.Abs(to - x) < .5f) { x = to; settle = false; }
         c.anchoredPosition = new Vector2(-x, c.anchoredPosition.y);
+    }
+}
+
+// 고른 그릇 · 통 · 장갑 (docs/dev/2026-12-13-pick-clear.md): 6 위로 + 1.1배, 고르는 순간 1 → 1.2 → 1.1 (0.15초), 고른 동안 1.2초에 한 번 2 둥실. 풀면 바로 제자리
+public class PickLift : MonoBehaviour
+{
+    Vector2 home;
+    float t = -1;   // 고른 뒤 지난 시간 (-1 = 안 고름)
+
+    void Awake() => home = ((RectTransform)transform).anchoredPosition;
+
+    public void Sel(bool on)
+    {
+        if (on == t >= 0) return;
+        t = on ? 0 : -1;
+        if (!on) Set(0, 1);
+    }
+
+    void Update()
+    {
+        if (t < 0) return;
+        t += Time.deltaTime;
+        float k = t / .15f, s = k < .5f ? Mathf.Lerp(1, 1.2f, k * 2) : Mathf.Lerp(1.2f, 1.1f, k * 2 - 1);   // Lerp가 1.1에서 멈춤
+        Set(6 + 1 - Mathf.Cos(2 * Mathf.PI * t / 1.2f), s);
+    }
+
+    void Set(float up, float s)
+    {
+        var r = (RectTransform)transform;
+        r.anchoredPosition = home + new Vector2(0, up);
+        r.localScale = new Vector3(s, s, 1);
     }
 }
