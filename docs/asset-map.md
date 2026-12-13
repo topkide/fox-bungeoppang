@@ -122,7 +122,16 @@
 |---|---|---|---|
 | `ui/baking/ui_star_full.png` / `ui_star_empty.png` ×3 | 영수증 위 가운데, 간격 12 | 52 × 52 | |
 | `ui/result/ui_receipt_paper.png` | 가운데, 가로 45 ~ 345 | 300 × 내용 높이 | 9-slice, 안쪽 여백 좌우 21 |
-| `ui/result/ui_receipt_logo.png` | 영수증 위쪽 가운데 | 58 × 59 | 아래에 가게 이름 20pt, 지역 · 날짜 13pt |
+| `ui/result/ui_receipt_logo.png` | 영수증 위쪽 가운데 | 58 × 59 | 아래에 가게 이름 20pt (지역 · 날짜 줄은 12-13에 뺌) |
 | 판 붕어빵 줄 (붕어빵 그림 조합) | 줄 높이 34 | 40 × 31 | 이름 16pt · ×개수 · 금액 |
-| `ui/result/ui_receipt_stamp.png` | 영수증 오른쪽 아래 (오른쪽 4, 아래 −6), −14° | 80 × 78 | 왼쪽에 "감사합니다 · 또 오세요" |
+| `ui/result/ui_receipt_stamp.png` | 영수증 오른쪽 아래 (오른쪽 4, 아래 −6), −14° | 80 × 78 | 멘트는 12-13에 뺌 (도장 자리만 남김) |
 | `ui/common/ui_btn_orange_normal.png` | 영수증 아래 12 | 300 × 60 | 메인으로 |
+
+### 메인 광장 소품 · 앉은 주민 (2026-12-13)
+요청서 `docs/dev/2026-12-13-town-plaza.md`, 배치 그림 `art/reference/layout_town_plaza.png`. 위치는 바닥 가운데, 크기는 `Town.Scale(y)` 곱하기 전
+| 파일 | 위치 | 크기 | 비고 |
+|---|---|---|---|
+| `props/town/prop_fountain.png` | 205, 588 | 133 × 87 | 앞 테두리 앉는 자리 2 |
+| `props/town/prop_bench.png` | 82, 648 | 112 × 73 | 앉는 자리 2 |
+| `props/town/prop_bench_lamp.png` | 300, 540 | 115 × 121 | 앉는 자리 2, 가로등 오른쪽 위 |
+| `characters/residents/char_res_{bear,cat,rabbit}_sit_{eat,happy}.png` | 앉는 자리 | 높이 58 | 피벗 아래 가운데 |
