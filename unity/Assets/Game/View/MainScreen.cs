@@ -30,17 +30,17 @@ public class MainScreen
         Game.I.TownView.transform.SetAsLastSibling();   // 냄새 길 위, 상단 바 아래
 
         // 상단 바
-        Ui.Img(root, "ui/common/ui_topbar_bg", 6, 6, 378, 52);
+        Ui.Part(root, "ui_topbar_bg", 6, 6, 378, 52);
         Ui.Img(root, "ui/common/ui_level_badge", 12, 12, 58, 34);
         Ui.Txt(root, "Lv." + p.Level, 12, 20, 58, 17, TextAnchor.MiddleCenter);
         Ui.Txt(root, "동네 골목", 76, 13, 96, 15, TextAnchor.MiddleLeft, Ui.Hex("#fff1d6"));
-        Ui.Img(root, "ui/common/ui_progress_frame", 76, 34, 92, 16);
-        Ui.Img(root, "ui/common/ui_progress_fill", 78, 35, Mathf.Max(2, 88f * done / total), 14);
+        Ui.Part(root, "ui_progress_frame", 76, 34, 92, 16);
+        Ui.Fill9(Ui.Part(root, "ui_progress_fill", 78, 35, 88, 14), 88, done / (float)total);
         Ui.Img(root, "ui/icons/icon_coin", 176, 17, 26, 26);
-        Ui.Img(root, "ui/common/ui_counter_pill", 194, 16, 76, 28);
+        Ui.Part(root, "ui_counter_pill", 194, 16, 76, 28);
         Ui.Txt(root, Names.Won(p.Save.money), 200, 23, 66, 16, TextAnchor.MiddleCenter);
         Ui.Img(root, "ui/icons/icon_gem", 276, 19, 24, 22);
-        Ui.Img(root, "ui/common/ui_counter_pill", 292, 16, 48, 28);
+        Ui.Part(root, "ui_counter_pill", 292, 16, 48, 28);
         Ui.Txt(root, "0", 298, 23, 36, 16, TextAnchor.MiddleCenter);
         var set = Ui.Btn(root, 344, 10, 40, 40, Popups.Settings).transform;
         Ui.Img(set, "ui/common/ui_btn_square_small", 0, 0, 40, 40);
@@ -54,7 +54,7 @@ public class MainScreen
         Quick(root, "shop", 324, 134);
 
         // 다음 강화 바
-        Ui.Img(root, "ui/common/ui_panel_next_upgrade", 8, 688, 374, 66);
+        Ui.Part(root, "ui_panel_next_upgrade", 8, 688, 374, 66);
         Ui.Btn(root, 8, 688, 374, 66, Popups.Upgrades);   // 바 어디를 눌러도 강화 창 ('강화하기' 버튼은 위에 있어서 따로 동작)
         var nu = p.NextUpgrade();
         var arrow = Ui.Node(root, 14, 694, 54, 54, "arrow");
@@ -71,7 +71,7 @@ public class MainScreen
 
             RectTransform buy = null;
             buy = (RectTransform)Ui.Btn(root, 270, 694, 106, 54, () => { if (Game.I.P.Buy(nu)) Game.I.Refresh(); else Tween.Shake(buy); }, !ok).transform;
-            Ui.Img(buy, ok ? "ui/common/ui_btn_green_normal" : "ui/common/ui_btn_gray_disabled", 0, 0, 106, 54);
+            Ui.Part(buy, ok ? "ui_btn_green_normal" : "ui_btn_gray_disabled", 0, 0, 106, 54);
             Ui.Outline(Ui.Txt(buy, "강화하기", 0, 10, 106, 16, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShGreen);
             Ui.Img(buy, "ui/icons/icon_coin", 26, 30, 15, 15);
             Ui.Outline(Ui.Txt(buy, Names.Won(nu.Cost), 44, 31, 54, 14, TextAnchor.MiddleLeft, Ui.Cream), Ui.ShGreen);
@@ -88,7 +88,7 @@ public class MainScreen
         Ui.Img(deco, "ui/icons/icon_deco", 12, 8, 46, 28);
         Ui.Txt(deco, "꾸미기", 0, 44, 70, 14, TextAnchor.MiddleCenter);
         var go = Ui.Btn(root, 86, 762, 296, 72, () => Game.I.StartDay()).transform;
-        Ui.Img(go, "ui/common/ui_btn_orange_normal", 0, 0, 296, 72);
+        Ui.Part(go, "ui_btn_orange_normal", 0, 0, 296, 72);
         Ui.Img(go, "ui/icons/icon_mold", 16, 12, 40, 44);
         Ui.Outline(Ui.Txt(go, "붕어빵 만들기", 60, 24, 220, 24, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShBrown);
     }
