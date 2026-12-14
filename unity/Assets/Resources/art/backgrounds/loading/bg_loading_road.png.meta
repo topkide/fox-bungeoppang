@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 7594c7e7deebe3549b4817825884516a
+guid: 03b4f6631dcb431fba9b38432cfd6fad
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5681790439551789958
-    second: critic_badge_0
+      213: -4005412824571753019
+    second: bg_region02_market_phone_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -34,13 +34,13 @@ TextureImporter:
   cubemapConvolution: 0
   seamlessCubemap: 0
   textureFormat: 1
-  maxTextureSize: 2048
+  maxTextureSize: 4096
   textureSettings:
     serializedVersion: 2
     filterMode: 1
     aniso: 1
     mipBias: 0
-    wrapU: 1
+    wrapU: 0
     wrapV: 1
     wrapW: 1
   nPOTScale: 0
@@ -74,7 +74,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -87,20 +87,7 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: Standalone
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: Android
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -113,7 +100,7 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: WebGL
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -128,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: critic_badge_0
+      name: bg_region02_market_phone_0
       rect:
         serializedVersion: 2
-        x: 3
-        y: 3
-        width: 138
-        height: 138
+        x: 0
+        y: 0
+        width: 1024
+        height: 2216
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: a741e4ad2b93621b0800000000000000
-      internalID: -5681790439551789958
+      spriteID: 4525000cb95f4db182d08c83b2a9f783
+      internalID: -4005412824571753019
       vertices: []
       indices: 
       edges: []
@@ -163,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      critic_badge_0: -5681790439551789958
+      bg_region02_market_phone_0: -4005412824571753019
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
