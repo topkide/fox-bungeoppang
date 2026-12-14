@@ -23,15 +23,23 @@ def key_out(img):
 
 
 def clean_edges(rgba):
-    """Semi-transparent edge pixels still carry the magenta key (a pink/maroon halo on dark screens):
-    give each one the colour of the nearest solid pixel, keep its alpha."""
+    """Edge pixels still carry the magenta key (a pink/maroon halo on dark screens), keep size and alpha:
+    1) outermost solid ring: a magenta-tinted pixel pinker than the solid colour 2px inside takes that colour
+    2) semi-transparent pixels take the colour of the nearest solid pixel (after 1)"""
     solid = rgba[..., 3] >= 240
     if not solid.any():
         return rgba
-    _, (iy, ix) = ndimage.distance_transform_edt(~solid, return_indices=True)
     out = rgba.copy()
+    core = ndimage.binary_erosion(solid, iterations=2)
+    if core.any():
+        _, (iy, ix) = ndimage.distance_transform_edt(~core, return_indices=True)
+        src, px = rgba[iy, ix, :3].astype(int), rgba[..., :3].astype(int)
+        pink = lambda c: np.minimum(c[..., 0], c[..., 2]) - c[..., 1]   # magenta tint
+        ring = solid & ~core & (pink(px) > 40) & (pink(px) - pink(src) > 25)
+        out[ring, :3] = src[ring]
+    _, (iy, ix) = ndimage.distance_transform_edt(~solid, return_indices=True)
     edge = ~solid
-    out[edge, :3] = rgba[iy[edge], ix[edge], :3]
+    out[edge, :3] = out[iy[edge], ix[edge], :3]
     return out
 
 
