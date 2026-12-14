@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 #endif
 public class GameData
 {
-    public static readonly string[] NumberTabs = { "BaseConfig", "Menu", "Ingredient", "Upgrade", "Mission", "Customer", "Outfit" };
+    public static readonly string[] NumberTabs = { "BaseConfig", "Menu", "Ingredient", "Upgrade", "Mission", "Customer", "Outfit", "Shop" };
     public static readonly string[] ResourceTabs = { "Setting", "Bungeoppang", "Ingredient", "Customer", "Fox", "Background", "Sound" };
     public static readonly string[] SfxKeys = { "tap", "pour", "plop", "lid", "flip", "done", "takeout", "coin", "trash", "customer", "print", "stamp", "dayend", "bag", "fold" };
     static readonly string[] UpgradeKinds = { "price", "unlock", "rack", "slot" };
@@ -136,6 +136,7 @@ public class GameData
         if (starter != null && !menus.Contains(starter)) Errors.Add($"BaseConfig / {Region} / starterMenu: {starter}이(가) Menu / {Region}에 없음");
         ReadCustomers(tabs);
         ReadOutfits(tabs);
+        ReadShop(tabs);
     }
 
     string starter;
@@ -334,7 +335,7 @@ public class GameData
 
     // Outfit (줄 순서 = 꾸미기 칸 순서). start 옷이 정확히 하나, gem · cash는 값이 있어야 함
     static readonly string[] PriceTypes = { "start", "gem", "cash", "pack" };
-    readonly List<string> outfitKeys = new List<string>();
+    readonly List<string> outfitKeys = new List<string>(), shopGems = new List<string>();
 
     void ReadOutfits(Dictionary<string, List<SheetSection>> tabs)
     {
@@ -362,6 +363,43 @@ public class GameData
         sets.Add(() => Config.Outfits = arr);
     }
 
+    // Shop (줄 순서 = 상점 목록 순서). ad는 Price 0, 나머지는 원 > 0. Outfit은 Outfit 탭 Key (outfit 상품은 꼭). noads는 한 줄만
+    static readonly string[] ShopTypes = { "pack", "gems", "outfit", "noads", "ad" };
+
+    void ReadShop(Dictionary<string, List<SheetSection>> tabs)
+    {
+        var s = Sec(tabs, "Shop", "Shop");
+        if (s == null || !Cols(s, "Key", "Name", "Type", "Price", "Gems", "Outfit", "Limit", "Tag", "StoreId")) return;
+        var list = new List<ShopDef>();
+        foreach (var (key, r) in ByKey(s))
+        {
+            string type = s.Get(r, "Type"), outfit = s.Get(r, "Outfit"), limit = s.Get(r, "Limit"), tag = s.Get(r, "Tag"), at = $"{s.Name} / {key}";
+            bool ok = true;
+            if (!ShopTypes.Contains(type)) { Errors.Add($"{at} / Type: {string.Join(" · ", ShopTypes)} 중 하나가 아님 ({type})"); ok = false; }
+            var price = Num(s, key, "Price", s.Get(r, "Price"), true);
+            if (price != null && type == "ad" && price != 0) Errors.Add($"{at} / Price: ad는 0이어야 함 ({price})");
+            if (price != null && type != "ad" && price <= 0) Errors.Add($"{at} / Price: 0보다 큰 원이어야 함 ({price})");
+            var gems = Num(s, key, "Gems", s.Get(r, "Gems"), true);
+            if (gems < 0) Errors.Add($"{at} / Gems: 0보다 작음 ({gems})");
+            if (SheetCsv.None(outfit)) { outfit = null; if (type == "outfit") Errors.Add($"{at} / Outfit: outfit 상품인데 옷 Key가 없음"); }
+            else if (!outfitKeys.Contains(outfit)) Errors.Add($"{at} / Outfit: Outfit 탭에 없는 Key ({outfit})");
+            int perDay = 0;
+            var day = Regex.Match(limit, @"^day:(\d+)$");
+            if (day.Success) { perDay = int.Parse(day.Groups[1].Value); if (perDay <= 0) Errors.Add($"{at} / Limit: day:n은 0보다 커야 함 ({limit})"); }
+            else if (limit != "once" && !SheetCsv.None(limit)) Errors.Add($"{at} / Limit: once · day:n · - 중 하나가 아님 ({limit})");
+            double tg = 0;
+            if (!SheetCsv.None(tag) && (!SheetCsv.TryNum(tag, out tg) || tg != Math.Floor(tg))) Errors.Add($"{at} / Tag: - 또는 정수가 아님 ({tag})");
+            var store = s.Get(r, "StoreId");
+            if (type == "gems") shopGems.Add(key);
+            if (ok && price != null && gems != null)
+                list.Add(new ShopDef(key, s.Get(r, "Name"), type, (int)price, (int)gems, outfit, limit == "once", perDay, (int)tg, SheetCsv.None(store) ? null : store));
+        }
+        var noads = list.Count(x => x.Type == "noads");
+        if (noads > 1) Errors.Add($"{s.Name}: Type noads(광고 제거)는 한 줄만 ({noads}줄)");
+        var arr = list.ToArray();
+        sets.Add(() => Config.Shop = arr);
+    }
+
     // ── 리소스 테이블: 게임이 GameRes로 찾는 그림 · 소리는 줄과 파일이 있어야 함 ──
 
     void CheckResources(Func<string, bool> exists)
@@ -376,6 +414,8 @@ public class GameData
         need.Add(("Sound", regionId, "-"));
         foreach (var k in outfitKeys)   // 옷 아이콘: 리소스 표 줄 없이 이름으로 찾음 (꾸미기 칸 · 미리보기 · 메인 꾸미기 버튼)
             if (exists != null && !exists($"Assets/Resources/art/ui/deco/outfit_{k}.png")) Errors.Add($"Outfit / {k}: 옷 아이콘 파일이 없음 (Assets/Resources/art/ui/deco/outfit_{k}.png)");
+        foreach (var s in shopGems)   // 보석 상품 그림: 이름으로 찾음 (상점 보석 카드)
+            if (exists != null && !exists($"Assets/Resources/art/ui/shop/shop_{s}.png")) Errors.Add($"Shop / {s}: 보석 상품 그림 파일이 없음 (Assets/Resources/art/ui/shop/shop_{s}.png)");
         need.Add(("Background", regionId, "phone"));
         foreach (var k in SfxKeys) need.Add(("Sound", k, "-"));
 

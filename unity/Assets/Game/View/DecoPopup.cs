@@ -25,18 +25,8 @@ public static partial class Popups
         var o = Config.Outfits.FirstOrDefault(x => x.Id == pick) ?? Config.Outfits[0];
         decoPick = o.Id;
         var root = Open("deco");
-
-        // 보석 칸 (패널 밖 왼쪽 위, 지도 보석 칸과 같게)
-        Ui.Part(root, "ui_counter_pill", 24, 64, 96, 34);
-        Ui.Img(root, "ui/icons/icon_gem", 32, 71, 22, 20);
-        decoGems = Ui.Txt(root, p.Save.gems.ToString(), 56, 72, 54, 17, TextAnchor.MiddleRight);
-
-        var panel = Ui.Node(root, DecoX, DecoY, W, DecoH, "panel");
-        Ui.Sliced(panel, "panel", 0, 0, W, DecoH + 8);   // 그림자 8
-        Ui.Img(panel, "ui/common/ui_ribbon_red", W / 2 - 80, -26, 160, 60);
-        Ui.Outline(Ui.Txt(panel, "꾸미기", W / 2 - 80, -16, 160, 28, TextAnchor.MiddleCenter, Ui.Cream), Ui.Hex("#8a2a26"));
-        var x = Ui.Btn(panel, W - 12 - 44, 12, 44, 44, Close).transform;
-        Ui.Img(x, "ui/common/ui_btn_close", 0, 0, 44, 44);
+        decoGems = GemPill(root, 64, 96).text;
+        var panel = RibbonPanel(root, DecoY, DecoH, "꾸미기");
 
         // 미리보기: 여우(메인과 같은 숨쉬기) · 받침대 위 고른 옷(긴 쪽 92, 바닥 맞춤, 2초에 한 번 둥실) · '붕어빵 값 +n%'
         var prev = Ui.Node(panel, PrevX, PrevY, 310, 196, "preview");
@@ -105,7 +95,8 @@ public static partial class Popups
             else IconsText(b, bw, cy, 6, new[] { ("ui/icons/icon_gem", 24f, 21f) }, o.Price + " 사기", 21, Ui.Cream, Ui.ShGreen);
             return;
         }
-        var s = Ui.Btn(panel, bx, by, bw, bh, () => Toast("상점은 준비 중이에요")).transform;   // 상점을 만들면 그 상품으로
+        var shop = Config.Shop.FirstOrDefault(x => x.Outfit == o.Id);   // 붕어빵 탈 → 그 카드, 파란 앞치마 → 초보자 패키지
+        var s = Ui.Btn(panel, bx, by, bw, bh, () => Shop(shop?.Id)).transform;
         Ui.Part(s, "ui_btn_orange_normal", 0, 0, bw, bh, 12);
         IconsText(s, bw, cy, 6, new[] { ("ui/icons/icon_shop", 26f, 27f) }, "상점에서", 21, Ui.Cream, Ui.ShBrown);
     }
@@ -164,6 +155,27 @@ public static partial class Popups
             if (check) Tween.Keys(check, .3f, Vector2.zero, Vector2.one * 1.2f, Vector2.one);
         });
         Tween.After(fx, at + 1f, () => Object.Destroy(fx.gameObject));
+    }
+
+    // 보석 칸 (패널 밖 왼쪽 위, 꾸미기 · 상점): 칸 · 아이콘 · 숫자(오른쪽 맞춤)를 한 덩이로 (받기 연출이 칸을 톡)
+    static (RectTransform pill, Text text) GemPill(RectTransform root, float y, float w)
+    {
+        var pill = Ui.Node(root, 24, y, w, 34, "gems");
+        Ui.Part(pill, "ui_counter_pill", 0, 0, w, 34);
+        Ui.Img(pill, "ui/icons/icon_gem", 8, 7, 22, 20);
+        return (pill, Ui.Txt(pill, Game.I.P.Save.gems.ToString(), 32, 8, w - 42, 17, TextAnchor.MiddleRight));
+    }
+
+    // 패널(그림자 8) + 빨간 리본 제목 + 닫기 (꾸미기 · 상점)
+    static RectTransform RibbonPanel(RectTransform root, float y, float h, string title)
+    {
+        var panel = Ui.Node(root, DecoX, y, W, h, "panel");
+        Ui.Sliced(panel, "panel", 0, 0, W, h + 8);
+        Ui.Img(panel, "ui/common/ui_ribbon_red", W / 2 - 80, -26, 160, 60);
+        Ui.Outline(Ui.Txt(panel, title, W / 2 - 80, -16, 160, 28, TextAnchor.MiddleCenter, Ui.Cream), Ui.Hex("#8a2a26"));
+        var x = Ui.Btn(panel, W - 12 - 44, 12, 44, 44, Close).transform;
+        Ui.Img(x, "ui/common/ui_btn_close", 0, 0, 44, 44);
+        return panel;
     }
 
     // 둥실: 2초에 한 번 4px 위로 (계속)

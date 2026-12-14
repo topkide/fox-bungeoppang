@@ -95,6 +95,44 @@ public class Progress
         return true;
     }
 
+    // 상점 (docs/dev/2026-12-14-shop.md 2 · 4절). today = 내 폰 날짜 "yyyy-MM-dd" (테스트가 날짜를 넣을 수 있게 밖에서 받음)
+    public bool NoAds => Config.Shop.Any(s => s.Type == "noads" && Save.shop.Contains(s.Id));   // 전면 · 배너 광고를 만들 때 이 값으로 끔
+
+    // 날짜가 바뀌면 무료 보석 횟수를 0으로 (열 때 · 보기 전에)
+    public bool NewDay(string today)
+    {
+        if (Save.freeDay == today) return false;
+        Save.freeDay = today;
+        Save.freeUsed = 0;
+        return true;
+    }
+
+    // shortcut: 하루 n번 상품은 횟수 하나(freeUsed)를 같이 씀 — 지금은 무료 보석 하나뿐, 늘면 상품마다 따로
+    public int DayLeft(ShopDef s, string today) => s.PerDay - (Save.freeDay == today ? Save.freeUsed : 0);
+    // 다시 못 삼: once를 샀거나, 옷 상품인데 그 옷을 이미 가짐 ('가진 옷')
+    public bool Bought(ShopDef s) => s.Once && Save.shop.Contains(s.Id) || s.Type == "outfit" && Owns(s.Outfit);
+    // 목록에 보임: 패키지는 첫 영수증 뒤부터, 사면 빠짐
+    public bool ShopShows(ShopDef s) => s.Type != "pack" || Save.tutorial >= Tutorial.DayDone && !Bought(s);
+    public bool CanGet(ShopDef s, string today) => ShopShows(s) && !Bought(s) && (s.PerDay == 0 || DayLeft(s, today) > 0);
+    // 메인 상점 버튼 빨간 점: 오늘 무료 보석이 남음, 또는 첫 영수증 뒤 초보자 패키지를 안 삼
+    public bool ShopDot(string today) => Config.Shop.Any(s => s.PerDay > 0 && DayLeft(s, today) > 0 || s.Type == "pack" && ShopShows(s));
+
+    // 결제 · 광고가 끝난 뒤: 보석 + 옷(바로 입음) + once 기록 + 하루 횟수. 받을 수 없으면 아무것도 안 바꿈
+    public bool Grant(ShopDef s, string today)
+    {
+        if (!CanGet(s, today)) return false;
+        NewDay(today);
+        Save.gems += s.Gems;
+        if (s.Outfit != null)
+        {
+            if (!Owns(s.Outfit)) Save.outfits.Add(s.Outfit);
+            Wear(s.Outfit);
+        }
+        if (s.Once) Save.shop.Add(s.Id);
+        if (s.PerDay > 0) Save.freeUsed++;
+        return true;
+    }
+
     public (HashSet<string> batters, HashSet<string> fills) UnlockedIngredients()
     {
         var b = new HashSet<string>();
