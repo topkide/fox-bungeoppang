@@ -167,3 +167,15 @@
 | `ui/deco/outfit_<Key>` (scarf · apron · knithat · santahat · snowman · bungeomask) | 옷 아이콘: 꾸미기 칸 · 미리보기 · 메인 [꾸미기] 버튼 (시트 Outfit Key와 같은 이름) |
 | `ui/deco/deco_stand` | 꾸미기 미리보기 받침대 |
 | `ui/deco/ui_item_tile` · `ui_item_tile_on` | 옷 칸 보통 · 고름 |
+
+## 상점 (2026-12-14, ChatGPT 그림)
+
+자리 · 크기는 `docs/dev/2026-12-14-shop.md`. ChatGPT(Work 모드) 시안이라 디자이너가 같은 이름으로 다시 그린다. 원본 시트 `art/source/src_shop_parts_v1.png`
+
+| 파일 (`Resources/art/…`) | 쓰는 곳 |
+|---|---|
+| `ui/shop/shop_gem_s` · `shop_gem_m` · `shop_gem_l` | 보석 조금 · 주머니 · 상자 |
+| `ui/shop/shop_starter` | 초보자 패키지 상자 |
+| `ui/shop/shop_freegem` · `shop_noads` | 광고 보고 보석 · 광고 제거 |
+| `ui/shop/shop_tag` | 할인 딱지 (가운데 엔진 글자) |
+| `ui/shop/shop_card_pack` · `shop_card` | 패키지 카드 · 보석 상품 카드 (9칸) |
