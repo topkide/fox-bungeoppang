@@ -157,3 +157,13 @@
 | `ui/mission/icon_mission` | 메인 [미션] 버튼, 지도 조건 '지역 미션' 줄, 굽기 화면 미션 완료 알림 |
 | `ui/mission/icon_rack` · `icon_mix` · `icon_hot` · `icon_coins` | 미션 종류 아이콘 (진열대 · 두 맛 주문 · 김 나는 붕어빵 · 하루 순이익) |
 | `ui/common/ui_btn_close` | 팝업 닫기 버튼 (오른쪽 위) |
+
+## 꾸미기 · 여우 옷 (2026-12-14, ChatGPT 그림)
+
+자리 · 크기는 `docs/dev/2026-12-14-deco-outfit.md`. ChatGPT(Work 모드) 시안이라 디자이너가 같은 이름으로 다시 그린다. 원본 시트 `art/source/src_deco_parts_v1.png`. 여우가 옷을 입은 그림은 디자이너 작업(아직 없음)
+
+| 파일 (`Resources/art/…`) | 쓰는 곳 |
+|---|---|
+| `ui/deco/outfit_<Key>` (scarf · apron · knithat · santahat · snowman · bungeomask) | 옷 아이콘: 꾸미기 칸 · 미리보기 · 메인 [꾸미기] 버튼 (시트 Outfit Key와 같은 이름) |
+| `ui/deco/deco_stand` | 꾸미기 미리보기 받침대 |
+| `ui/deco/ui_item_tile` · `ui_item_tile_on` | 옷 칸 보통 · 고름 |
