@@ -15,7 +15,7 @@ public static partial class Popups
         Close();
         kind = "result";
         root = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "pop-result");
-        root.gameObject.AddComponent<Image>().color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .62f);   // 뒤를 못 누르게 막음
+        root.gameObject.AddComponent<Image>().color = Dim;   // 뒤를 못 누르게 막음
         var anim = root.gameObject.AddComponent<ReceiptAnim>();
         var tap = (RectTransform)Ui.Btn(root, 45, 0, 300, 0, anim.Skip, false, null).transform;   // 영수증 묶음 탭 = 연출 건너뛰기 (버튼 아래)
 
