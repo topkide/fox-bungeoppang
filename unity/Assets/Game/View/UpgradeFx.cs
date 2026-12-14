@@ -72,7 +72,9 @@ public static partial class UpgradeFx
         {
             var nb = Game.I.Main.NextBar;
             var g = nb.TryGetComponent(out CanvasGroup c1) ? c1 : nb.gameObject.AddComponent<CanvasGroup>();
-            anim.Track(.35f, .25f, q => { if (!nb) return; nb.anchoredPosition = new Vector2(0, -12 * (1 - Out(q))); g.alpha = q; g.blocksRaycasts = q > 0; });   // 나타나기 전엔 같은 자리 새 버튼이 눌리지 않게
+            var shield = Ui.Node(fx, 8, 688, 374, 66, "shield").gameObject;   // 새 바가 나타나기 전에 바를 또 누르면 아무 일 없음 (아래 바 전체 버튼(강화 창)으로 새지 않게)
+            shield.AddComponent<Image>().color = Color.clear;
+            anim.Track(.35f, .25f, q => { shield.SetActive(q == 0); if (!nb) return; nb.anchoredPosition = new Vector2(0, -12 * (1 - Out(q))); g.alpha = q; g.blocksRaycasts = q > 0; });   // 나타나기 전엔 같은 자리 새 버튼이 눌리지 않게
         }
 
         if (unlock) Unlock(fx, anim, u);
