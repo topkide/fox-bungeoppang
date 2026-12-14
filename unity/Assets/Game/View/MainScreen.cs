@@ -18,7 +18,7 @@ public class MainScreen
         var root = Game.I.MainLayer;
         foreach (Transform c in root) if (c != Game.I.TownView.transform) Object.Destroy(c.gameObject);   // 주민 층은 남김 (걷던 주민이 이어서)
         var p = Game.I.P;
-        int total = Config.Upgrades.Length, done = p.Save.bought.Count;
+        int total = Config.Upgrades.Length, done = Config.Upgrades.Count(u => p.Has(u.Id));   // 옛 저장의 없어진 강화는 빼고
 
         Ui.Img(root, GameRes.Background(Config.Region), 0, 0, 390, 844);
 
@@ -49,12 +49,14 @@ public class MainScreen
         Ui.Img(set, "ui/common/ui_btn_square_small", 0, 0, 40, 40);
         Ui.Img(set, "ui/icons/icon_settings", 7, 7, 26, 26);
 
-        // 빠른 버튼 (지도 말고는 준비 중)
-        Quick(root, "goal", 8, 70, "0/3", true);
-        Quick(root, "book", 8, 146, "1/275");
-        Quick(root, "ad", 8, 222, "×2");
-        Quick(root, "map", 324, 70, act: () => { if (!Game.I.Tut.Locks) Popups.Map(); });   // 튜토리얼 중엔 막힘 (마무리 말은 안 막음) (영업 중엔 메인이 없음)
-        Quick(root, "shop", 324, 146);
+        // 빠른 버튼 (미션 · 지도 말고는 준비 중). 미션: '받은 수/전체', 받을 게 있으면 빨간 점이 1.6초마다 톡, 다 받으면 체크
+        var mis = Quick(root, "ui/mission/icon_mission", 8, 70, p.Save.Here.mission + "/" + Config.Missions.Length, () => { if (!Game.I.Tut.Locks) Popups.Missions(); });
+        if (p.MissionReady) DotPop(Ui.Img(mis, "ui/common/ui_dot_red", 44, -6, 18, 18).rectTransform);
+        else if (p.MissionsOk) Ui.Img(mis, "ui/map/icon_check", 42, -4, 20, 20);
+        Quick(root, "ui/icons/icon_book", 8, 146, "1/275");
+        Quick(root, "ui/icons/icon_ad", 8, 222, "×2");
+        Quick(root, "ui/icons/icon_map", 324, 70, act: () => { if (!Game.I.Tut.Locks) Popups.Map(); });   // 튜토리얼 중엔 막힘 (마무리 말은 안 막음) (영업 중엔 메인이 없음)
+        Quick(root, "ui/icons/icon_shop", 324, 146);
 
         // 다음 강화 바
         Ui.Part(root, "ui_panel_next_upgrade", 8, 688, 374, 66);
@@ -76,13 +78,22 @@ public class MainScreen
                 : lines.Count == 1 ? Ui.Txt(bar, label, 76, 713, 186, 16)
                 : Ui.Lines(bar, lines, 76, 700, 186, 16, 16 * 1.15f), tag);
 
-            RectTransform buy = null;
-            buy = (RectTransform)Ui.Btn(bar, 270, 694, 106, 54, () => { if (!UpgradeFx.Buy(nu, buy, arrow, bar)) Tween.Shake(buy); }, !ok).transform;
-            Buy = buy;
-            Ui.Part(buy, ok ? "ui_btn_green_normal" : "ui_btn_gray_disabled", 0, 0, 106, 54);
-            Ui.Outline(Ui.Txt(buy, "강화하기", 0, 7, 106, 16, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShGreen);
-            Ui.Img(buy, "ui/icons/icon_coin", 30, 27, 15, 15);
-            Ui.Outline(Ui.Txt(buy, Names.Won(nu.Cost), 47, 28, 40, 14, TextAnchor.MiddleLeft, Ui.Cream), Ui.ShGreen);
+            if (!p.LevelOk(nu))   // 레벨이 모자람: 회색 자물쇠 + 'Lv4', 누르면 미션 팝업
+            {
+                var lk = Buy = (RectTransform)Ui.Btn(bar, 270, 694, 106, 54, Popups.Missions).transform;
+                Ui.Part(lk, "ui_btn_gray_disabled", 0, 0, 106, 54);
+                LockLv(lk, nu.Lv, 106, 13, 20);
+            }
+            else
+            {
+                RectTransform buy = null;
+                buy = (RectTransform)Ui.Btn(bar, 270, 694, 106, 54, () => { if (!UpgradeFx.Buy(nu, buy, arrow, bar)) Tween.Shake(buy); }, !ok).transform;
+                Buy = buy;
+                Ui.Part(buy, ok ? "ui_btn_green_normal" : "ui_btn_gray_disabled", 0, 0, 106, 54);
+                Ui.Outline(Ui.Txt(buy, "강화하기", 0, 7, 106, 16, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShGreen);
+                Ui.Img(buy, "ui/icons/icon_coin", 30, 27, 15, 15);
+                Ui.Outline(Ui.Txt(buy, Names.Won(nu.Cost), 47, 28, 40, 14, TextAnchor.MiddleLeft, Ui.Cream), Ui.ShGreen);
+            }
         }
         else
         {
@@ -112,12 +123,27 @@ public class MainScreen
                      : StripAnim.Play(Fox, 4, new[] { 0, 1, 2, 3, 1, 0 }, new[] { 4f, 4, 2, 2, 4, 8 }.Select(d => d / 24).ToArray());
     }
 
-    static void Quick(Transform root, string icon, float x, float y, string caption = "", bool dot = false, System.Action act = null)
+    static Transform Quick(Transform root, string icon, float x, float y, string caption = "", System.Action act = null)
     {
         var b = Ui.Btn(root, x, y, 58, 58, act, act == null).transform;
         Ui.Img(b, "ui/common/ui_btn_square_normal", 0, 0, 58, 58);
-        Ui.Img(b, "ui/icons/icon_" + icon, 12, 10, 34, 34);
+        Ui.Contain(b, icon, 12, 10, 34, 34);
         if (caption.Length > 0) Ui.Outline(Ui.Txt(b, caption, -6, 61, 70, 12, TextAnchor.MiddleCenter, Ui.Cream), Ui.Hex("#5a2d1e"));   // 버튼 아래 밖
-        if (dot) Ui.Img(b, "ui/common/ui_dot_red", 44, -6, 18, 18);
+        return b;
+    }
+
+    static void DotPop(RectTransform r)
+    {
+        Tween.Keys(r, .3f, Vector2.one, Vector2.one * 1.35f, Vector2.one);
+        Tween.After(r, 1.6f, () => DotPop(r));
+    }
+
+    // 회색 버튼 위 자물쇠 + 'Lv4' (가운데). 강화 팝업 줄도 씀
+    public static void LockLv(Transform b, int lv, float w, float y, float size)
+    {
+        var s = "Lv" + lv;
+        float lw = size * .8f, x = (w - (lw + 5 + Ui.Width(s, (int)size))) / 2;
+        Ui.Contain(b, "ui/map/icon_lock", x, y, lw, size * 1.1f);
+        Ui.Outline(Ui.Txt(b, s, x + lw + 5, y + size * .1f, 60, size, TextAnchor.MiddleLeft, Ui.Cream), Ui.Hex("#7d777c"));
     }
 }

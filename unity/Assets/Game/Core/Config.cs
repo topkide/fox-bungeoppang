@@ -16,7 +16,18 @@ public class UpgradeDef
     public string Kind;     // price | unlock | rack | slot
     public string Menu;     // price · unlock만
     public int Cost;
-    public UpgradeDef(string id, string kind, string menu, int cost) { Id = id; Kind = kind; Menu = menu; Cost = cost; }
+    public int Lv;          // 이 가게 레벨부터 살 수 있음 (1 = 처음부터)
+    public UpgradeDef(string id, string kind, string menu, int cost, int lv = 1) { Id = id; Kind = kind; Menu = menu; Cost = cost; Lv = lv; }
+}
+
+// 지역 미션 한 줄 (Mission 탭, 위에서부터 차례로). 받으면 가게 레벨 +1 · 이 지역 돈 + Reward
+public class MissionDef
+{
+    public string Id, Name;
+    public string Type;     // sell · rack · hot · bag · mix · star3 · profit
+    public string Target;   // sell만: 붕어빵 Key
+    public int Count, Reward;
+    public MissionDef(string id, string name, string type, string target, int count, int reward) { Id = id; Name = name; Type = type; Target = target; Count = count; Reward = reward; }
 }
 
 #if UNITY_5_3_OR_NEWER
@@ -44,8 +55,9 @@ public static class Config
     public static int[] Stars;                         // 하루 순이익(매출 - 재료비) 별 기준
     public static float CookDefaultTime;               // 메뉴에 없는 조합의 굽는 시간(초, 앞면+뒷면). 타는 것 없음
 
-    // 다음 지역 조건 (지금 지역 값): 가진 돈 · 명성 별 + 붕어빵 모두 열기 → 평론가 합격 → 이사. 처음 이사할 때 보석 선물
-    public static int NextRegionGoal, NextRegionStars, MoveRewardGem;
+    // 다음 지역 조건 (지금 지역 값): 가진 돈 · 지역 미션 다 받기 + 붕어빵 모두 열기 → 평론가 합격 → 이사. 처음 이사할 때 보석 선물
+    public static int NextRegionGoal, MoveRewardGem;
+    public static MissionDef[] Missions;                   // 지금 지역 미션 (줄 순서)
     public static (string id, string name)[] Map;          // 지도 순서 (BaseConfig Sub:Map)
     public static Dictionary<string, int> RegionUpgrades;  // 수치 칸이 있는 지역 → 강화 수. 없는 지역 = 지도에서 '준비 중'
 
@@ -92,21 +104,32 @@ public static class Config
         DayLength = 120;
         StartMoney = 200;
         StarterMenu = "redbean";
-        MoldTotal = 8; MoldStartOpen = 4;
+        MoldTotal = 7; MoldStartOpen = 4;
         Reach = "front";
         RackRows = 6; RackStart = 3;
         BagSlots = 3; BagMax = 6;
         CustomerMax = 3; CustomerMaxSmell = 6;
         FirstCustomerDelay = 0.8f; CustomerInterval = 9; CustomerIntervalRandom = 0.3f; CustomerSmellBoost = 0.35f;
-        OrderSize = new[] { 50, 30, 15, 5 };
-        TwoKinds = 0.35f;
+        OrderSize = new[] { 55, 30, 12, 3 };
+        TwoKinds = 0.25f;
         Stars = new[] { 200, 500, 850 };
         CookDefaultTime = 8;
-        NextRegionGoal = 3000; NextRegionStars = 30; MoveRewardGem = 30;
+        NextRegionGoal = 1500; MoveRewardGem = 30;
+        Missions = new[]
+        {
+            new MissionDef("a_redbean", "팥 붕어빵 8개 팔기", "sell", "redbean", 8, 100),
+            new MissionDef("a_rack", "진열대에서 3개 팔기", "rack", null, 3, 150),
+            new MissionDef("a_custard", "슈크림 붕어빵 8개 팔기", "sell", "custard", 8, 200),
+            new MissionDef("a_bag", "봉투로 손님 5명 받기", "bag", null, 5, 250),
+            new MissionDef("a_hot", "김 나는 붕어빵 15개 팔기", "hot", null, 15, 300),
+            new MissionDef("a_beancream", "팥·슈크림 붕어빵 6개 팔기", "sell", "beancream", 6, 300),
+            new MissionDef("a_star3", "별 3개 받은 날 1번", "star3", null, 1, 400),
+            new MissionDef("a_cornbean", "옥수수 팥 붕어빵 6개 팔기", "sell", "cornbean", 6, 500),
+        };
         Map = new[] { (FirstRegion, "동네 골목"), ("region02_market", "시장"), ("region03_station", "역 앞"), ("region04_ski", "스키장") };
-        RegionUpgrades = new Dictionary<string, int> { [FirstRegion] = 17, ["region02_market"] = 24 };
+        RegionUpgrades = new Dictionary<string, int> { [FirstRegion] = 13, ["region02_market"] = 21 };
         RampEveryDays = 3; RampMaxSteps = 5; RampBigOrder = 4; RampIntervalMul = 0.94f; RampTwoKinds = 0.04f;
-        CriticKinds = 3; CriticWarmAt = 0.5f; CriticArriveAfter = 20; CriticPayMul = 2;
+        CriticKinds = 2; CriticWarmAt = 0.5f; CriticArriveAfter = 20; CriticPayMul = 2;
         PriceStep = 0.1f; PriceRound = 10; BuyAnyOrder = true;
         WarmCoolTime = 45; WarmBonus = 0.3f; WarmSteamAt = 0.5f; WarmSmellAt = 0.3f;
         TownQueueStart = 3; TownQueueMax = 4; TownQueueGrowEvery = 8; TownMax = 7;
@@ -120,35 +143,29 @@ public static class Config
             ["strawberry"] = 30, ["matchacream"] = 30, ["yogurt"] = 25, ["creamcheese"] = 30, ["mochi"] = 25,
         };
 
-        MenuIds = new[] { "redbean", "custard", "cornbean", "chocobana", "beancream", "berry" };
+        MenuIds = new[] { "redbean", "custard", "beancream", "cornbean" };
         Menu = new Dictionary<string, MenuDef>
         {
             ["redbean"] = new MenuDef("flour", new[] { "redbean" }, 100, 6),
             ["custard"] = new MenuDef("flour", new[] { "custard" }, 130, 7),
-            ["cornbean"] = new MenuDef("corn", new[] { "redbean" }, 150, 8),
-            ["chocobana"] = new MenuDef("choco", new[] { "banana" }, 180, 10),
-            ["beancream"] = new MenuDef("flour", new[] { "redbean", "custard" }, 220, 12),
-            ["berry"] = new MenuDef("strawberry", new[] { "strawberry" }, 240, 14),
+            ["beancream"] = new MenuDef("flour", new[] { "redbean", "custard" }, 180, 9),
+            ["cornbean"] = new MenuDef("corn", new[] { "redbean" }, 160, 8),
         };
         Upgrades = new[]
         {
-            new UpgradeDef("p_redbean1", "price", "redbean", 200),
-            new UpgradeDef("u_custard", "unlock", "custard", 400),
-            new UpgradeDef("rack4", "rack", null, 450),
-            new UpgradeDef("slot5", "slot", null, 600),
-            new UpgradeDef("p_custard1", "price", "custard", 500),
-            new UpgradeDef("u_cornbean", "unlock", "cornbean", 800),
-            new UpgradeDef("p_redbean2", "price", "redbean", 700),
-            new UpgradeDef("slot6", "slot", null, 1200),
-            new UpgradeDef("rack5", "rack", null, 1300),
-            new UpgradeDef("u_chocobana", "unlock", "chocobana", 1500),
-            new UpgradeDef("p_cornbean1", "price", "cornbean", 1100),
-            new UpgradeDef("u_beancream", "unlock", "beancream", 2000),
-            new UpgradeDef("slot7", "slot", null, 2500),
-            new UpgradeDef("rack6", "rack", null, 2800),
-            new UpgradeDef("u_berry", "unlock", "berry", 3000),
-            new UpgradeDef("p_chocobana1", "price", "chocobana", 2600),
-            new UpgradeDef("slot8", "slot", null, 4000),
+            new UpgradeDef("p_redbean1", "price", "redbean", 200, 1),
+            new UpgradeDef("u_custard", "unlock", "custard", 300, 2),
+            new UpgradeDef("rack4", "rack", null, 400, 2),
+            new UpgradeDef("slot5", "slot", null, 500, 3),
+            new UpgradeDef("p_custard1", "price", "custard", 400, 3),
+            new UpgradeDef("u_beancream", "unlock", "beancream", 700, 4),
+            new UpgradeDef("p_redbean2", "price", "redbean", 500, 4),
+            new UpgradeDef("slot6", "slot", null, 800, 5),
+            new UpgradeDef("p_beancream1", "price", "beancream", 700, 5),
+            new UpgradeDef("u_cornbean", "unlock", "cornbean", 900, 6),
+            new UpgradeDef("rack5", "rack", null, 800, 7),
+            new UpgradeDef("p_cornbean1", "price", "cornbean", 800, 7),
+            new UpgradeDef("slot7", "slot", null, 1000, 8),
         };
 
         Batters = new[] { ("flour", "밀가루"), ("corn", "옥수수"), ("choco", "초코"), ("strawberry", "딸기"), ("matcha", "말차") };

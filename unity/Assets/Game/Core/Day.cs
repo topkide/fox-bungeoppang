@@ -76,7 +76,7 @@ public partial class Day   // 팔기 부분은 DaySale.cs
     {
         P = p;
         Tutor = tutor;
-        if (tutor != null) p.Save.money = Config.StartMoney;   // 굽다가 끄고 다시 해도 돈이 줄지 않게
+        if (tutor != null) { p.Save.money = Config.StartMoney; p.Save.Here.missionN = 0; }   // 굽다가 끄고 다시 해도 돈이 줄지 · 미션이 두 번 세지 않게
         Unlocked = p.UnlockedIngredients();
         var first = Config.Menu[p.UnlockedMenus()[0]];   // StarterMenu는 늘 열림
         LastBatter = first.Batter;
@@ -92,7 +92,9 @@ public partial class Day   // 팔기 부분은 DaySale.cs
 
     bool Glove => Pick != null && Pick.Kind == "glove";
 
-    public float SlotAngle(int i) => (((-90 + Step * i + Rot) % 360) + 360) % 360;
+    // 칸 i의 기본 각도: 칸 N/2가 정면(아래 90°). 짝수 칸이면 -90 + Step·i와 같고, 홀수(골목 7칸)도 한 칸이 정면에 옴
+    public static float SlotBase(int i) => 90 + Step * (i - N / 2);
+    public float SlotAngle(int i) => (((SlotBase(i) + Rot) % 360) + 360) % 360;
     public bool InFront(int i) => P.Save.reach == "any" || Math.Abs(((SlotAngle(i) - 90 + 540) % 360) - 180) <= Step * 1.5f - 1;
     public bool CanAdd(MoldSlot s) => s.St == "open" && Pick != null && Pick.Kind == "fill" && s.Fill.Count < 2 && !s.Fill.Contains(Pick.Id);
 

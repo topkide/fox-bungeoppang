@@ -9,6 +9,7 @@ public class Item
     public string Batter;
     public List<string> Fill;
     public float Made;   // 틀에서 꺼낸 순간의 Day.T (온기 계산)
+    public bool Racked;  // 진열 줄에 한 번이라도 올랐음 (봉투로 옮겨도 남음, rack 미션)
 }
 
 public class OrderLine
@@ -142,7 +143,7 @@ public partial class Day
         {
             case To.Trash: foreach (var it in items) Waste(it); return 0;
             case To.Bag: if (s.From == From.Bag) Bags[t.I] = items; else Bags[t.I].Add(items[0]); return 0;
-            case To.Lane: Shelf[t.I].Add(items[0]); return 0;
+            case To.Lane: items[0].Racked = true; Shelf[t.I].Add(items[0]); return 0;
             default: return Sell(t.I, items);
         }
     }
@@ -200,7 +201,12 @@ public partial class Day
             total += p;
             Sold[id] = (Sold.TryGetValue(id, out var sn) ? sn : 0) + 1;
             SoldAmt[id] = (SoldAmt.TryGetValue(id, out var sa) ? sa : 0) + p;
+            P.Count("sell", 1, id);
+            if (it.Racked) P.Count("rack");
+            if (Warmth(it) >= Config.WarmSteamAt) P.Count("hot");
         }
+        if (c.Order.Sum(o => o.N) >= 2) P.Count("bag");   // 2개 이상 주문은 봉투째로만 건넴
+        if (c.Order.Count == 2) P.Count("mix");
         Earned += total;
         P.Save.money += total;
         c.Done = true;

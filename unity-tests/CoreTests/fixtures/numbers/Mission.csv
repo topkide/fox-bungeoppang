@@ -1,0 +1,30 @@
+Sub:Alley,,,,,,,,
+MissionId,Key,Name,Type,Target,Count,Reward,Lv,비고
+A01,a_redbean,팥 붕어빵 8개 팔기,sell,redbean,8,100,2,"[제안 2026-12-14] 지역 미션은 위에서부터 하나씩. 지금 미션이 된 뒤부터 셈. 튜토리얼 날 판 4개도 셈. Reward = 이 지역 돈, Lv = 받으면 오르는 가게 레벨 (Upgrade 탭 Lv의 강화가 열림)"
+A02,a_rack,진열대에서 3개 팔기,rack,-,3,150,3,진열대에 올린 붕어빵을 손님에게 건넌 개수 (냄새로 손님 부르기를 배움)
+A03,a_custard,슈크림 붕어빵 8개 팔기,sell,custard,8,200,4,가게 Lv2에서 열리는 슈크림을 사야 할 수 있음
+A04,a_bag,봉투로 손님 5명 받기,bag,-,5,250,5,2개 이상 주문을 봉투째 건넌 손님 수
+A05,a_hot,김 나는 붕어빵 15개 팔기,hot,-,15,300,6,따끈함이 warmSteamAt(0.5) 이상일 때 판 개수 (구워서 바로 팔기를 배움)
+A06,a_beancream,팥·슈크림 붕어빵 6개 팔기,sell,beancream,6,300,7,가게 Lv4에서 열리는 팥·슈크림을 사야 할 수 있음 (부재료 2개 넣기를 배움)
+A07,a_star3,별 3개 받은 날 1번,star3,-,1,400,8,영수증 별 3개(골목 순이익 850 이상)인 날 수
+A08,a_cornbean,옥수수 팥 붕어빵 6개 팔기,sell,cornbean,6,500,9,"가게 Lv6에서 열리는 옥수수 팥을 사야 할 수 있음 (반죽 바꾸기를 배움). 골목 미션 끝 = 다음 지역 조건 하나. 보상 합계 2,200"
+,,,,,,,,
+,,,,,,,,
+Sub:Market,,,,,,,,
+MissionId,Key,Name,Type,Target,Count,Reward,Lv,비고
+B01,m_redbean,팥 붕어빵 15개 팔기,sell,redbean,15,200,2,-
+B02,m_custard,슈크림 붕어빵 10개 팔기,sell,custard,10,300,3,슈크림은 가게 Lv1에서 열림
+B03,m_mochi,찹쌀떡 붕어빵 10개 팔기,sell,mochi,10,400,4,시장 새 재료. 가게 Lv2에서 열림
+B04,m_mix,두 가지 맛 주문 5번 받기,mix,-,5,500,5,두 가지 맛을 섞어 산 손님에게 다 건넌 수
+B05,m_hot,김 나는 붕어빵 30개 팔기,hot,-,30,500,6,-
+B06,m_beancream,팥·슈크림 붕어빵 10개 팔기,sell,beancream,10,600,7,가게 Lv4에서 열림
+B07,m_profit,"하루 순이익 1,500원 넘기기",profit,-,1500,700,8,하루 영수증 순이익이 Count 이상인 날이 한 번
+B08,m_chocobana,초코 바나나 붕어빵 10개 팔기,sell,chocobana,10,700,9,시장 새 반죽 초코 + 바나나. 가게 Lv7에서 열림
+B09,m_rack,진열대에서 20개 팔기,rack,-,20,800,10,-
+B10,m_beanmochi,팥·찹쌀떡 붕어빵 10개 팔기,sell,beanmochi,10,1000,11,"가게 Lv9에서 열림. 시장 미션 끝. 보상 합계 5,700"
+,,,,,,,,
+,,,,,,,,
+Sub:Type,,,,,,,,
+Type,뜻,Target,,,,,,
+sell / rack / hot / bag / mix,"판 붕어빵(또는 손님) 수를 셈: sell = 그 맛 판 개수, rack = 진열대에서 판 개수, hot = 김 나는 채 판 개수, bag = 봉투로 받은 손님 수, mix = 두 맛 주문 다 받은 손님 수","sell만 맛 Key, 나머지는 -",,,,,,
+star3 / profit,"하루가 끝날 때(영수증) 셈: star3 = 별 3개 받은 날 수, profit = 순이익이 Count 이상인 날이 한 번 있으면 끝",-,,,,,,

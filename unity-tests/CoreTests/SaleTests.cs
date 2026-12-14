@@ -94,8 +94,8 @@ public class SaleTests
         Assert.That(d.CanGrab(S(From.Slot, 4)), Is.True);
         d.Slots[4].St = "cookA";
         Assert.That(d.CanGrab(S(From.Slot, 4)), Is.False);   // 다 익은 앞면은 뒤집을 차례
-        DoneB(d, 2);
-        Assert.That(d.CanGrab(S(From.Slot, 2)), Is.False);   // 앞쪽이 아님 (Rot 0 → {3,4,5})
+        DoneB(d, 1);
+        Assert.That(d.CanGrab(S(From.Slot, 1)), Is.False);   // 앞쪽이 아님 (골목 7칸, Rot 0 → {2,3,4})
     }
 
     [Test]
@@ -352,7 +352,7 @@ public class SaleTests
         d.Advance(0.01f);
         Assert.That(d.Cust[1], Is.Not.Null);
         Assert.That(d.Cust[1].Animal, Is.EqualTo("bear"));
-        AssertOrder(d.Cust[1].Order, ("redbean", 2));
+        AssertOrder(d.Cust[1].Order, ("redbean", 1));   // 0.5 × 100 = 50 < 1개 비율 55
         Assert.That(d.SpawnIn, Is.EqualTo(9).Within(1e-4));
 
         var ds = NewDay();

@@ -25,7 +25,7 @@ public class ProgressTests
         Assert.That(p.Save.money, Is.EqualTo(0));
         Assert.That(p.Has("p_redbean1"), Is.True);
         Assert.That(p.PriceLevel("redbean"), Is.EqualTo(1));
-        Assert.That(p.Level, Is.EqualTo(2));
+        Assert.That(p.Level, Is.EqualTo(1));   // 가게 레벨은 강화가 아니라 지역 미션으로 오름
     }
 
     [Test]
@@ -48,6 +48,7 @@ public class ProgressTests
     {
         var p = new Progress(SaveData.New());
         p.Save.money = 9999;
+        p.Save.Here.mission = 99;   // 레벨은 넉넉히 (레벨 잠금은 MissionTests)
         Assert.That(p.CanBuy(U("p_custard1")), Is.False);
         Assert.That(p.Buy(U("u_custard")), Is.True);
         Assert.That(p.CanBuy(U("p_custard1")), Is.True);
@@ -59,13 +60,13 @@ public class ProgressTests
         var s = SaveData.New();
         s.bought.AddRange(Config.Upgrades.Select(u => u.Id));
         var p = new Progress(s);
-        Assert.That(p.OpenCount(), Is.EqualTo(8));
-        Assert.That(p.RackCap(), Is.EqualTo(6));
+        Assert.That(p.OpenCount(), Is.EqualTo(7));
+        Assert.That(p.RackCap(), Is.EqualTo(5));
         Assert.That(p.NextUpgrade(), Is.Null);
-        Assert.That(p.UnlockedMenus().Count, Is.EqualTo(6));
+        Assert.That(p.UnlockedMenus().Count, Is.EqualTo(4));
         var ing = p.UnlockedIngredients();
-        Assert.That(ing.batters, Is.EquivalentTo(new[] { "flour", "corn", "choco", "strawberry" }));
-        Assert.That(ing.fills, Is.EquivalentTo(new[] { "redbean", "custard", "banana", "strawberry" }));
+        Assert.That(ing.batters, Is.EquivalentTo(new[] { "flour", "corn" }));
+        Assert.That(ing.fills, Is.EquivalentTo(new[] { "redbean", "custard" }));
     }
 
     [Test]

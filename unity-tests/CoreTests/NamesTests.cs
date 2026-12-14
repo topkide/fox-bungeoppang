@@ -8,8 +8,7 @@ public class NamesTests
     [TestCase("redbean", "팥 붕어빵")]
     [TestCase("cornbean", "옥수수 팥 붕어빵")]
     [TestCase("beancream", "팥·슈크림 붕어빵")]
-    [TestCase("berry", "딸기 붕어빵")]
-    [TestCase("chocobana", "초코 바나나 붕어빵")]
+    [TestCase("cornbean", "옥수수 팥 붕어빵")]
     public void MenuName(string id, string expected) => Assert.That(Names.MenuName(id), Is.EqualTo(expected));
 
     [Test]

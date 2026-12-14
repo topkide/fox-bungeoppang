@@ -33,6 +33,7 @@ public class BakeScreen
     RawImage badgePic;
     string badgeKey;
     MoldWheel wheel;
+    bool missionWas;   // 지난 프레임에 지금 미션이 다 찼었는지 (영업 중 다 채운 순간 알림)
     readonly List<(string kind, string id, Pickable pic)> items = new List<(string, string, Pickable)>();
 
     // 고르면 빛남 + 주황 테두리(사방 5 크게)를 뒤에 깔고 들림 · 톡 · 둥실 (lift = PickLift), 두근은 셋이 함께 (beat)
@@ -70,6 +71,7 @@ public class BakeScreen
 
     public void Build(Transform layer)
     {
+        missionWas = d.P.MissionReady;
         Ui.Img(layer, "backgrounds/baking/bg_baking_phone", 0, 0, 390, 844);
 
         // 위 바: 돈 · 오늘 순이익 진행 · 별 3개 · 남은 시간 시계 · 일시정지
@@ -144,16 +146,20 @@ public class BakeScreen
     void Tray(Transform layer)
     {
         Ui.Part(layer, "ui_panel_next_upgrade", 6, 326, 378, 122, 22);
-        var batters = Config.Batters.Select(b => b.id).ToArray();
+        // 이 지역 붕어빵에 들어가는 반죽 · 부재료만 (다른 지역 재료는 잠긴 통으로도 안 보임)
+        var menus = Config.MenuIds.Select(m => Config.Menu[m]).ToArray();
+        var batters = Config.Batters.Select(b => b.id).Where(b => menus.Any(m => m.Batter == b)).ToArray();
         for (int i = 0; i < batters.Length; i++) Ingredient(layer, "batter", batters[i], 32 + Cell * i, 332);
 
         // 부재료 줄: 자르는 창은 빛남(한쪽 15%)이 위아래로 안 잘리게 y 376~444, 통은 창 안 (4 + 60i, 10) → 화면 y 386
-        var fills = Config.Fills.Select(f => f.id).OrderBy(f => d.Unlocked.fills.Contains(f) ? 0 : 1).ToArray();
+        var fills = Config.Fills.Select(f => f.id).Where(f => menus.Any(m => m.Fill.Contains(f))).OrderBy(f => d.Unlocked.fills.Contains(f) ? 0 : 1).ToArray();
+        bool scroll = fills.Length > 5;   // 5개까지는 한 줄에 다 보임: 밀기 · 오른쪽 흐림 없음
         var view = Ui.Node(layer, 28, 376, 334, 68, "fills");
         view.gameObject.AddComponent<Image>().color = Color.clear;   // 통 사이 빈 곳을 밀어도 밀림
         view.gameObject.AddComponent<RectMask2D>().padding = new Vector4(-8, -4, 0, -8);   // 고른 통(6 들림 · 1.1배 · 둥실 + 테두리)이 안 잘리게 자르는 곳만 넓힘 (누름 영역은 그대로)
         var row = Ui.Node(view, 0, 0, Cell * fills.Length + 48, 68, "row");   // 오른쪽 48 = 흐림 자리 (끝까지 밀면 마지막 통이 흐림 밖에 다 보임)
         for (int i = 0; i < fills.Length; i++) Ingredient(row, "fill", fills[i], 4 + Cell * i, 10);
+        if (!scroll) return;
         var sr = view.gameObject.AddComponent<ScrollRect>();
         sr.viewport = view;
         sr.content = row;
@@ -181,6 +187,17 @@ public class BakeScreen
         else Ui.Contain(b, pic("locked"), 0, 0, 56, 48);   // 잠긴 것은 빛나지 않음
     }
 
+    // 영업 중 미션을 다 채움: 위쪽 가운데에 미션 아이콘 + 초록 체크가 톡, 1초 뒤 사라짐 (글자 없음)
+    void MissionToast()
+    {
+        Sound.Sfx("done");
+        var t = Ui.Center(Fx, 195, 100, 64, 64, 0, "mission-done");
+        Ui.Contain(t, "ui/mission/icon_mission", 4, 4, 56, 56);
+        Ui.Img(t, "ui/map/icon_check", 38, 38, 26, 26);
+        Tween.Keys(t, .3f, Vector2.zero, Vector2.one * 1.2f, Vector2.one);
+        Tween.After(t, 1f, () => Object.Destroy(t.gameObject));
+    }
+
     public void DrawPick()
     {
         var p = d.Pick;
@@ -205,6 +222,8 @@ public class BakeScreen
     {
         if (d.Paused) Drag.Cancel();   // 끄는 중 일시정지(앱이 뒤로 감 등): 들고 있던 것을 제자리로
         wheel.Tick(done);
+        if (d.P.MissionReady && !missionWas) MissionToast();
+        missionWas = d.P.MissionReady;
         Sale.Tick();
         var mt = Names.Won(d.P.Save.money);
         if (money.text != mt) money.text = mt;

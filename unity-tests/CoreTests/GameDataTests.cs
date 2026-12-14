@@ -72,7 +72,7 @@ public class GameDataTests
 
     [Test]
     public void Error_OrderWeightCount() =>
-        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "24,orderWeight4,5,4개 사는 손님 비율,5%\n", "")), "BaseConfig", "Alley", "orderWeight");
+        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "24,orderWeight4,3,4개 사는 손님 비율,3% [제안: 5 → 3]\n", "")), "BaseConfig", "Alley", "orderWeight");
 
     [Test]
     public void Error_StarOrder() =>
@@ -92,7 +92,7 @@ public class GameDataTests
 
     [Test]
     public void Error_MenuWithoutRegionPrice() =>
-        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "Menu", "M06,berry,240,14,", "M06,berry,-,14,")), "Menu", "Alley", "berry", "Price");
+        ErrorHas(Read(Fixtures.Edit(Fixtures.Numbers(), "Menu", "M03,cornbean,160,8,", "M03,cornbean,-,8,")), "Menu", "Alley", "cornbean", "Price");
 
     [Test]
     public void Error_ResourceFileMissingForUsedPicture()
