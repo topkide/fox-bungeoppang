@@ -79,7 +79,7 @@ public static partial class Popups
         (d.CriticPassed ? Ui.Contain(stamp, sp, 0, 0, sw, sh) : Ui.Img(stamp, sp, 0, 0, sw, sh)).color = new Color(1, 1, 1, sa);   // 평론가 금메달은 146 × 170
         // 도장 그림자: 프로토타입은 영수증 전체에 drop-shadow라 종이 밖으로 나온 도장 아래에도 그림자 (종이 그림자 바로 위, 진짜 종이 아래)
         var stampSh = Ui.Center(paper, 249, sy + 6, sw, sh, -14, "stamp-shadow");
-        Ui.Img(stampSh, sp, 0, 0, sw, sh).color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .35f * sa);
+        (d.CriticPassed ? Ui.Contain(stampSh, sp, 0, 0, sw, sh) : Ui.Img(stampSh, sp, 0, 0, sw, sh)).color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .35f * sa);   // 그림자도 메달과 같은 비율
         stampSh.SetSiblingIndex(shadow.transform.GetSiblingIndex() + 1);
 
         var stars = new RectTransform[3];
