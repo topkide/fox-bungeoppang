@@ -96,7 +96,7 @@ public partial class Game : MonoBehaviour
     // 화면은 ShowRegion이 (이사 연출은 보석이 날아간 뒤에)
     public int MoveTo(string id)
     {
-        if (Today != null || Tut.Active || id == Config.Region) return -1;
+        if (Today != null || Tut.Locks || id == Config.Region) return -1;
         int gift = P.Gift(id);
         Persist();
         if (!GameDataBoot.Load(id)) { GameDataBoot.Load(P.Save.region); return -1; }

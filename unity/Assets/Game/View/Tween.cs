@@ -8,10 +8,10 @@ public static class Tween
 {
     public static void Shake(RectTransform r) => Fx(r).shake = 0;
 
-    // 매 프레임 같은 값으로 불러도 됨 (켜진 채면 이어서 두근). 끄면 크기 1 · 원래 자리
-    public static void Pulse(RectTransform r, bool on = true)
+    // 매 프레임 같은 값으로 불러도 됨 (켜진 채면 이어서 두근). 끄면 크기 1 · 원래 자리. peak · period = 가장 큰 크기 · 한 번 걸리는 초
+    public static void Pulse(RectTransform r, bool on = true, float peak = 1.08f, float period = .9f)
     {
-        if (on) { Fx(r).pulse = true; return; }
+        if (on) { var x = Fx(r); x.pulse = true; x.pAmp = (peak - 1) / 2; x.pDur = period; return; }
         if (!r.TryGetComponent(out TweenFx f) || !f.pulse) return;
         f.pulse = false;
         f.pt = 0;
@@ -120,7 +120,7 @@ public class TweenFx : MonoBehaviour
 {
     public float shake = -1;   // 흔드는 중이면 지난 시간(초)
     public bool pulse;
-    public float pt, kt, kdur;
+    public float pt, kt, kdur, pAmp = .04f, pDur = .9f;
     public Vector2[] keys;
     Vector2 home, last = Vector2.one;
 
@@ -140,8 +140,8 @@ public class TweenFx : MonoBehaviour
         var s = Vector2.one;
         if (pulse)
         {
-            pt = (pt + Time.deltaTime) % 0.9f;
-            s *= 1 + 0.04f * (1 - Mathf.Cos(2 * Mathf.PI * pt / 0.9f));
+            pt = (pt + Time.deltaTime) % pDur;
+            s *= 1 + pAmp * (1 - Mathf.Cos(2 * Mathf.PI * pt / pDur));
         }
         if (keys != null)
         {

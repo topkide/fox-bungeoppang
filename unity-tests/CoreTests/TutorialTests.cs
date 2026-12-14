@@ -110,8 +110,40 @@ public class TutorialTests
         Assert.That(t.On("fx"));
         Assert.That(t.Step.Id, Is.EqualTo("10c"));
         Assert.That(t.On("upopen"));
+        Assert.That(t.Active, "강화 팝업을 열어도 아직 튜토리얼 중");
+        Assert.That(s.tutorial, Is.Not.EqualTo(Tutorial.Done));
+
+        // 강화 팝업을 닫으면 ⑩ 마무리 말 (나타날 때 99 저장) → 누르거나 4초 → 끝
+        Assert.That(t.On("upclose"));
+        Assert.That(t.Step.Id, Is.EqualTo("10d"));
+        Assert.That(t.Step.Kind, Is.EqualTo(Guide.Finale));
+        Assert.That(s.tutorial, Is.EqualTo(Tutorial.Done));
+        Assert.That(t.On("end"));
         Assert.That(t.Active, Is.False);
         Assert.That(s.tutorial, Is.EqualTo(Tutorial.Done));
+    }
+
+    [Test]
+    public void UpgradePopup_NoGuideInside_ClosingShowsFinale()
+    {
+        var s = SaveData.New();
+        s.tutorial = Tutorial.DayDone;
+        s.bought.Add(Config.Upgrades[0].Id);
+        var t = new Tutorial(s);
+        Assert.That(t.Locks, "⑩ 화살표까지는 지도 · 이사를 막음");
+        Assert.That(t.On("upopen"));
+        Assert.That(t.Step.Holes, Is.Empty, "강화 팝업 안에서는 구멍 없음");
+        Assert.That(t.Step.Line, Is.Null);
+        Assert.That(t.Step.Screen, Is.Null, "어느 화면과도 안 맞음 (안 보이고 안 막음)");
+        Assert.That(t.On("end"), Is.False, "팝업을 닫기 전엔 끝나지 않음");
+        Assert.That(t.On("upclose"));
+        Assert.That(t.Step.Screen, Is.EqualTo("main"));
+        Assert.That(t.Step.Hand, Is.Null, "손가락 없음");
+        Assert.That(t.Step.Holes, Is.Empty);
+        Assert.That(t.Step.Line, Is.EqualTo("이제 본격적으로 붕어빵을 팔아\n성공해 보세요!"));
+        Assert.That(t.Step.Y, Is.EqualTo(560));
+        Assert.That(t.Locks, Is.False, "마무리 말은 누름을 안 막음");
+        Assert.That(new Tutorial(s).Active, Is.False, "마무리 말이 뜬 뒤 끄면 다시 안 나옴");
     }
 
     [Test]
@@ -272,9 +304,9 @@ public class TutorialTests
         Assert.That(ids, Is.Unique);
         foreach (var x in Tutorial.Steps)
         {
-            Assert.That(new[] { "main", "bake", "receipt" }, Does.Contain(x.Screen), x.Id);
+            Assert.That(new[] { "main", "bake", "receipt", null }, Does.Contain(x.Screen), x.Id);   // null = 강화 팝업 안 (안내 없음)
             Assert.That(x.Next, Is.Not.Empty, x.Id);
-            if (x.Kind != Guide.Wait) Assert.That(x.Holes, Is.Not.Empty, x.Id);
+            if (x.Kind != Guide.Wait && x.Kind != Guide.Finale) Assert.That(x.Holes, Is.Not.Empty, x.Id);
             if (x.Line != null) Assert.That(x.Line.Split('\n').Length, Is.LessThanOrEqualTo(2), x.Id);
         }
     }

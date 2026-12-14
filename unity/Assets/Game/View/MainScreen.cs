@@ -53,7 +53,7 @@ public class MainScreen
         Quick(root, "goal", 8, 70, "0/3", true);
         Quick(root, "book", 8, 146, "1/275");
         Quick(root, "ad", 8, 222, "×2");
-        Quick(root, "map", 324, 70, act: () => { if (!Game.I.Tut.Active) Popups.Map(); });   // 튜토리얼 중엔 막힘 (영업 중엔 메인이 없음)
+        Quick(root, "map", 324, 70, act: () => { if (!Game.I.Tut.Locks) Popups.Map(); });   // 튜토리얼 중엔 막힘 (마무리 말은 안 막음) (영업 중엔 메인이 없음)
         Quick(root, "shop", 324, 146);
 
         // 다음 강화 바

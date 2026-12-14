@@ -23,6 +23,13 @@ public static partial class Popups
 
     public static void Close()
     {
+        bool up = IsOpen("up");
+        Drop();
+        if (up && Game.I.Tut.On("upclose")) Game.I.Persist();   // 튜토리얼 ⑩ 마무리 말 (나타날 때 tutorial = 99)
+    }
+
+    static void Drop()   // 다시 그릴 때 (Show): 닫은 게 아님
+    {
         if (root) UnityEngine.Object.Destroy(root.gameObject);
         root = null;
         kind = null;
@@ -31,7 +38,7 @@ public static partial class Popups
     // content(패널, 첫 줄 y) → 마지막 y. 내용 높이를 재서 패널을 가운데로
     static void Show(string k, Func<RectTransform, float> content, bool closable = true)
     {
-        Close();
+        Drop();
         kind = k;
         root = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "pop-" + k);
         root.gameObject.AddComponent<Image>().color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .62f);   // 뒤를 못 누르게 막음
@@ -57,7 +64,7 @@ public static partial class Popups
     {
         float keep = IsOpen("up") && UpView ? ((RectTransform)UpView.GetChild(0)).anchoredPosition.y : 0;   // 사서 다시 그려도 보던 자리 그대로
         Show("up", panel => UpgradeList(panel, keep));
-        if (Game.I.Tut.On("upopen")) Game.I.Persist();   // 튜토리얼 끝 (tutorial = 99)
+        Game.I.Tut.On("upopen");   // 튜토리얼 ⑩: 팝업 안에서는 안내 없음, 닫으면 마무리 말
     }
 
     static float UpgradeList(RectTransform panel, float keep)
