@@ -173,7 +173,7 @@ public static partial class Popups
         Ui.Sliced(panel, "panel", 0, 0, W, h + 8);
         Ui.Img(panel, "ui/common/ui_ribbon_red", W / 2 - 80, -26, 160, 60);
         Ui.Outline(Ui.Txt(panel, title, W / 2 - 80, -16, 160, 28, TextAnchor.MiddleCenter, Ui.Cream), Ui.Hex("#8a2a26"));
-        var x = Ui.Btn(panel, W - 12 - 44, 12, 44, 44, Close).transform;
+        var x = Ui.Btn(root, DecoX + W - 12 - 44, y + 12, 44, 44, Close).transform;   // 패널 위 층: 패널 안 내용(미리보기 카드)이 나중에 그려져도 안 가림
         Ui.Img(x, "ui/common/ui_btn_close", 0, 0, 44, 44);
         return panel;
     }
