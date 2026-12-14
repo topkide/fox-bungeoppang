@@ -56,7 +56,15 @@ public static partial class Popups
         Cut(Row(y + 8, 2)); y += 18;
         Pair(Row(y, 28), "매출", "+" + Names.Won(d.Earned), 17, 5.5f, RcInk, RcInk); y += 28;
         Pair(Row(y, 28), "재료비", "-" + Names.Won(d.Spent), 17, 5.5f, RcInk, RcRed); y += 28;
-        if (d.WasteN > 0) { Pair(Row(y - 4, 22), "못 판 붕어빵 " + d.WasteN + "개", Names.Won(d.WasteCost), 14, 4, RcDim, RcDim, 12); y += 18; }
+        float lift = 4;   // 재료비 밑 작은 줄은 첫 줄만 4 위로
+        if (d.ToCase > 0)   // 진열장으로 간 붕어빵 (금액 없음): 진열장 그림 22 높이 + 회색 12pt
+        {
+            var r = Row(y - lift, 22);
+            Ui.Img(r, "ui/case/case_shelf", 12, 0, 35, 22);
+            Ui.Txt(r, "진열장으로 " + d.ToCase + "개", 12 + 35 + 5, 5, CW - 52, 12, TextAnchor.MiddleLeft, RcDim);
+            y += 22 - lift; lift = 0;
+        }
+        if (d.WasteN > 0) { Pair(Row(y - lift, 22), "못 판 붕어빵 " + d.WasteN + "개", Names.Won(d.WasteCost), 14, 4, RcDim, RcDim, 12); y += 22 - lift; }
         Cut(Row(y + 8, 2)); y += 18;
         var net = Names.Won(d.Net);
         var total = Row(y, 40);

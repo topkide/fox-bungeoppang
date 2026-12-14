@@ -19,11 +19,13 @@ public class TownView : MonoBehaviour
         var r = Ui.Node(mainLayer, 0, 0, 390, 844, "npcs");
         var v = r.gameObject.AddComponent<TownView>();
         v.town = town;
+        town.Sold = v.Sold;
         return v;
     }
 
     void Update()
     {
+        town.P = Game.I.P;   // 지역을 옮기면 바뀜
         town.Tick(Time.deltaTime, Game.I.P.Save.bought.Count);
         if (town.Baking > 0 != baking) { baking = !baking; Game.I.Main.FoxBake(baking); }   // 맨 앞 주민에게 건넬 붕어빵을 굽는 1.1초
         foreach (var gone in views.Keys.Where(n => !town.Npcs.Contains(n)).ToList())
@@ -41,6 +43,31 @@ public class TownView : MonoBehaviour
         int i = 0;
         foreach (var r in town.Npcs.Select(n => (y: town.SortY(n), r: views[n].Root)).Concat(props.Select((r, k) => (y: Town.Props[k].y, r))).OrderBy(e => e.y).Select(e => e.r))
             r.SetSiblingIndex(i++);
+    }
+
+    // 진열장에서 하나 팔림 (보드 ③): 바로 저장. 맨 앞 붕어빵이 0.2초 동안 작아지며 사라짐 → 진열장 다시 그림 · 동전 + 초록 '+값'이 0.8초 위로 떠오르며 사라짐 · 위 돈 칸이 셈 · coin
+    static readonly Color Green = Ui.Hex("#4f9a2e");
+    void Sold(string key, int price)
+    {
+        Game.I.Persist();
+        if (Popups.IsOpen("up")) Popups.Upgrades();   // 강화 팝업의 돈 · 살 수 있는지 (보던 자리 그대로)
+        var main = Game.I.Main;
+        var fx = Ui.Node(Game.I.MainLayer, 0, 0, 390, 844, "case-sold");   // 메인 맨 위 (동전이 ×2 버튼 위로). 메인을 다시 그리면 같이 지워짐
+        var anim = fx.gameObject.AddComponent<ReceiptAnim>();
+        if (main.Case && main.Case.Find("c0") is RectTransform first) Tween.Keys(first, .2f, Vector2.one, Vector2.zero);
+        Tween.After(fx, .2f, main.DrawCase);
+
+        var pop = Ui.Node(fx, 40, 252, 120, 22, "coin");
+        var cg = pop.gameObject.AddComponent<CanvasGroup>();
+        cg.blocksRaycasts = false;
+        Ui.Img(pop, "ui/icons/icon_coin", 0, 1, 20, 20);
+        Ui.Outline(Ui.Txt(pop, "+" + Names.Won(price), 23, 2, 97, 18, TextAnchor.MiddleLeft, Green), Ui.Cream);
+        anim.Track(0, 1, t => { float q = Mathf.Clamp01((t - .2f) / .8f); pop.anchoredPosition = new Vector2(40, -(252 - 30 * q)); cg.alpha = t < .2f ? 0 : q < .6f ? 1 : 1 - (q - .6f) / .4f; });   // Track은 바로 한 번 부르므로 0초부터 (0.2초까지 숨김)
+
+        int after = Game.I.P.Save.money, before = after - price;
+        anim.Sfx(.2f, "coin");
+        anim.Track(.2f, .45f, q => { if (main.Money) main.Money.text = Names.Won(Mathf.RoundToInt(Mathf.Lerp(before, after, q))); });
+        Tween.After(fx, 1.1f, () => Destroy(fx.gameObject));
     }
 
     // 강화 개수만큼 구조물. 처음(앱을 켬)엔 그냥 두고, 그 뒤 새로 생기면 메인 화면이 보일 때(팝업 · 강화 연출이 없을 때) 하나씩 톡

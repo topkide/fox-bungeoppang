@@ -75,6 +75,29 @@ public class Progress
 
     // 여우 옷 (모든 지역이 같이): 입은 옷 Bonus만큼 붕어빵 값 +%
     public float OutfitBonus => Config.Outfits.FirstOrDefault(o => o.Id == Save.outfit)?.Bonus ?? 0;
+
+    // 진열장 값: 식은 값(기본 × 가격 강화 × 옷, 따끈함 없음) × CaseRate, 반올림은 맨 끝 한 번 (DaySale.Sell과 같은 10원 반올림)
+    public int CasePrice(string id)
+    {
+        double v = Config.Menu[id].Price * (1 + Config.PriceStep * (double)PriceLevel(id)) * (1 + (double)OutfitBonus) * Config.CaseRate;
+        return (int)Math.Floor(v / Config.PriceRound + 0.5) * Config.PriceRound;
+    }
+
+    // 진열장 맨 앞 하나를 팔아 이 지역 돈에 더함 (영수증 · 미션 · 별엔 안 들어감). 시트에서 사라진 메뉴 Key는 건너뛰고 지움. 비었으면 null
+    public (string key, int price)? SellCase()
+    {
+        var box = Save.Here.@case;
+        while (box.Count > 0)
+        {
+            var k = box[0];
+            box.RemoveAt(0);
+            if (!Config.Menu.ContainsKey(k)) continue;
+            int p = CasePrice(k);
+            Save.money += p;
+            return (k, p);
+        }
+        return null;
+    }
     public bool Owns(string key) => Save.outfits.Contains(key);
     public bool Wear(string key)
     {

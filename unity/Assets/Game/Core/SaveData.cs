@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// 한 지역의 가게: 돈 · 산 강화 · 영업일 수(난이도) · 명성 별(지금은 안 씀) · 평론가 합격 · 지역 미션 (받은 수 = 지금 미션 번호 · 지금 미션 진행)
+// 한 지역의 가게: 돈 · 산 강화 · 영업일 수(난이도) · 명성 별(지금은 안 씀) · 평론가 합격 · 지역 미션 (받은 수 = 지금 미션 번호 · 지금 미션 진행) · 진열장
 [Serializable]
 public class RegionSave
 {
@@ -13,6 +13,7 @@ public class RegionSave
     public int days, stars;
     public bool critic;
     public int mission, missionN;
+    public List<string> @case = new List<string>();   // 진열장 붕어빵의 메뉴 Key (먼저 들어온 것이 앞)
 }
 
 [Serializable]
@@ -66,6 +67,7 @@ public class SaveData
         foreach (var r in regions)
         {
             if (r.bought == null) r.bought = new List<string>();
+            if (r.@case == null) r.@case = new List<string>();   // 사라진 메뉴 Key는 팔 때 건너뜀
             r.mission = Math.Max(0, r.mission);
             r.missionN = Math.Max(0, r.missionN);
         }
