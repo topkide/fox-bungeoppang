@@ -60,6 +60,7 @@ public class Progress
     {
         Save.gems += gift;
         Save.region = Config.Region;
+        if (!Config.OutfitKeepOnMove) Save.outfit = Config.StartOutfit;
         _ = Save.Here;
     }
 
@@ -69,6 +70,28 @@ public class Progress
         if (!CanBuy(u)) return false;
         Save.money -= u.Cost;
         Save.bought.Add(u.Id);
+        return true;
+    }
+
+    // 여우 옷 (모든 지역이 같이): 입은 옷 Bonus만큼 붕어빵 값 +%
+    public float OutfitBonus => Config.Outfits.FirstOrDefault(o => o.Id == Save.outfit)?.Bonus ?? 0;
+    public bool Owns(string key) => Save.outfits.Contains(key);
+    public bool Wear(string key)
+    {
+        if (!Owns(key)) return false;
+        Save.outfit = key;
+        return true;
+    }
+
+    // 보석 옷만 여기서 삼 (cash · pack은 상점). 살 수 없으면 아무것도 안 바꿈 → 빠른 두 번 탭에도 한 번만
+    public bool CanBuyOutfit(OutfitDef o) => o.PriceType == "gem" && !Owns(o.Id) && Save.gems >= o.Price;
+    public bool BuyOutfit(string key)
+    {
+        var o = Config.Outfits.FirstOrDefault(x => x.Id == key);
+        if (o == null || !CanBuyOutfit(o)) return false;
+        Save.gems -= o.Price;
+        Save.outfits.Add(key);
+        Save.outfit = key;
         return true;
     }
 

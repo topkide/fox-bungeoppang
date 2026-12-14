@@ -187,7 +187,7 @@ public partial class Day
     public List<OrderLine> CriticOrder() => P.UnlockedMenus().OrderByDescending(m => Config.Menu[m].Price).Take(Config.CriticKinds)
         .Select(m => new OrderLine { Menu = m, N = 1 }).ToList();
 
-    // 붕어빵마다 기본 가격 × 가격 강화 × 온기 보너스, 10원 단위 (JS Math.round). 평론가는 그 값 × criticPayMul
+    // 붕어빵마다 기본 가격 × 가격 강화 × 온기 보너스 × 입은 옷, 10원 단위 (JS Math.round). 평론가는 그 값 × criticPayMul
     public int Sell(int k, List<Item> items)
     {
         var c = Cust[k];
@@ -195,7 +195,7 @@ public partial class Day
         foreach (var it in items)
         {
             var id = Names.MenuOf(it.Batter, it.Fill);
-            double price = Config.Menu[id].Price * (1 + Config.PriceStep * (double)P.PriceLevel(id)) * (1 + Config.WarmBonus * (double)Warmth(it));
+            double price = Config.Menu[id].Price * (1 + Config.PriceStep * (double)P.PriceLevel(id)) * (1 + Config.WarmBonus * (double)Warmth(it)) * (1 + (double)P.OutfitBonus);
             int p = (int)Math.Floor(price / Config.PriceRound + 0.5) * Config.PriceRound;
             if (c.Critic) p = (int)Math.Round(p * (double)Config.CriticPayMul);
             total += p;

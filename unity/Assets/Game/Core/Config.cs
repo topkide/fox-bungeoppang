@@ -1,5 +1,6 @@
 // 수치는 전부 여기. 프로토타입 index.html의 CONFIG를 이름 · 값 그대로 옮김 → 지금은 구글 시트 값으로 덮어씀 (UnityEngine 없이 테스트하려고 순수 C#)
 using System.Collections.Generic;
+using System.Linq;
 
 public class MenuDef
 {
@@ -28,6 +29,16 @@ public class MissionDef
     public string Target;   // sell만: 붕어빵 Key
     public int Count, Reward;
     public MissionDef(string id, string name, string type, string target, int count, int reward) { Id = id; Name = name; Type = type; Target = target; Count = count; Reward = reward; }
+}
+
+// 여우 옷 한 줄 (Outfit 탭, 줄 순서 = 꾸미기 칸 순서). 입은 옷 하나의 Bonus만큼 붕어빵 값 +%
+public class OutfitDef
+{
+    public string Id, Name;
+    public float Bonus;
+    public string PriceType;   // start 처음부터 · gem 보석 · cash 현금(상점) · pack 상점 패키지
+    public int Price;          // gem · cash만 (나머지 0)
+    public OutfitDef(string id, string name, float bonus, string priceType, int price) { Id = id; Name = name; Bonus = bonus; PriceType = priceType; Price = price; }
 }
 
 #if UNITY_5_3_OR_NEWER
@@ -60,6 +71,11 @@ public static class Config
     public static MissionDef[] Missions;                   // 지금 지역 미션 (줄 순서)
     public static (string id, string name)[] Map;          // 지도 순서 (BaseConfig Sub:Map)
     public static Dictionary<string, int> RegionUpgrades;  // 수치 칸이 있는 지역 → 강화 수. 없는 지역 = 지도에서 '준비 중'
+
+    // 여우 옷: 모든 지역이 같이. 이사해도 옷 그대로 (FALSE면 이사할 때 처음 옷으로 갈아입음)
+    public static OutfitDef[] Outfits;
+    public static bool OutfitKeepOnMove;
+    public static string StartOutfit => Outfits.First(o => o.PriceType == "start").Id;
 
     // 날이 갈수록 어려워짐 (지역마다 영업일 수로): 단계 = min(최대, 영업일 / 며칠마다)
     public static int RampEveryDays, RampMaxSteps, RampBigOrder;   // RampBigOrder: 단계마다 1개 주문 비율에서 빼서 3 · 4개 쪽으로(%p)
@@ -128,6 +144,16 @@ public static class Config
         };
         Map = new[] { (FirstRegion, "동네 골목"), ("region02_market", "시장"), ("region03_station", "역 앞"), ("region04_ski", "스키장") };
         RegionUpgrades = new Dictionary<string, int> { [FirstRegion] = 13, ["region02_market"] = 21 };
+        Outfits = new[]
+        {
+            new OutfitDef("scarf", "기본 목도리", 0, "start", 0),
+            new OutfitDef("apron", "파란 앞치마", 0.05f, "pack", 0),
+            new OutfitDef("knithat", "털모자", 0.08f, "gem", 30),
+            new OutfitDef("santahat", "산타 모자", 0.12f, "gem", 80),
+            new OutfitDef("snowman", "눈사람 옷", 0.2f, "gem", 200),
+            new OutfitDef("bungeomask", "붕어빵 탈", 0.15f, "cash", 3300),
+        };
+        OutfitKeepOnMove = true;
         RampEveryDays = 3; RampMaxSteps = 5; RampBigOrder = 4; RampIntervalMul = 0.94f; RampTwoKinds = 0.04f;
         CriticKinds = 2; CriticWarmAt = 0.5f; CriticArriveAfter = 20; CriticPayMul = 2;
         PriceStep = 0.1f; PriceRound = 10; BuyAnyOrder = true;

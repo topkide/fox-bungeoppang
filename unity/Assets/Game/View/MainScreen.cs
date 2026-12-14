@@ -5,7 +5,8 @@ using UnityEngine.UI;
 
 public class MainScreen
 {
-    const string FoxIdle = "characters/fox/frames/char_fox_idle_strip", FoxBaking = "characters/fox/frames/char_fox_bake_strip";
+    public const string FoxIdle = "characters/fox/frames/char_fox_idle_strip";
+    const string FoxBaking = "characters/fox/frames/char_fox_bake_strip";
     public RawImage Fox;
     public Text Money, Gems;      // 강화 연출이 돈을 세면서 줄임 · 이사 선물 보석을 세면서 늘림
     public RectTransform NextBar;   // 다음 강화 바 내용 (강화 연출이 산 것을 잠깐 남기고 새 것을 올림)
@@ -101,10 +102,10 @@ public class MainScreen
             Ui.Txt(bar, Config.RegionName + " 강화 완료", 76, 712, 290, 18);
         }
 
-        // 꾸미기 (준비 중) · 붕어빵 만들기 → 굽기 화면
-        var deco = Ui.Btn(root, 8, 762, 70, 70, null, true).transform;
+        // 꾸미기 (아이콘 = 입은 옷, 튜토리얼 중엔 막힘) · 붕어빵 만들기 → 굽기 화면
+        var deco = Ui.Btn(root, 8, 762, 70, 70, () => { if (!Game.I.Tut.Locks) Popups.Deco(); }).transform;
         Ui.Img(deco, "ui/common/ui_btn_square_small", 0, 0, 70, 70);
-        Ui.Img(deco, "ui/icons/icon_deco", 12, 7, 46, 28);
+        Ui.Contain(deco, Popups.OutfitPath(p.Save.outfit), 17, 4, 36, 36);   // 「꾸미기 · 여우 옷」 보드 ①
         Ui.Txt(deco, "꾸미기", 0, 43, 70, 14, TextAnchor.MiddleCenter);
         var go = Make = (RectTransform)Ui.Btn(root, 86, 762, 296, 72, () => Game.I.StartDay()).transform;
         Ui.Part(go, "ui_btn_orange_normal", 0, 0, 296, 72);
@@ -120,8 +121,10 @@ public class MainScreen
         if (foxAnim) { foxAnim.enabled = false; Object.Destroy(foxAnim); }   // Destroy는 프레임 끝이라 이번 프레임에 둘이 돌지 않게
         Fox.texture = Art.Tex(on ? FoxBaking : FoxIdle);
         foxAnim = on ? StripAnim.Play(Fox, 4, new[] { 0, 1, 2, 3 }, new[] { .225f, .225f, .225f, .225f })
-                     : StripAnim.Play(Fox, 4, new[] { 0, 1, 2, 3, 1, 0 }, new[] { 4f, 4, 2, 2, 4, 8 }.Select(d => d / 24).ToArray());
+                     : Breathe(Fox);
     }
+
+    public static StripAnim Breathe(RawImage fox) => StripAnim.Play(fox, 4, new[] { 0, 1, 2, 3, 1, 0 }, new[] { 4f, 4, 2, 2, 4, 8 }.Select(d => d / 24).ToArray());
 
     static Transform Quick(Transform root, string icon, float x, float y, string caption = "", System.Action act = null)
     {

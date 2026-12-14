@@ -116,8 +116,12 @@ public class GameData
             Flt(critic, cr, "criticPayMul", v => Config.CriticPayMul = v);
         }
         ReadMap(tabs);
-        var outfitRule = Sec(tabs, "BaseConfig", "OutfitRule");   // 아직 게임에 없음 → 검사만
-        if (Values(outfitRule) is var orl && orl != null) { Bool(outfitRule, orl, "outfitStack", null); Bool(outfitRule, orl, "outfitKeepOnMove", null); }
+        var outfitRule = Sec(tabs, "BaseConfig", "OutfitRule");
+        if (Values(outfitRule) is var orl && orl != null)
+        {
+            if (Bool(outfitRule, orl, "outfitStack", null) == true) Warnings.Add($"{outfitRule.Name} / outfitStack: TRUE지만 겹쳐 입기는 아직 없음 → 한 벌만 입음");
+            Bool(outfitRule, orl, "outfitKeepOnMove", v => Config.OutfitKeepOnMove = v);
+        }
 
         ReadIngredients(tabs);
         var menus = ReadMenus(tabs, out var unlockBy);
@@ -328,15 +332,34 @@ public class GameData
         sets.Add(() => { Config.Animals = arr; Config.AnimalKo = ko; Config.AnimalWeight = weight; });
     }
 
-    void ReadOutfits(Dictionary<string, List<SheetSection>> tabs)   // 아직 게임에 없음 → 검사만
+    // Outfit (줄 순서 = 꾸미기 칸 순서). start 옷이 정확히 하나, gem · cash는 값이 있어야 함
+    static readonly string[] PriceTypes = { "start", "gem", "cash", "pack" };
+    readonly List<string> outfitKeys = new List<string>();
+
+    void ReadOutfits(Dictionary<string, List<SheetSection>> tabs)
     {
         var s = Sec(tabs, "Outfit", "Outfit");
-        if (s == null || !Cols(s, "Key", "Bonus", "PriceType", "Price")) return;
+        if (s == null || !Cols(s, "Key", "Name", "Bonus", "PriceType", "Price")) return;
+        var list = new List<OutfitDef>();
         foreach (var (key, r) in ByKey(s))
         {
-            Num(s, key, "Bonus", s.Get(r, "Bonus"), false);
-            if (!SheetCsv.None(s.Get(r, "Price"))) Num(s, key, "Price", s.Get(r, "Price"), false);
+            outfitKeys.Add(key);
+            var type = s.Get(r, "PriceType");
+            var bonus = Num(s, key, "Bonus", s.Get(r, "Bonus"), false);
+            if (bonus < 0) Errors.Add($"{s.Name} / {key} / Bonus: 0보다 작음 ({bonus})");
+            double? price = 0;
+            if (!PriceTypes.Contains(type)) Errors.Add($"{s.Name} / {key} / PriceType: {string.Join(" · ", PriceTypes)} 중 하나가 아님 ({type})");
+            else if (type == "gem" || type == "cash")
+            {
+                price = Num(s, key, "Price", s.Get(r, "Price"), true);
+                if (price <= 0) Errors.Add($"{s.Name} / {key} / Price: {type}은 0보다 커야 함 ({price})");
+            }
+            if (bonus != null && price != null) list.Add(new OutfitDef(key, s.Get(r, "Name"), (float)bonus, type, (int)price));
         }
+        var starts = list.Count(o => o.PriceType == "start");
+        if (starts != 1) Errors.Add($"{s.Name}: PriceType start인 옷(처음 입는 옷)이 정확히 하나여야 함 ({starts}개)");
+        var arr = list.ToArray();
+        sets.Add(() => Config.Outfits = arr);
     }
 
     // ── 리소스 테이블: 게임이 GameRes로 찾는 그림 · 소리는 줄과 파일이 있어야 함 ──
@@ -351,6 +374,8 @@ public class GameData
         foreach (var a in animals) { need.Add(("Customer", a, "normal")); need.Add(("Customer", a, "happy")); }
         foreach (var a in Town.Animals) foreach (var p in new[] { "walk1", "walk2", "stand", "eat" }) need.Add(("Customer", a, p));   // 메인 화면 주민
         need.Add(("Sound", regionId, "-"));
+        foreach (var k in outfitKeys)   // 옷 아이콘: 리소스 표 줄 없이 이름으로 찾음 (꾸미기 칸 · 미리보기 · 메인 꾸미기 버튼)
+            if (exists != null && !exists($"Assets/Resources/art/ui/deco/outfit_{k}.png")) Errors.Add($"Outfit / {k}: 옷 아이콘 파일이 없음 (Assets/Resources/art/ui/deco/outfit_{k}.png)");
         need.Add(("Background", regionId, "phone"));
         foreach (var k in SfxKeys) need.Add(("Sound", k, "-"));
 
@@ -370,7 +395,7 @@ public class GameData
 
     // ── 바뀐 값 목록 (저장 전 파일과 비교) ──────────────────────────
 
-    static readonly string[] UnusedSections = { "BaseConfig / OutfitRule", "Outfit / " };
+    static readonly string[] UnusedSections = { };
     static readonly string[] UnusedKeys = { "buyAnyOrder" };
 
     // "BaseConfig / Alley / dayLength : 120 → 100". 지난번에 있던 강화 Key가 사라졌거나, 게임이 아직 안 쓰는 값이 바뀌면 경고도 남김
@@ -496,11 +521,12 @@ public class GameData
         return x;
     }
 
-    void Bool(SheetSection s, Dictionary<string, string> v, string key, Action<bool> set)
+    bool? Bool(SheetSection s, Dictionary<string, string> v, string key, Action<bool> set)
     {
         var x = Raw(s, v, key);
-        if (x == null) return;
-        if (!SheetCsv.TryBool(x, out var b)) { Errors.Add($"{s.Name} / {key}: TRUE · FALSE가 아님 ({x})"); return; }
+        if (x == null) return null;
+        if (!SheetCsv.TryBool(x, out var b)) { Errors.Add($"{s.Name} / {key}: TRUE · FALSE가 아님 ({x})"); return null; }
         if (set != null) sets.Add(() => set(b));
+        return b;
     }
 }
