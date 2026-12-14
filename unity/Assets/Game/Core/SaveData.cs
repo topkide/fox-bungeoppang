@@ -23,6 +23,9 @@ public class SaveData
     public int gems;                                          // 보석: 모든 지역이 같이
     public List<string> outfits;                              // 가진 여우 옷 Key (모든 지역이 같이, 처음: start 옷)
     public string outfit;                                     // 입은 옷 Key
+    public List<string> shop = new List<string>();            // 상점: 한 번만 사는 상품(once) 중 산 Key (모든 지역이 같이)
+    public string freeDay;                                    // 무료 보석(광고)을 센 날 (내 폰 날짜 "yyyy-MM-dd")
+    public int freeUsed;                                      // 그날 본 횟수
     public string reach;
     public bool bgm;
     public bool sfx;
@@ -70,6 +73,8 @@ public class SaveData
         if (reach != "front" && reach != "any") reach = "front";
         // 옷: start 옷은 늘 가짐. 입은 옷이 안 가졌거나 시트에 없으면 start 옷 (사라진 Key는 목록에 남김 — 강화 Key와 같은 규칙)
         if (outfits == null) outfits = new List<string>();
+        if (shop == null) shop = new List<string>();   // 모르는 상품 Key는 남김
+        freeUsed = Math.Max(0, freeUsed);
         if (!outfits.Contains(Config.StartOutfit)) outfits.Insert(0, Config.StartOutfit);
         if (!outfits.Contains(outfit) || !Config.Outfits.Any(o => o.Id == outfit)) outfit = Config.StartOutfit;
         if (tutorial == 0 && regions.Any(r => r.bought.Count > 0)) tutorial = Tutorial.Done;   // 튜토리얼 전 저장(테스트하던 사람)에겐 띄우지 않음

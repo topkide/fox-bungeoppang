@@ -90,11 +90,13 @@ public static class Ui
         ["ui_tab_off"] = new Vector4(41, 50, 41, 41),
         ["ui_row_card"] = new Vector4(51, 61, 51, 51),
         ["ui_note_card"] = new Vector4(61, 73, 61, 61),
+        ["shop_card_pack"] = new Vector4(44, 56, 44, 44),   // 상점 (ui/shop, docs/dev/2026-12-14-shop.md 6절)
+        ["shop_card"] = new Vector4(48, 64, 48, 48),
     };
 
     // UI 부품 v2를 9칸으로: 위 테두리 = 표시 높이 × 0.3 (그림을 그 높이로 줄였을 때와 같은 비율), top을 주면 그 두께
     public static Image Part(Transform p, string name, float x, float y, float w, float h, float top = 0) =>
-        Panel9(p, "ui/common/" + name, PartCut[name], top > 0 ? top : h * .3f, x, y, w, h);
+        Panel9(p, (name.StartsWith("shop_") ? "ui/shop/" : "ui/common/") + name, PartCut[name], top > 0 ? top : h * .3f, x, y, w, h);
 
     // 9칸 진행 바 채움: 0이면 숨기고, 작아도 왼+오른 테두리보다 좁히지 않음 (더 좁으면 모서리가 깨짐)
     public static void Fill9(Image im, float full, float ratio)

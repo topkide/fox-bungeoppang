@@ -50,14 +50,15 @@ public class MainScreen
         Ui.Img(set, "ui/common/ui_btn_square_small", 0, 0, 40, 40);
         Ui.Img(set, "ui/icons/icon_settings", 7, 7, 26, 26);
 
-        // 빠른 버튼 (미션 · 지도 말고는 준비 중). 미션: '받은 수/전체', 받을 게 있으면 빨간 점이 1.6초마다 톡, 다 받으면 체크
+        // 빠른 버튼 (도감 · ×2는 준비 중). 미션: '받은 수/전체', 받을 게 있으면 빨간 점이 1.6초마다 톡, 다 받으면 체크
         var mis = Quick(root, "ui/mission/icon_mission", 8, 70, p.Save.Here.mission + "/" + Config.Missions.Length, () => { if (!Game.I.Tut.Locks) Popups.Missions(); });
         if (p.MissionReady) DotPop(Ui.Img(mis, "ui/common/ui_dot_red", 44, -6, 18, 18).rectTransform);
         else if (p.MissionsOk) Ui.Img(mis, "ui/map/icon_check", 42, -4, 20, 20);
         Quick(root, "ui/icons/icon_book", 8, 146, "1/275");
         Quick(root, "ui/icons/icon_ad", 8, 222, "×2");
         Quick(root, "ui/icons/icon_map", 324, 70, act: () => { if (!Game.I.Tut.Locks) Popups.Map(); });   // 튜토리얼 중엔 막힘 (마무리 말은 안 막음) (영업 중엔 메인이 없음)
-        Quick(root, "ui/icons/icon_shop", 324, 146);
+        var shop = Quick(root, "ui/icons/icon_shop", 324, 146, act: () => { if (!Game.I.Tut.Locks) Popups.Shop(); });   // 튜토리얼 중엔 막힘
+        if (p.ShopDot(Pay.Today)) DotPop(Ui.Img(shop, "ui/common/ui_dot_red", 44, -6, 18, 18).rectTransform);   // 무료 보석이 남음 · 첫 영수증 뒤 초보자 패키지를 안 삼
 
         // 다음 강화 바
         Ui.Part(root, "ui_panel_next_upgrade", 8, 688, 374, 66);

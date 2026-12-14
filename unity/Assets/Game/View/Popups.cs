@@ -85,14 +85,8 @@ public static partial class Popups
         var left = Config.Upgrades.Where(u => !p.Has(u.Id)).ToList();
         int n = Math.Max(1, left.Count);
         float listH = n * 72 + (n - 1) * 8 + 4, viewH = Mathf.Min(listH, 470);
-        Ui.Sliced(panel, "well", Pad - 6, y - 6, Inner + 12, viewH + 12);   // 목록 틀(우물): 줄 뒤에 6 크게 깔아 줄이 틀 안에서 잘려 보이게
-        var view = UpView = Ui.Node(panel, Pad, y, Inner, viewH, "scroll");
-        view.gameObject.AddComponent<Image>().color = Color.clear;   // 줄 사이를 끌어도 스크롤
-        view.gameObject.AddComponent<RectMask2D>();
-        var list = Ui.Node(view, 0, 0, Inner, listH, "list");
-        var sr = view.gameObject.AddComponent<ScrollRect>();
-        sr.content = list; sr.viewport = view; sr.horizontal = false;
-        sr.movementType = ScrollRect.MovementType.Clamped; sr.scrollSensitivity = 30;
+        var list = Well(panel, y, viewH, listH);
+        UpView = (RectTransform)list.parent;
         list.anchoredPosition = new Vector2(0, Mathf.Clamp(keep, 0, Mathf.Max(0, listH - viewH)));
 
         if (left.Count == 0)
@@ -102,14 +96,28 @@ public static partial class Popups
         }
         UpRows = new List<RectTransform>();
         for (int i = 0; i < left.Count; i++) UpRows.Add(Row(list, 2 + i * 80, left[i], i));
+        return y + viewH + 6;
+    }
 
-        // 위 · 아래 그늘: 위로 가려진 줄 · 아래에 더 있는 줄이 있을 때만
+    // 목록 틀(우물) + 위아래로 미는 창 + 그늘 → 줄을 넣을 list (강화 · 상점). 우물은 줄 뒤에 6 크게 깔아 줄이 틀 안에서 잘려 보이게
+    static RectTransform Well(RectTransform panel, float y, float viewH, float listH)
+    {
+        Ui.Sliced(panel, "well", Pad - 6, y - 6, Inner + 12, viewH + 12);
+        var view = Ui.Node(panel, Pad, y, Inner, viewH, "scroll");
+        view.gameObject.AddComponent<Image>().color = Color.clear;   // 줄 사이를 끌어도 스크롤
+        view.gameObject.AddComponent<RectMask2D>();
+        var list = Ui.Node(view, 0, 0, Inner, listH, "list");
+        var sr = view.gameObject.AddComponent<ScrollRect>();
+        sr.content = list; sr.viewport = view; sr.horizontal = false;
+        sr.movementType = ScrollRect.MovementType.Clamped; sr.scrollSensitivity = 30;
+
+        // 위 · 아래 그늘: 위로 가려진 줄 · 아래에 더 있는 줄이 있을 때만 (창보다 나중에 그려 줄 위에)
         var ws = view.gameObject.AddComponent<WellShade>();
         ws.Top = Ui.Img(panel, "ui/gen/well_shade", Pad, y, Inner, 14);
         ws.Bottom = Ui.Img(panel, "ui/gen/well_shade", Pad, y + viewH - 14, Inner, 14);
         ws.Bottom.uvRect = new Rect(0, 1, 1, -1);   // 위아래 뒤집기
         ws.Top.color = ws.Bottom.color = new Color(1, 1, 1, 0);   // 첫 Update가 바로 맞춤
-        return y + viewH + 6;
+        return list;
     }
 
     // .row: 높이 72, 테두리 3, 안쪽 여백 10, 아이콘 52 · '이름 값'(값만 색, 줄바꿈) · 구매 88 × 46

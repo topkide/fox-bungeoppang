@@ -1,0 +1,16 @@
+Sub:Shop,,,,,,,,,,
+ProductId,Key,Name,Type,Price,Gems,Outfit,Limit,Tag,StoreId,비고
+S01,starter,초보자 패키지,pack,1500,300,apron,once,600,fox_starter_pack,"[제안 2026-12-14, 값은 밸런스 때 다시] 줄 순서 = 상점 목록 순서. Price = 원, Gems = 받는 보석, Outfit = 받는 옷 Key(Outfit 탭), Tag = 할인 딱지 숫자(%), StoreId = 구글 플레이 상품 ID(아직 없음). 효율 = (보석 300 × 20원 + 앞치마 3,000원) ÷ 1,500원 = 600%. 첫 영수증을 본 뒤부터 보임"
+S02,freegem,광고 보고 보석,ad,0,5,-,day:3,-,-,"보상형 광고 1번 = 보석 5, 하루 3번 (내 폰 시간 0시에 다시 채움)"
+S03,gem_s,보석 조금,gems,1200,60,-,-,-,fox_gem_60,보석 기본 단가 = 보석 1개 20원 (효율 계산의 기준)
+S04,gem_m,보석 주머니,gems,5900,330,-,-,-,fox_gem_330,기본 단가보다 약 12% 더
+S05,gem_l,보석 상자,gems,11000,700,-,-,-,fox_gem_700,기본 단가보다 약 27% 더
+S06,bungeomask,붕어빵 탈,outfit,3300,0,bungeomask,once,-,fox_outfit_bungeomask,특별 옷 (Outfit 탭 PriceType cash). 사면 바로 입음
+S07,noads,광고 제거,noads,4400,0,-,once,-,fox_no_ads,전면 · 배너 광고가 사라짐. 보상형 광고(무료 보석 · ×2)는 버튼으로만 남음
+,,,,,,,,,,
+,,,,,,,,,,
+Sub:Type,,,,,,,,,,
+Type,뜻,,,,,,,,,
+pack · gems · outfit · noads,"현금 결제. pack = 옷 + 보석 묶음, gems = 보석만, outfit = 옷 하나, noads = 광고 제거",,,,,,,,,
+ad,보상형 광고를 끝까지 보면 Gems를 받음 (돈 안 냄),,,,,,,,,
+Limit,"once = 한 번만 (사면 목록에서 사라짐 또는 '가짐'), day:3 = 하루 3번, - = 제한 없음",,,,,,,,,

@@ -41,6 +41,21 @@ public class OutfitDef
     public OutfitDef(string id, string name, float bonus, string priceType, int price) { Id = id; Name = name; Bonus = bonus; PriceType = priceType; Price = price; }
 }
 
+// 상점 상품 한 줄 (Shop 탭, 줄 순서 = 상점 목록 순서). docs/dev/2026-12-14-shop.md
+public class ShopDef
+{
+    public string Id, Name;
+    public string Type;      // pack 옷 + 보석 · gems 보석 · outfit 옷 · noads 광고 제거 (현금) · ad 보상형 광고 (돈 안 냄)
+    public int Price, Gems;  // Price = 원 (ad는 0)
+    public string Outfit;    // 받는 옷 Key (없으면 null)
+    public bool Once;        // Limit once: 한 번만
+    public int PerDay;       // Limit day:n: 하루 n번 (0 = 제한 없음)
+    public int Tag;          // 할인 딱지 % (0 = 없음)
+    public string StoreId;   // 구글 플레이 상품 ID (진짜 결제를 붙일 때)
+    public ShopDef(string id, string name, string type, int price, int gems, string outfit, bool once, int perDay, int tag, string storeId)
+    { Id = id; Name = name; Type = type; Price = price; Gems = gems; Outfit = outfit; Once = once; PerDay = perDay; Tag = tag; StoreId = storeId; }
+}
+
 #if UNITY_5_3_OR_NEWER
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // Play마다 GameDataBoot가 Reset 후 시트 값을 다시 넣음 (테스트는 유니티 없이 컴파일)
 #endif
@@ -75,6 +90,7 @@ public static class Config
     // 여우 옷: 모든 지역이 같이. 이사해도 옷 그대로 (FALSE면 이사할 때 처음 옷으로 갈아입음)
     public static OutfitDef[] Outfits;
     public static bool OutfitKeepOnMove;
+    public static ShopDef[] Shop;
     public static string StartOutfit => Outfits.First(o => o.PriceType == "start").Id;
 
     // 날이 갈수록 어려워짐 (지역마다 영업일 수로): 단계 = min(최대, 영업일 / 며칠마다)
@@ -154,6 +170,16 @@ public static class Config
             new OutfitDef("bungeomask", "붕어빵 탈", 0.15f, "cash", 3300),
         };
         OutfitKeepOnMove = true;
+        Shop = new[]
+        {
+            new ShopDef("starter", "초보자 패키지", "pack", 1500, 300, "apron", true, 0, 600, "fox_starter_pack"),
+            new ShopDef("freegem", "광고 보고 보석", "ad", 0, 5, null, false, 3, 0, null),
+            new ShopDef("gem_s", "보석 조금", "gems", 1200, 60, null, false, 0, 0, "fox_gem_60"),
+            new ShopDef("gem_m", "보석 주머니", "gems", 5900, 330, null, false, 0, 0, "fox_gem_330"),
+            new ShopDef("gem_l", "보석 상자", "gems", 11000, 700, null, false, 0, 0, "fox_gem_700"),
+            new ShopDef("bungeomask", "붕어빵 탈", "outfit", 3300, 0, "bungeomask", true, 0, 0, "fox_outfit_bungeomask"),
+            new ShopDef("noads", "광고 제거", "noads", 4400, 0, null, true, 0, 0, "fox_no_ads"),
+        };
         RampEveryDays = 3; RampMaxSteps = 5; RampBigOrder = 4; RampIntervalMul = 0.94f; RampTwoKinds = 0.04f;
         CriticKinds = 2; CriticWarmAt = 0.5f; CriticArriveAfter = 20; CriticPayMul = 2;
         PriceStep = 0.1f; PriceRound = 10; BuyAnyOrder = true;
