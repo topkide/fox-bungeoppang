@@ -179,3 +179,12 @@
 | `ui/shop/shop_freegem` · `shop_noads` | 광고 보고 보석 · 광고 제거 |
 | `ui/shop/shop_tag` | 할인 딱지 (가운데 엔진 글자) |
 | `ui/shop/shop_card_pack` · `shop_card` | 패키지 카드 · 보석 상품 카드 (9칸) |
+
+## 진열장 판매 (2026-12-15, ChatGPT 그림)
+
+자리 · 크기는 `docs/dev/2026-12-15-display-case.md`. ChatGPT(Work 모드) 시안이라 디자이너가 같은 이름으로 다시 그린다. 원본 시트 `art/source/src_case_parts_v1.png`
+
+| 파일 (`Resources/art/…`) | 쓰는 곳 |
+|---|---|
+| `ui/case/case_shelf` | 메인 화면 노점 왼쪽 진열장 (안은 비어 있고 붕어빵은 엔진이 얹음), 영수증 '진열장으로' 줄 아이콘 |
+| `ui/case/case_tag` | 진열장 가격표 (가운데 엔진 글자 '80%') |
