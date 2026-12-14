@@ -112,12 +112,12 @@ public class GameDataTests
     }
 
     [Test]
-    public void Warning_UnusedSectionChanged()
+    public void Warning_UnusedValueChanged()
     {
         var old = Read();
-        var g = Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "1,outfitStack,FALSE,", "1,outfitStack,TRUE,"));
+        var g = Read(Fixtures.Edit(Fixtures.Numbers(), "BaseConfig", "3,buyAnyOrder,TRUE,", "3,buyAnyOrder,FALSE,"));
         g.Changes(old);
-        Assert.That(g.Warnings, Has.Some.Contains("OutfitRule").And.Contains("outfitStack"));
+        Assert.That(g.Warnings, Has.Some.Contains("지금 게임이 쓰지 않는 값").And.Contains("buyAnyOrder"));
     }
 
     [Test]

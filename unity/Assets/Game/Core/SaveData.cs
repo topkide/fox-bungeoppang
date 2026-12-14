@@ -21,12 +21,14 @@ public class SaveData
     public string region = Config.FirstRegion;               // 지금 지역 (앱을 켜면 이 지역으로)
     public List<RegionSave> regions = new List<RegionSave>();   // 가 본 지역
     public int gems;                                          // 보석: 모든 지역이 같이
+    public List<string> outfits;                              // 가진 여우 옷 Key (모든 지역이 같이, 처음: start 옷)
+    public string outfit;                                     // 입은 옷 Key
     public string reach;
     public bool bgm;
     public bool sfx;
     public int tutorial;   // 첫 튜토리얼: 0 안 함 · 10 첫 영업일 끝남(⑩만 남음) · 99 끝 (Tutorial.DayDone · Done)
 
-    public static SaveData New() => new SaveData { reach = Config.Reach, bgm = true, sfx = true };
+    public static SaveData New() => new SaveData { reach = Config.Reach, bgm = true, sfx = true, outfits = new List<string> { Config.StartOutfit }, outfit = Config.StartOutfit };
 
     public RegionSave Find(string id) => regions?.Find(r => r.id == id);
 
@@ -66,6 +68,10 @@ public class SaveData
         }
         if (string.IsNullOrEmpty(region)) region = Config.FirstRegion;
         if (reach != "front" && reach != "any") reach = "front";
+        // 옷: start 옷은 늘 가짐. 입은 옷이 안 가졌거나 시트에 없으면 start 옷 (사라진 Key는 목록에 남김 — 강화 Key와 같은 규칙)
+        if (outfits == null) outfits = new List<string>();
+        if (!outfits.Contains(Config.StartOutfit)) outfits.Insert(0, Config.StartOutfit);
+        if (!outfits.Contains(outfit) || !Config.Outfits.Any(o => o.Id == outfit)) outfit = Config.StartOutfit;
         if (tutorial == 0 && regions.Any(r => r.bought.Count > 0)) tutorial = Tutorial.Done;   // 튜토리얼 전 저장(테스트하던 사람)에겐 띄우지 않음
     }
 }
