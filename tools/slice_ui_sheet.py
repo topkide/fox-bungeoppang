@@ -1,6 +1,7 @@
 """Cut a magenta-background UI sheet into one transparent PNG per part.
 
 usage: python3 slice_ui_sheet.py SHEET.png OUT_DIR name1,name2,...   (names in reading order: rows top->bottom, left->right)
+       python3 slice_ui_sheet.py --clean PART.png ...   (fix an already-cut part in place: edge colour only, size and alpha unchanged)
 """
 import sys, os
 import numpy as np
@@ -18,7 +19,20 @@ def key_out(img):
     spill = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, None)  # magenta tint on edges
     a[..., 0] -= np.where(edge, spill * .6, 0)
     a[..., 2] -= np.where(edge, spill * .6, 0)
-    return np.dstack([np.clip(a, 0, 255), alpha * 255]).astype(np.uint8)
+    return clean_edges(np.dstack([np.clip(a, 0, 255), alpha * 255]).astype(np.uint8))
+
+
+def clean_edges(rgba):
+    """Semi-transparent edge pixels still carry the magenta key (a pink/maroon halo on dark screens):
+    give each one the colour of the nearest solid pixel, keep its alpha."""
+    solid = rgba[..., 3] >= 240
+    if not solid.any():
+        return rgba
+    _, (iy, ix) = ndimage.distance_transform_edt(~solid, return_indices=True)
+    out = rgba.copy()
+    edge = ~solid
+    out[edge, :3] = rgba[iy[edge], ix[edge], :3]
+    return out
 
 
 def parts(rgba, min_area=150):
@@ -52,6 +66,11 @@ def run(sheet, out, names):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--clean":
+        for f in sys.argv[2:]:
+            Image.fromarray(clean_edges(np.asarray(Image.open(f).convert("RGBA"))), "RGBA").save(f)
+            print("cleaned", f)
+        sys.exit()
     rows, sizes = run(sys.argv[1], sys.argv[2], sys.argv[3].split(","))
     print("rows", rows)
     for k, v in sizes.items():
