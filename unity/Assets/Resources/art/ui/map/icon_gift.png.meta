@@ -3,8 +3,8 @@ guid: 6b8e90bf74b84b13a1cb87f4779c9377
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 9086899400088049162
-    second: ui_btn_gray_disabled_0
+      213: 1941840432300741663
+    second: icon_gift_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: ui_btn_gray_disabled_0
+      name: icon_gift_0
       rect:
         serializedVersion: 2
-        x: 4
-        y: 4
-        width: 159
-        height: 94
+        x: 0
+        y: 0
+        width: 170
+        height: 160
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: a0655f32cd62b1e70800000000000000
-      internalID: 9086899400088049162
+      spriteID: 734a7c58e0e643b5a12ad9b50ada6796
+      internalID: 1941840432300741663
       vertices: []
       indices: 
       edges: []
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      ui_btn_gray_disabled_0: 9086899400088049162
+      icon_gift_0: 1941840432300741663
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -147,3 +147,13 @@
 | `ui/map/icon_gift` · `icon_lock` · `icon_check` · `icon_star` · `icon_critic` | 지도 아이콘, 평론가 배지 (영수증 · 손님 머리 위) |
 | `ui/common/ui_map_title_bar` · `ui_tab_on` · `ui_tab_off` · `ui_row_card` · `ui_note_card` | 9칸 판 (`Ui.Part`) |
 | `backgrounds/loading/bg_loading_road.png` (2172 × 724, 가로 타일) | 지역 이동 로딩 배경 (왼쪽으로 흘림) |
+
+## 지역 미션 (2026-12-14, ChatGPT 그림)
+
+자리 · 크기는 `docs/dev/2026-12-14-region-missions.md`. ChatGPT(Work 모드) 시안이라 디자이너가 같은 이름으로 다시 그린다. 원본 시트 `art/source/src_mission_icons_v1.png`
+
+| 파일 (`Resources/art/…`) | 쓰는 곳 |
+|---|---|
+| `ui/mission/icon_mission` | 메인 [미션] 버튼, 지도 조건 '지역 미션' 줄, 굽기 화면 미션 완료 알림 |
+| `ui/mission/icon_rack` · `icon_mix` · `icon_hot` · `icon_coins` | 미션 종류 아이콘 (진열대 · 두 맛 주문 · 김 나는 붕어빵 · 하루 순이익) |
+| `ui/common/ui_btn_close` | 팝업 닫기 버튼 (오른쪽 위) |
