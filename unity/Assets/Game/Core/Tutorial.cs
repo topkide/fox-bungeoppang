@@ -3,11 +3,11 @@
 using System.Collections.Generic;
 using System.Linq;
 
-public enum Guide { Strong, Light, Wait }   // 어둡게 + 구멍 / 손가락만 (안 보이는 구멍) / 여우 말만 (누름은 다 막음)
+public enum Guide { Strong, Light, Wait, Finale }   // 어둡게 + 구멍 / 손가락만 (안 보이는 구멍) / 여우 말만 (누름은 다 막음) / 마무리 말 (누름을 안 막음)
 
 public class TutStep
 {
-    public string Id, Screen;   // Screen = main · bake · receipt
+    public string Id, Screen;   // Screen = main · bake · receipt, null = 어느 화면과도 안 맞음 (안 보이고 안 막음)
     public Guide Kind;
     public string[] Holes;      // make · bowl:flour · tub:redbean · glove · slot:4 · cust:0 · bubble:0 · bag:0 · lane:0 · home · buy · upArrow
     public string Hand;         // 탭 "slot:4" · 끌기 "slot:4>cust:0" · 없음 null
@@ -39,6 +39,7 @@ public class Tutorial
     }
 
     public bool Active => i < Steps.Length;
+    public bool Locks => Active && Steps[i].Kind != Guide.Finale;   // 지도 · 이사를 막음 (마무리 말은 안 막음)
     public TutStep Step => Active ? Steps[i] : null;
 
     // 화면이 알린 일이 지금 단계의 다음 일이면 넘어감
@@ -65,7 +66,7 @@ public class Tutorial
     {
         if (Steps[i].Next == "close") Save.tutorial = DayDone;
         i++;
-        if (!Active) Save.tutorial = Done;
+        if (!Active || Steps[i].Kind == Guide.Finale) Save.tutorial = Done;   // 마무리 말은 한 번만: 나타날 때 끝으로 저장
     }
 
     static bool Ready(Day d, string next) => next.Split(' ').All(c =>
@@ -130,6 +131,8 @@ public class Tutorial
             S("10b", M, Guide.Strong, "buy", "buy", "번 돈으로 강화해요!\n팥 붕어빵이 더 비싸져요", 560, "bought"),
             S("10bw", M, Guide.Wait, "", null, null, 0, "fx"),        // U01 강화 연출이 끝날 때까지
             S("10c", M, Guide.Light, "upArrow", "upArrow", "다른 강화도\n여기서 볼 수 있어요", 560, "upopen"),
+            S("10cw", null, Guide.Wait, "", null, null, 0, "upclose"),   // 강화 팝업 안에서는 자유롭게 (안내 없음)
+            S("10d", M, Guide.Finale, "", null, "이제 본격적으로 붕어빵을 팔아\n성공해 보세요!", 560, "end"),   // 아무 데나 누르거나 4초 (요청서 2026-12-14-tutorial-ending)
         });
         return l.ToArray();
     }

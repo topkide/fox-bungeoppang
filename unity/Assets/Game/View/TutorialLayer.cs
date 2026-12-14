@@ -1,6 +1,7 @@
 // 첫 튜토리얼 안내 층 (docs/dev/2026-12-13-tutorial.md 1절): 어둡게 + 구멍(노란 테두리) · 손가락(탭 · 끌기) · 여우 말
 // 단계 표는 Core Tutorial. 매 프레임 지금 단계의 구멍 이름 → 지금 화면 노드 자리를 다시 재서 따라감 (사서 메인을 다시 그려도)
 // 누름은 구멍 안만 지나감 (가볍게 = 안 보이는 구멍, 기다림 = 다 막음). 일시정지 버튼은 늘 지나감 (튜토리얼 날엔 흔들림)
+// 마무리 말(⑩ 끝)은 누름을 안 막음: 아무 데나 누르거나 4초면 말풍선이 0.3초 동안 사라지며 끝 (누른 것은 그대로 됨)
 using System.Collections.Generic;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -27,6 +28,8 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
     string talkKey, handKey;
     float t;               // 손가락 반복 시각
     Vector2 at;            // 손가락 끝 (무대 px)
+    float finale, gone = -1;   // 마무리 말이 떠 있던 시간 · 사라지기 시작한 뒤 시간
+    CanvasGroup talkAlpha;
 
     public static TutorialLayer Build(Transform stage)
     {
@@ -53,20 +56,45 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
     void LateUpdate()
     {
         var tut = Game.I.Tut;
-        if (!tut.Active) { Destroy(gameObject); return; }
+        if (!tut.Active) { if (!Fade()) Destroy(gameObject); return; }
         var here = Here();
         if (tut.Step.Next == "fx" && here == "main" && !UpgradeFx.Busy) tut.On("fx");   // 강화 연출이 끝남
         var step = tut.Step;
         Place();
 
-        blocking = step.Screen == here;   // 다른 화면이면 아무것도 안 보이고 막지 않음 (끼임 방지)
+        bool show = step.Screen == here;   // 다른 화면이면 아무것도 안 보이고 막지 않음 (끼임 방지)
+        blocking = show && step.Kind != Guide.Finale;
         holes.Clear();
         if (blocking) foreach (var n in step.Holes) if (Hole(n) is Rect r) holes.Add(Grow(r, Pad));
         pass = blocking && Game.I.Bake != null ? Bounds(Game.I.Bake.Pause) : null;
         dark = blocking && step.Kind == Guide.Strong;
         Dim();
-        Talk(blocking ? step : null);
-        Hand(blocking ? step.Hand : null);
+        Talk(show ? step : null);
+        Hand(show ? step.Hand : null);
+        if (step.Kind == Guide.Finale) Finale(show);
+    }
+
+    // ── 마무리 말: [붕어빵 만들기]가 천천히 두근 (1 → 1.06배, 1초마다). 누름(뗄 때 눌리는 버튼보다 먼저) 또는 4초 → 끝, 메인을 떠나면(굽기 · 팝업) 바로 끝 ──
+
+    void Finale(bool show)
+    {
+        var make = Game.I.Main.Make;
+        finale += Time.unscaledDeltaTime;
+        var p = UnityEngine.InputSystem.Pointer.current;
+        if (show && finale < 4 && !(p != null && p.press.wasPressedThisFrame)) { if (make) Tween.Pulse(make, true, 1.06f, 1); return; }
+        if (make) Tween.Pulse(make, false);
+        if (show) gone = 0;   // 메인에서 끝나면 말풍선이 사라지는 동안 층을 남김
+        Game.I.Tut.On("end");
+    }
+
+    // 끝난 뒤 말풍선이 0.3초 동안 사라짐 (그동안 층을 남겨 둠, 누름은 안 막음). 다 사라졌으면 false
+    bool Fade()
+    {
+        if (gone < 0 || !talk) return false;
+        gone += Time.unscaledDeltaTime;
+        if (!talkAlpha) talkAlpha = talk.gameObject.AddComponent<CanvasGroup>();
+        talkAlpha.alpha = 1 - gone / .3f;
+        return gone < .3f;
     }
 
     // 지금 보이는 화면: 영수증 · 굽기 · 다른 팝업 · 메인
@@ -270,6 +298,26 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
         Ui.Img(face.transform, "characters/fox/frames/char_fox_idle_strip", -11, 5, 80, 80).uvRect = new Rect(0, 0, .25f, 1);
 
         Tween.Keys(talk, .2f, Vector2.one * .6f, Vector2.one * 1.06f, Vector2.one);
+        if (s.Kind == Guide.Finale) Cheer(h);
+    }
+
+    // 마무리 말: 말풍선 둘레에 반짝이 7개가 0.6초 동안 차례로 톡 + 짧은 팡파레 (왼쪽 가운데는 꼬리 자리라 뺌)
+    void Cheer(float h)
+    {
+        var anim = talk.gameObject.AddComponent<ReceiptAnim>();
+        anim.Sfx(0, "unlock");
+        var at = new[] { (0f, 0f), (.5f, 0f), (1f, 0f), (1f, .5f), (1f, 1f), (.5f, 1f), (0f, 1f) };
+        for (int i = 0; i < at.Length; i++)
+        {
+            var (fx, fy) = at[i];
+            var sp = Ui.Center(talk, TalkX + fx * TalkW + (fx - .5f) * 8, fy * h + (fy - .5f) * 8, 22, 22, 0, "sparkle");   // 테두리에서 4 바깥
+            Ui.Img(sp, "ui/gen/fx_sparkle", 0, 0, 22, 22);
+            anim.Track(i * .05f, .3f, q =>
+            {
+                sp.localScale = Vector3.one * ReceiptAnim.Key(q, .4f, 0, 1.15f, 0);
+                sp.localEulerAngles = new Vector3(0, 0, -90 * q);
+            });
+        }
     }
 
     // ── 손가락: 탭 = 1.2초마다 꾹(0.9배) + 끝에서 빛 고리, 끌기 = 1.6초마다 꾹 → 0.9초 동안 옮김(반투명 그림이 붙어 감) → 떼고 사라짐 ──
