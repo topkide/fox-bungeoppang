@@ -51,7 +51,6 @@ BOXES = {
     "note":       ("#fff7e8", "#8a4b16", 1.5, 5, 1, "#d9c3ae"),   # 봉투 쪽지 .tag (그림자 rgba(90,45,30,.25)를 크림 위 색으로)
     "want":       ("#fff7e8", "#8a4b16", 2, 14, 0, None),     # 메인 화면 주민 주문 말풍선 .emo.want (34 × 28)
     "well":       ("#f2dcb2", "#b98a5e", 2, 16, 0, None),     # 강화 팝업 목록 우물 (목록이 이 틀 안에서 잘림, 2026-12-13)
-    "pill":       ("#6b3f2a", "#6b3f2a", 0, 14, 0, None),     # 지도 아래 판 맨 위 진갈색 띠 '다음 지역 · 시장' (2026-12-14)
 }
 
 
@@ -149,16 +148,7 @@ def write_tut(borders):
 
 
 def write_map(borders):
-    """2026-12-14 추가: 평론가 손님 임시 표시 (금별 배지 · 금테 9칸). 디자이너가 평론가 캐릭터를 그리면 배지는 빼도 됨."""
-    s, cr = surface(48, 48)
-    cr.arc(24, 24, 21, 0, 2 * math.pi); cr.set_source_rgba(*rgb("#ffd84a")); cr.fill_preserve()
-    cr.set_line_width(3); cr.set_source_rgba(*rgb("#b07a1f")); cr.stroke()
-    pts = [(24 + r * math.sin(a * math.pi / 5), 24 - r * math.cos(a * math.pi / 5)) for a, r in zip(range(10), [13, 5.5] * 5)]
-    cr.move_to(*pts[0])
-    for x, y in pts[1:]: cr.line_to(x, y)
-    cr.close_path(); cr.set_source_rgba(*rgb("#fff7e8")); cr.fill()
-    s.write_to_png(str(OUT / "critic_badge.png")); borders["critic_badge"] = [0, 0, 0, 0]
-
+    """2026-12-14 추가: 평론가 말풍선 금테 9칸 (임시). 금별 배지는 ChatGPT 그림 ui/map/icon_critic으로 바뀜."""
     # 평론가 말풍선 금테: 금색 4 + 안쪽 연노랑 2, 가운데 비움 (9칸, 둥글기 16)
     r = 16; w = h = 2 * r + 4
     s, cr = surface(w, h)
@@ -168,66 +158,6 @@ def write_map(borders):
     cr.set_source_rgba(*rgb("#fff3b0")); cr.fill()
     cr.set_fill_rule(cairo.FILL_RULE_WINDING)
     s.write_to_png(str(OUT / "critic_frame.png")); borders["critic_frame"] = [r * S] * 4
-
-
-def write_loading(borders):
-    """2026-12-14 지역 이동 로딩: 왼쪽으로 흘러가는 배경 5겹 (가로 390 한 칸, 이어 붙여도 이음매 없음) + 하늘 그라데이션.
-    유니티에서 RawImage uvRect.x를 늘려 흘리고, 텍스처는 wrapMode = Repeat."""
-    def save(name, s):
-        s.write_to_png(str(OUT / f"{name}.png")); borders[name] = [0, 0, 0, 0]
-
-    def hills(name, color, base, amp, n):
-        s, cr = surface(390, 200)
-        cr.move_to(0, base)
-        for i in range(n):
-            peak = base - (amp if i % 2 == 0 else amp * .4)
-            cr.curve_to(*_q2c((390 * i / n, base), (390 * (i + .5) / n, peak), (390 * (i + 1) / n, base)))
-        cr.line_to(390, 200); cr.line_to(0, 200); cr.close_path()
-        cr.set_source_rgba(*rgb(color)); cr.fill()
-        save(name, s)
-
-    s, cr = surface(390, 80)   # 구름: 반투명 흰 구름 3개
-    for x, y, k in ((20, 30, .8), (170, 4, 1), (300, 40, .6)):
-        cr.save(); cr.translate(x, y); cr.scale(k, k)
-        cr.move_to(14, 36); cr.arc_negative(14, 24, 12, math.pi / 2, -math.pi * .6)
-        cr.arc(33, 15, 16, math.pi * 1.05, -math.pi * .1); cr.arc(62, 18, 14, math.pi * 1.1, 0)
-        cr.arc(76, 28, 10, -math.pi / 2, math.pi / 2); cr.close_path()
-        cr.set_source_rgba(1, 1, 1, .85); cr.fill(); cr.restore()
-    save("load_clouds", s)
-    hills("load_hills_far", "#dbe6f4", 150, 60, 3)
-    hills("load_hills_near", "#c7d6ea", 150, 40, 4)
-
-    s, cr = surface(390, 130)   # 눈 덮인 나무 4그루 + 가로등 2개
-    ink = rgb("#6b3f2a")
-    for x, k in ((20, 1), (70, .8), (230, 1.1), (300, .75)):
-        cr.save(); cr.translate(x, 120 - 60 * k); cr.scale(k, k); cr.set_line_width(2.5)
-        for pts, col in (([(20, 2), (36, 40), (4, 40)], "#5b8a7a"), ([(20, 22), (38, 58), (2, 58)], "#6c9a86")):
-            cr.move_to(*pts[0]); [cr.line_to(*p) for p in pts[1:]]; cr.close_path()
-            cr.set_source_rgba(*rgb(col)); cr.fill_preserve(); cr.set_source_rgba(*ink); cr.stroke()
-        cr.set_line_width(3); cr.move_to(14, 18); cr.line_to(20, 14); cr.line_to(26, 18); cr.set_source_rgba(1, 1, 1, 1); cr.stroke()
-        cr.rectangle(17, 58, 6, 10); cr.set_source_rgba(*rgb("#7a4a2e")); cr.fill(); cr.restore()
-    for x in (150, 350):
-        cr.rectangle(x + 8, 54, 4, 68); cr.set_source_rgba(*rgb("#4a3a52")); cr.fill()
-        rrect(cr, x + 3, 42, 14, 14, 3); cr.set_source_rgba(*rgb("#ffe9a8")); cr.fill_preserve()
-        cr.set_line_width(2.5); cr.set_source_rgba(*rgb("#4a3a52")); cr.stroke()
-    save("load_trees", s)
-
-    s, cr = surface(390, 40)   # 길 가운데 점선 (8칸 = 390을 딱 나눔)
-    for i in range(8):
-        rrect(cr, 10 + i * 48.75, 17, 26, 6, 3); cr.set_source_rgba(*rgb("#c9965f")); cr.fill()
-    save("load_path", s)
-
-    sky = cairo.ImageSurface(cairo.FORMAT_ARGB32, 4, 256)   # 하늘: 위 #9ec3ec → 38% #cfe1f4 → 62% #fbe3c4 (그 아래 같은 색)
-    cr = cairo.Context(sky); g = cairo.LinearGradient(0, 0, 0, 256)
-    for t, c in ((0, "#9ec3ec"), (.38, "#cfe1f4"), (.62, "#fbe3c4"), (1, "#fbe3c4")): g.add_color_stop_rgba(t, *rgb(c))
-    cr.set_source(g); cr.paint(); save("load_sky", sky)
-
-
-def _q2c(p0, p1, p2):
-    """SVG Q(2차) 곡선 → cairo 3차 조절점 2개 + 끝점."""
-    c1 = (p0[0] + 2 / 3 * (p1[0] - p0[0]), p0[1] + 2 / 3 * (p1[1] - p0[1]))
-    c2 = (p2[0] + 2 / 3 * (p1[0] - p2[0]), p2[1] + 2 / 3 * (p1[1] - p2[1]))
-    return (*c1, *c2, *p2)
 
 
 def surface(w, h):
@@ -333,7 +263,6 @@ def main():
     write_fx(borders)
     write_tut(borders)
     write_map(borders)
-    write_loading(borders)
     glows = write_glows()
 
     (OUT / "borders.json").write_text(json.dumps(borders, indent=1), encoding="utf-8")

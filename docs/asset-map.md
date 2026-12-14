@@ -135,3 +135,15 @@
 | `props/town/prop_bench.png` | 82, 648 | 112 × 73 | 앉는 자리 2 |
 | `props/town/prop_bench_lamp.png` | 300, 540 | 115 × 121 | 앉는 자리 2, 가로등 오른쪽 위 |
 | `characters/residents/char_res_{bear,cat,rabbit}_sit_{eat,happy}.png` | 앉는 자리 | 높이 58 | 피벗 아래 가운데 |
+
+## 지도 · 지역 이동 로딩 (2026-12-14, ChatGPT 그림)
+
+자리 · 크기는 `docs/dev/2026-12-14-map-classic.md` · `docs/dev/2026-12-14-region-loading.md`에 있다. 모두 ChatGPT(Work 모드) 시안이라 디자이너가 같은 이름으로 다시 그린다.
+
+| 파일 (`Resources/art/…`) | 쓰는 곳 |
+|---|---|
+| `ui/map/map_postcard.png` (1700 × 1000) · `map_stamp.png` | 지도 엽서 · 우표 |
+| `ui/map/map_here` · `map_next` · `map_visited` · `map_locked` | 지도 표시 4종 (로딩 길 카드의 여우 표시도 `map_here`) |
+| `ui/map/icon_gift` · `icon_lock` · `icon_check` · `icon_star` · `icon_critic` | 지도 아이콘, 평론가 배지 (영수증 · 손님 머리 위) |
+| `ui/common/ui_map_title_bar` · `ui_tab_on` · `ui_tab_off` · `ui_row_card` · `ui_note_card` | 9칸 판 (`Ui.Part`) |
+| `backgrounds/loading/bg_loading_road.png` (2172 × 724, 가로 타일) | 지역 이동 로딩 배경 (왼쪽으로 흘림) |
