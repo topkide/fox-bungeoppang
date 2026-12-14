@@ -288,7 +288,7 @@ public static partial class Popups
     static void Arrived(string id, string name)
     {
         var fx = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "move-fx");
-        fx.gameObject.AddComponent<Image>().color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .62f);
+        fx.gameObject.AddComponent<Image>().color = Dim;
         var anim = fx.gameObject.AddComponent<ReceiptAnim>();
         var rays = Ui.Center(fx, 195, 400, 300, 300, 0, "rays");
         var rim = Ui.Img(rays, "ui/gen/fx_rays", 0, 0, 300, 300);

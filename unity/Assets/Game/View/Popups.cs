@@ -51,12 +51,15 @@ public static partial class Popups
     }
 
     // 어둡게 깐 화면 전체 층 (뒤를 못 누르게 막음). 패널 팝업 · 지도 화면이 씀
+    // 팝업 뒤 덮개: 검정. Linear 색 공간이라 알파 .85가 눈에는 검정 57% 정도 (0.62면 35%로 옅어 보임)
+    public static readonly Color Dim = new Color(0, 0, 0, .85f);
+
     static RectTransform Open(string k)
     {
         Drop();
         kind = k;
         root = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "pop-" + k);
-        root.gameObject.AddComponent<Image>().color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .62f);
+        root.gameObject.AddComponent<Image>().color = Dim;
         return root;
     }
 
