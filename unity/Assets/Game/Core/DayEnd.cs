@@ -5,6 +5,7 @@ using System.Linq;
 public partial class Day
 {
     public bool Over;   // 끝난 날 (영수증이 뜸)
+    public int ToCase;  // 영업이 끝날 때 진열대에서 진열장으로 간 개수 (영수증)
 
     public float TimeLeft => Tutor != null ? 1 : Math.Max(0, 1 - T / Config.DayLength);   // 시계: 남은 비율 (튜토리얼 날은 가득 찬 채 멈춤)
     public bool TimeUp => Tutor == null && T >= Config.DayLength;
@@ -12,7 +13,7 @@ public partial class Day
     public bool Closed => (Tutor != null ? TutNext >= TutCust.Length : TimeUp) && Cust.All(c => c == null);
     public int StarCount => Config.Stars.Count(s => Net >= s);
 
-    // 한 번만: 멈추고, 진열대 · 봉투 · 반죽이 든 틀 칸을 못 판 것으로 셈, 이 지역 영업일 +1 · 명성 별 + 오늘 별 · 미션(star3 · profit). 끌던 것은 부르기 전에 제자리로 돌려놓을 것
+    // 한 번만: 멈추고, 진열대에 남은 이 지역 메뉴는 진열장으로(CaseMax까지, 진열 줄 순서), 나머지 진열대 · 봉투 · 반죽이 든 틀 칸을 못 판 것으로 셈, 이 지역 영업일 +1 · 명성 별 + 오늘 별 · 미션(star3 · profit). 끌던 것은 부르기 전에 제자리로 돌려놓을 것
     public bool Finish()
     {
         if (Over) return false;
@@ -21,7 +22,14 @@ public partial class Day
         P.Save.Here.stars += StarCount;
         if (StarCount == Config.Stars.Length) P.Count("star3");
         if (P.Mission is MissionDef m && m.Type == "profit" && Net >= m.Count) P.Count("profit", m.Count);
-        foreach (var it in Shelf.SelectMany(l => l).Concat(Bags.SelectMany(b => b)))
+        var box = P.Save.Here.@case;
+        foreach (var it in Shelf.SelectMany(l => l))
+        {
+            var id = Names.MenuOf(it.Batter, it.Fill);
+            if (id != null && box.Count < Config.CaseMax) { box.Add(id); ToCase++; }
+            else Waste(it);
+        }
+        foreach (var it in Bags.SelectMany(b => b))
             Waste(it);
         foreach (var s in Slots.Where(s => s.Batter != null))
             Waste(new Item { Batter = s.Batter, Fill = s.Fill });

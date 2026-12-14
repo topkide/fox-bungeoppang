@@ -32,8 +32,9 @@ public class DayEndTests
 
         Assert.IsTrue(d.Over);
         Assert.IsTrue(d.Paused);
-        Assert.AreEqual(6, d.WasteN);
-        Assert.AreEqual(35 + 35 + 40 + 35 + 35 + 30, d.WasteCost);
+        Assert.AreEqual(5, d.WasteN);   // 진열대의 팥은 진열장으로 (CaseTests)
+        Assert.AreEqual(35 + 40 + 35 + 35 + 30, d.WasteCost);
+        Assert.AreEqual(1, d.ToCase);
         Assert.AreEqual(200, d.P.Save.money);
         Assert.AreEqual(1, d.Shelf[0].Count);
         Assert.AreEqual(2, d.Bags[0].Count);
@@ -45,9 +46,11 @@ public class DayEndTests
     {
         var d = NewDay();
         d.Shelf[0].Add(It(d, "flour", "redbean"));
+        d.Bags[0].Add(It(d, "flour", "redbean"));
         Assert.IsTrue(d.Finish());
         Assert.IsFalse(d.Finish());
         Assert.AreEqual(1, d.WasteN);
+        Assert.AreEqual(1, d.P.Save.Here.@case.Count);
     }
 
     [Test]

@@ -99,6 +99,12 @@ public class GameData
             Flt(town, tw, "townSitMin", v => Config.TownSitMin = v);
             Flt(town, tw, "townSitMax", v => Config.TownSitMax = v);
         }
+        var cs = Sec(tabs, "BaseConfig", "Case");
+        if (Values(cs) is var cv && cv != null)
+        {
+            if (Int(cs, cv, "caseMax", v => Config.CaseMax = v) < 0) Errors.Add($"{cs.Name} / caseMax: 0 이상이어야 함");
+            if (Flt(cs, cv, "caseRate", v => Config.CaseRate = v) is float rate && (rate <= 0 || rate > 1)) Errors.Add($"{cs.Name} / caseRate: 0보다 크고 1 이하여야 함 ({rate})");
+        }
         var ramp = Sec(tabs, "BaseConfig", "Ramp");
         if (Values(ramp) is var rp && rp != null)
         {
@@ -546,11 +552,14 @@ public class GameData
         return n;
     }
 
-    void Flt(SheetSection s, Dictionary<string, string> v, string key, Action<float> set)
+    float? Flt(SheetSection s, Dictionary<string, string> v, string key, Action<float> set)
     {
         var x = Raw(s, v, key);
         var d = x == null ? null : Num(s, key, "Value", x, false);
-        if (d != null) { float f = (float)d.Value; sets.Add(() => set(f)); }
+        if (d == null) return null;
+        float f = (float)d.Value;
+        sets.Add(() => set(f));
+        return f;
     }
 
     string Txt(SheetSection s, Dictionary<string, string> v, string key, Action<string> set)

@@ -44,6 +44,8 @@ public class Town
     public float SpawnIn = 1, ServeIn = 4, Baking;   // Baking > 0 = 여우가 굽는 모습
     public bool Started;
     int bought;
+    public Progress P;                     // 있으면 맨 앞 주민에게 건넬 때 진열장 붕어빵을 팖 (TownView가 매 프레임 넣음)
+    public Action<string, int> Sold;       // 진열장에서 팔림 (메뉴 Key, 값) → 화면 연출 · 저장
 
     public static int QueueCap(int bought) => Math.Min(Config.TownQueueMax, Config.TownQueueStart + bought / Config.TownQueueGrowEvery);   // 가게가 클수록 줄이 길어짐
     public static float Scale(float y) => 0.85f + (y - WalkY) * 0.0011f;   // 멀수록(y 작을수록) 작게
@@ -259,13 +261,14 @@ public class Town
 
     string Rest(Npc n) => n.SitT >= 0 ? ((int)Math.Floor(n.SitT / 1.5f) % 2 == 0 ? "sit_eat" : "sit_happy") : n.Eat ? "eat" : "stand";   // 앉아서는 1.5초마다 번갈아
 
-    // 맨 앞 손님이 붕어빵을 받아 먹으며 떠나고, 뒤가 한 칸씩 당김
+    // 맨 앞 손님이 붕어빵을 받아 먹으며 떠나고, 뒤가 한 칸씩 당김. 진열장에 붕어빵이 있으면 하나 팔림 (없으면 연출만)
     public void ServeFront()
     {
         var q = Queue();
         var f = q.FirstOrDefault();
         if (f == null || f.Busy || f.X != Qx) return;
         Baking = 1.1f;
+        if (P?.SellCase() is (string k, int price)) Sold?.Invoke(k, price);
         f.Emo = null;
         f.Slot = -1;
         f.Eat = true;

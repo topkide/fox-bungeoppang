@@ -11,6 +11,7 @@ public class MainScreen
     public Text Money, Gems;      // 강화 연출이 돈을 세면서 줄임 · 이사 선물 보석을 세면서 늘림
     public RectTransform NextBar;   // 다음 강화 바 내용 (강화 연출이 산 것을 잠깐 남기고 새 것을 올림)
     public RectTransform Make, Buy, Arrow;   // 튜토리얼 구멍: 붕어빵 만들기 · 강화하기 · 다음 강화 바 화살표 아이콘
+    public RectTransform Case;      // 진열장 (팔릴 때 TownView가 다시 그림)
     StripAnim foxAnim;
     bool foxBaking;
 
@@ -31,6 +32,8 @@ public class MainScreen
         FoxBake(foxBaking);
 
         Ui.Img(root, "ui/gen/smell_paths", 0, 290, 390, 140);
+        Case = Ui.Node(root, 0, 0, 390, 844, "case");   // 노점 왼쪽 땅 위, 주민보다 뒤
+        DrawCase();
         Game.I.TownView.transform.SetAsLastSibling();   // 냄새 길 위, 상단 바 아래
 
         // 상단 바
@@ -112,6 +115,30 @@ public class MainScreen
         Ui.Part(go, "ui_btn_orange_normal", 0, 0, 296, 72);
         Ui.Img(go, "ui/icons/icon_mold", 16, 10, 40, 44);
         Ui.Outline(Ui.Txt(go, "붕어빵 만들기", 60, 21, 220, 24, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShBrown);
+    }
+
+    // 진열장 (「진열장 판매」 보드 ② ④ ⑤): 빈 선반 위 붕어빵 2단 × 3개(먼저 들어온 것이 위 왼쪽, 이름 c0 ~ c5), 7개부터 ×전체 수, 비지 않았으면 가격표 n%
+    public void DrawCase()
+    {
+        if (!Case) return;
+        foreach (Transform c in Case) Object.Destroy(c.gameObject);
+        var box = Game.I.P.Save.Here.@case;
+        Ui.Img(Case, "ui/case/case_shelf", 14, 296, 86, 54);
+        var shown = box.Where(Config.Menu.ContainsKey).Take(6).ToList();   // 사라진 메뉴 Key는 팔 때 건너뜀
+        for (int i = 0; i < shown.Count; i++)
+        {
+            var m = Config.Menu[shown[i]];
+            Ui.Bung(Case, m.Batter, m.Fill, 17, 14 + 12 + i % 3 * 20, 296 + 15 + i / 3 * 19).name = "c" + i;
+        }
+        if (box.Count == 0) return;
+        if (box.Count > 6)
+        {
+            Ui.Part(Case, "ui_counter_pill", 78, 284, 40, 24);
+            Ui.Txt(Case, "×" + box.Count, 78, 288.5f, 40, 13, TextAnchor.MiddleCenter, Ui.Ink);
+        }
+        var tag = Ui.Center(Case, 64 + 19, 333 + 11, 38, 22, -6, "tag");
+        Ui.Img(tag, "ui/case/case_tag", 0, 0, 38, 22);
+        Ui.Txt(tag, Mathf.RoundToInt(Config.CaseRate * 100) + "%", 0, 5, 34, 11, TextAnchor.MiddleCenter, Ui.Ink);
     }
 
     // 여우: 숨쉬기 24fps 기준 4·4·2·2·4·8장 / 굽기(주민에게 건넬 붕어빵) 4장 0.9초 반복 (.fox.bake)
