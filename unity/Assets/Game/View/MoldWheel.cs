@@ -39,7 +39,7 @@ public class MoldWheel
         Ui.Img(wheel, "props/mold/prop_mold_disc", 0, 0, 230, 230);
         for (int i = 0; i < Day.N; i++)
         {
-            float a = -90 + Day.Step * i, r = a * Mathf.Deg2Rad, dv = (a + Day.Step / 2) * Mathf.Deg2Rad;
+            float a = Day.SlotBase(i), r = a * Mathf.Deg2Rad, dv = (a + Day.Step / 2) * Mathf.Deg2Rad;
             var div = Ui.Center(wheel, 115 + 66.7f * Mathf.Cos(dv), 115 + 66.7f * Mathf.Sin(dv), 6, 59, a + Day.Step / 2 + 90, "divider");
             Ui.Img(div, "props/mold/prop_mold_divider", 0, 0, 6, 59);
 
@@ -121,7 +121,7 @@ public class MoldWheel
     // 칸 i의 화면 가운데 (끌어낸 붕어빵이 돌아갈 곳)
     public Vector2 SlotCenter(int i)
     {
-        float a = (-90 + Day.Step * i + d.Rot) * Mathf.Deg2Rad;
+        float a = (Day.SlotBase(i) + d.Rot) * Mathf.Deg2Rad;
         return new Vector2(CX + RC * K * Mathf.Cos(a), CY + RC * K * Mathf.Sin(a));
     }
 

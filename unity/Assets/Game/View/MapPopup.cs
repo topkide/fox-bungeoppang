@@ -113,10 +113,11 @@ public static partial class Popups
         // 조건 4줄 (지금 지역 값). 평론가는 셋을 다 채우면 다음 영업부터 옴
         var here = p.Save.Here;
         int menus = p.UnlockedMenus().Count;
-        var counts = new[] { menus + " / " + Config.MenuIds.Length, here.stars + " / " + Config.NextRegionStars, Names.Won(p.Save.money) + " / " + Names.Won(Config.NextRegionGoal) };
+        int all = Config.Missions.Length;
+        var counts = new[] { menus + " / " + Config.MenuIds.Length, here.mission + " / " + all, Names.Won(p.Save.money) + " / " + Names.Won(Config.NextRegionGoal) };
         float rightW = Mathf.Max(74, counts.Max(c => Ui.Width(c, 14)) + 4);
         Cond(root, y, GameRes.Body(Config.Menu[Config.MenuIds[0]].Batter), "붕어빵 모두 열기", menus / (float)Config.MenuIds.Length, p.AllMenus, counts[0], rightW);
-        Cond(root, y + 48, "ui/map/icon_star", "명성 별", here.stars / (float)Config.NextRegionStars, p.StarsOk, counts[1], rightW);
+        Cond(root, y + 48, "ui/mission/icon_mission", "지역 미션", all == 0 ? 1 : here.mission / (float)all, p.MissionsOk, counts[1], rightW, 24);
         Cond(root, y + 96, "ui/icons/icon_coin", "가진 돈", p.Save.money / (float)Config.NextRegionGoal, p.MoneyOk, counts[2], rightW);
         var row = Ui.Part(root, "ui_row_card", BoxX, y + 144, BoxW, 44).transform;   // 평론가: 막대 없음
         Ui.Contain(row, "ui/map/icon_critic", 8, 6, 32, 32);
@@ -156,10 +157,10 @@ public static partial class Popups
     }
 
     // 조건 줄 (높이 44): 아이콘 32 · 이름 15 · 막대 16 (메인 위 바와 같은 것, 다 차도 색 그대로) · 오른쪽 'n / m' 또는 체크
-    static void Cond(Transform root, float y, string icon, string name, float ratio, bool ok, string count, float rightW)
+    static void Cond(Transform root, float y, string icon, string name, float ratio, bool ok, string count, float rightW, float icon_ = 32)
     {
         var row = Ui.Part(root, "ui_row_card", BoxX, y, BoxW, 44).transform;
-        Ui.Contain(row, icon, 8, 6, 32, 32);
+        Ui.Contain(row, icon, 8 + (32 - icon_) / 2, 6 + (32 - icon_) / 2, icon_, icon_);
         Ui.Txt(row, name, 48, 4, 160, 15);
         float bw = BoxW - 48 - 12 - rightW - 8;
         Ui.Part(row, "ui_progress_frame", 48, 22, bw, 16);
@@ -193,18 +194,15 @@ public static partial class Popups
         for (int i = 0; i < seen.Count; i++) PastRow(list, i * (rowH + 8), seen[i].id, seen[i].name);
     }
 
-    // 가 본 지역 한 줄: 그림 84 × 64 · 이름 19 · '강화 n/m · 별' / 동전 + 돈 13 (한 줄이면 [가기] 밑으로 들어가서 두 줄) · [가기]
+    // 가 본 지역 한 줄: 그림 84 × 64 · 이름 19 · '강화 n/m · Lv.n' / 동전 + 돈 13 (한 줄이면 [가기] 밑으로 들어가서 두 줄) · [가기]
     static void PastRow(Transform list, float y, string id, string name)
     {
         var s = Game.I.P.Save.Find(id);
         var row = Ui.Part(list, "ui_row_card", 0, y, BoxW, 84, 14).transform;
         Picture(row, id, 8, 8, 84, 64, 10, 2, true);
         Ui.Txt(row, name, 102, 9, 140, 19);
-        var up = "강화 " + s.bought.Count + "/" + (Config.RegionUpgrades.TryGetValue(id, out var total) ? total : 0) + " · ";
-        float ux = 102 + Ui.Width(up, 13);
+        var up = "강화 " + s.bought.Count + "/" + (Config.RegionUpgrades.TryGetValue(id, out var total) ? total : 0) + " · Lv." + (1 + s.mission);
         Ui.Txt(row, up, 102, 37, 140, 13, TextAnchor.MiddleLeft, MapSub);
-        Ui.Contain(row, "ui/map/icon_star", ux, 35, 16, 16);
-        Ui.Txt(row, s.stars.ToString(), ux + 18, 37, 60, 13, TextAnchor.MiddleLeft, MapSub);
         Ui.Img(row, "ui/icons/icon_coin", 102, 54, 15, 15);
         Ui.Txt(row, Names.Won(s.money), 120, 55, 120, 13, TextAnchor.MiddleLeft, MapSub);
         var go = Ui.Btn(row, BoxW - 8 - 76, 17, 76, 46, () => Go(id)).transform;

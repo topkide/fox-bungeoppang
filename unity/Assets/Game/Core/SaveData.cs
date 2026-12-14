@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// 한 지역의 가게: 돈 · 산 강화 · 영업일 수(난이도) · 명성 별 · 평론가 합격
+// 한 지역의 가게: 돈 · 산 강화 · 영업일 수(난이도) · 명성 별(지금은 안 씀) · 평론가 합격 · 지역 미션 (받은 수 = 지금 미션 번호 · 지금 미션 진행)
 [Serializable]
 public class RegionSave
 {
@@ -12,6 +12,7 @@ public class RegionSave
     public List<string> bought = new List<string>();
     public int days, stars;
     public bool critic;
+    public int mission, missionN;
 }
 
 [Serializable]
@@ -57,7 +58,12 @@ public class SaveData
     {
         if (regions == null) regions = new List<RegionSave>();
         regions.RemoveAll(r => r == null || string.IsNullOrEmpty(r.id));
-        foreach (var r in regions) if (r.bought == null) r.bought = new List<string>();
+        foreach (var r in regions)
+        {
+            if (r.bought == null) r.bought = new List<string>();
+            r.mission = Math.Max(0, r.mission);
+            r.missionN = Math.Max(0, r.missionN);
+        }
         if (string.IsNullOrEmpty(region)) region = Config.FirstRegion;
         if (reach != "front" && reach != "any") reach = "front";
         if (tutorial == 0 && regions.Any(r => r.bought.Count > 0)) tutorial = Tutorial.Done;   // 튜토리얼 전 저장(테스트하던 사람)에겐 띄우지 않음

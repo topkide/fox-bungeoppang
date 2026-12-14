@@ -133,6 +133,7 @@ public static partial class Popups
         b = Ui.Btn(row, Inner - 4 - 3 - 10 - 88, 13, 88, 46, () => UpgradeFx.Buy(u, (RectTransform)b.transform, ic, row, index), false, null);
         b.interactable = ok;
         Ui.Sliced(b.transform, ok ? "btn_green" : "btn_gray", 0, 0, 88, 50);
+        if (!p.LevelOk(u)) { MainScreen.LockLv(b.transform, u.Lv, 88, 13, 18); return row; }   // 레벨이 모자람: 회색 + 자물쇠 + 'Lv4'
         var cost = Names.Won(u.Cost);
         float cx = (88 - (18 + 5 + Ui.Width(cost, 17))) / 2;
         Ui.Img(b.transform, "ui/icons/icon_coin", cx, 14, 18, 18);

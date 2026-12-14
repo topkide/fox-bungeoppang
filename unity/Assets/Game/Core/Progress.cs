@@ -16,18 +16,41 @@ public class Progress
     public int RackCap() => Config.RackStart + Config.Upgrades.Count(u => u.Kind == "rack" && Has(u.Id));
     public int OpenCount() => Math.Min(Config.MoldTotal, Config.MoldStartOpen + Config.Upgrades.Count(u => u.Kind == "slot" && Has(u.Id)));
     public bool Prereq(UpgradeDef u) => u.Kind != "price" || Unlocked(u.Menu);
-    public bool CanBuy(UpgradeDef u) => !Has(u.Id) && Prereq(u) && Save.money >= u.Cost;
+    public bool LevelOk(UpgradeDef u) => Level >= u.Lv;   // 가게 레벨이 모자라면 잠김 (돈이 있어도)
+    public bool CanBuy(UpgradeDef u) => !Has(u.Id) && Prereq(u) && LevelOk(u) && Save.money >= u.Cost;
     public UpgradeDef NextUpgrade() => Config.Upgrades.FirstOrDefault(u => !Has(u.Id));
-    public int Level => Save.bought.Count + 1;
 
-    // 다음 지역 (지금 지역 값): 붕어빵 모두 열기 · 명성 별 · 가진 돈 → 셋 다면 평론가가 옴 → 합격하면 이사
+    // 지역 미션: 위에서부터 하나씩. 지금 미션만 셈(Count에서 멈춤) → 받으면 가게 레벨 +1 · 이 지역 돈 + Reward
+    public int Level => 1 + Save.Here.mission;
+    public MissionDef Mission => Save.Here.mission < Config.Missions.Length ? Config.Missions[Save.Here.mission] : null;
+    public bool MissionReady => Mission is MissionDef m && Save.Here.missionN >= m.Count;
+    public bool MissionsOk => Save.Here.mission >= Config.Missions.Length;
+
+    // type의 n만큼 셈 (sell은 그 맛일 때만)
+    public void Count(string type, int n = 1, string menu = null)
+    {
+        var m = Mission;
+        if (m == null || m.Type != type || (type == "sell" && m.Target != menu)) return;
+        Save.Here.missionN = Math.Min(m.Count, Save.Here.missionN + n);
+    }
+
+    // 받기: 다 채웠을 때만 → 빠른 두 번 탭에도 한 번만
+    public bool Claim()
+    {
+        if (!MissionReady) return false;
+        Save.money += Mission.Reward;
+        Save.Here.mission++;
+        Save.Here.missionN = 0;
+        return true;
+    }
+
+    // 다음 지역 (지금 지역 값): 붕어빵 모두 열기 · 지역 미션 다 받기 · 가진 돈 → 셋 다면 평론가가 옴 → 합격하면 이사
     public bool AllMenus => UnlockedMenus().Count == Config.MenuIds.Length;
-    public bool StarsOk => Save.Here.stars >= Config.NextRegionStars;
     public bool MoneyOk => Save.money >= Config.NextRegionGoal;
     public string NextRegion => Config.Map.SkipWhile(m => m.id != Config.Region).Skip(1).Select(m => m.id).FirstOrDefault();
     public bool NextReady => NextRegion != null && Config.RegionUpgrades.ContainsKey(NextRegion);   // 수치 칸이 없으면 '준비 중'
-    public bool CriticDue => AllMenus && StarsOk && MoneyOk && !Save.Here.critic && NextReady;
-    public bool CanMove => AllMenus && StarsOk && MoneyOk && Save.Here.critic && NextReady && Save.Find(NextRegion) == null;
+    public bool CriticDue => AllMenus && MissionsOk && MoneyOk && !Save.Here.critic && NextReady;
+    public bool CanMove => AllMenus && MissionsOk && MoneyOk && Save.Here.critic && NextReady && Save.Find(NextRegion) == null;
 
     // 지역 바꾸기 ① Config를 다시 읽기 전에: 처음 가는 지역이면 지금 지역의 moveRewardGem
     public int Gift(string id) => Save.Find(id) == null ? Config.MoveRewardGem : 0;

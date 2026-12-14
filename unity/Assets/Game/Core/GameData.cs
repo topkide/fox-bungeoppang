@@ -10,10 +10,11 @@ using System.Text.RegularExpressions;
 #endif
 public class GameData
 {
-    public static readonly string[] NumberTabs = { "BaseConfig", "Menu", "Ingredient", "Upgrade", "Customer", "Outfit" };
+    public static readonly string[] NumberTabs = { "BaseConfig", "Menu", "Ingredient", "Upgrade", "Mission", "Customer", "Outfit" };
     public static readonly string[] ResourceTabs = { "Setting", "Bungeoppang", "Ingredient", "Customer", "Fox", "Background", "Sound" };
     public static readonly string[] SfxKeys = { "tap", "pour", "plop", "lid", "flip", "done", "takeout", "coin", "trash", "customer", "print", "stamp", "dayend", "bag", "fold" };
     static readonly string[] UpgradeKinds = { "price", "unlock", "rack", "slot" };
+    public static readonly string[] MissionKinds = { "sell", "rack", "hot", "bag", "mix", "star3", "profit" };
     static readonly string[] SkipCols = { "No", "설명", "비고", "Image" };   // 바뀐 값 목록에서 빼는 열
 
     public readonly List<string> Errors = new List<string>(), Warnings = new List<string>();
@@ -110,7 +111,6 @@ public class GameData
         var critic = Sec(tabs, "BaseConfig", "Critic");
         if (Values(critic) is var cr && cr != null)
         {
-            Int(critic, cr, "criticKinds", v => Config.CriticKinds = v);
             Flt(critic, cr, "criticWarmAt", v => Config.CriticWarmAt = v);
             Flt(critic, cr, "criticArriveAfter", v => Config.CriticArriveAfter = v);
             Flt(critic, cr, "criticPayMul", v => Config.CriticPayMul = v);
@@ -122,6 +122,7 @@ public class GameData
         ReadIngredients(tabs);
         var menus = ReadMenus(tabs, out var unlockBy);
         ReadUpgrades(tabs, menus);
+        ReadMissions(tabs, menus);
         foreach (var (key, by) in unlockBy)
         {
             if (by == "start") { if (key != starter) Errors.Add($"Menu / {Region} / {key}: UnlockBy가 start인데 starterMenu({starter})가 아님"); }
@@ -182,7 +183,7 @@ public class GameData
         Flt(s, v, "twoKindsChance", x => Config.TwoKinds = x);
         var st = new[] { Int(s, v, "star1Profit", null), Int(s, v, "star2Profit", null), Int(s, v, "star3Profit", null) };
         Int(s, v, "nextRegionGoal", x => Config.NextRegionGoal = x);
-        Int(s, v, "nextRegionStars", x => Config.NextRegionStars = x);
+        if (Int(s, v, "criticKinds", x => Config.CriticKinds = x) <= 0) Errors.Add($"{s.Name} / criticKinds: 0보다 커야 함");
         Int(s, v, "moveRewardGem", x => Config.MoveRewardGem = x);
         Flt(s, v, "cookDefaultTime", x => Config.CookDefaultTime = x);
 
@@ -275,12 +276,39 @@ public class GameData
             var kind = s.Get(r, "Type");
             var target = SheetCsv.None(s.Get(r, "Target")) ? null : s.Get(r, "Target");
             var cost = Num(s, key, "Cost", s.Get(r, "Cost"), true);
+            var lv = !s.Has("Lv") || SheetCsv.None(s.Get(r, "Lv")) ? 1 : Num(s, key, "Lv", s.Get(r, "Lv"), true);   // 빈 칸 = 처음부터
+            if (lv < 1) Errors.Add($"{s.Name} / {key} / Lv: 1보다 작음 ({lv})");
             if (!UpgradeKinds.Contains(kind)) Errors.Add($"{s.Name} / {key}: Type {kind}이(가) price · unlock · rack · slot이 아님");
             else if ((kind == "price" || kind == "unlock") && !menus.Contains(target)) Errors.Add($"{s.Name} / {key}: Target {target ?? "-"}이(가) Menu / {Region}에 없음");
-            if (cost != null) upgrades.Add(new UpgradeDef(key, kind, kind == "price" || kind == "unlock" ? target : null, (int)cost));
+            if (cost != null && lv != null) upgrades.Add(new UpgradeDef(key, kind, kind == "price" || kind == "unlock" ? target : null, (int)cost, (int)lv));
         }
         var arr = upgrades.ToArray();
         sets.Add(() => Config.Upgrades = arr);
+    }
+
+    // Mission 지역 칸 (줄 순서 = 미션 순서). 칸이 없으면 미션 0개 (다음 지역 조건의 미션 줄은 바로 채워짐)
+    void ReadMissions(Dictionary<string, List<SheetSection>> tabs, List<string> menus)
+    {
+        var list = new List<MissionDef>();
+        var s = tabs["Mission"].FirstOrDefault(x => x.Title == Region);
+        if (s != null && Cols(s, "Key", "Name", "Type", "Target", "Count", "Reward"))
+            foreach (var (key, r) in ByKey(s))
+            {
+                var type = s.Get(r, "Type");
+                var target = SheetCsv.None(s.Get(r, "Target")) ? null : s.Get(r, "Target");
+                var count = Num(s, key, "Count", s.Get(r, "Count"), true);
+                var reward = Num(s, key, "Reward", s.Get(r, "Reward"), true);
+                if (!MissionKinds.Contains(type)) Errors.Add($"{s.Name} / {key}: Type {type}이(가) {string.Join(" · ", MissionKinds)} 중 하나가 아님");
+                else if (type == "sell" && !menus.Contains(target)) Errors.Add($"{s.Name} / {key}: Target {target ?? "-"}이(가) Menu / {Region}에 없음");
+                else if (type != "sell" && target != null) Errors.Add($"{s.Name} / {key}: Target은 sell만 씀, {type}은 - ({target})");
+                if (count != null && count <= 0) Errors.Add($"{s.Name} / {key} / Count: 0보다 커야 함 ({count})");
+                if (reward != null && reward < 0) Errors.Add($"{s.Name} / {key} / Reward: 0보다 작음 ({reward})");
+                if (s.Has("Lv") && SheetCsv.TryNum(s.Get(r, "Lv"), out var lv) && lv != list.Count + 2)   // 사람이 보는 값: 받으면 오르는 레벨
+                    Warnings.Add($"{s.Name} / {key} / Lv: {list.Count + 1}번째 미션이라 {list.Count + 2}이어야 함 ({lv})");
+                if (count != null && reward != null) list.Add(new MissionDef(key, s.Get(r, "Name"), type, target, (int)count, (int)reward));
+            }
+        var arr = list.ToArray();
+        sets.Add(() => Config.Missions = arr);
     }
 
     void ReadCustomers(Dictionary<string, List<SheetSection>> tabs)

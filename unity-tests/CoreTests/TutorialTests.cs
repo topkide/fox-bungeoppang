@@ -5,6 +5,10 @@ using NUnit.Framework;
 // 첫 튜토리얼 (docs/dev/2026-12-13-tutorial.md 4절): 단계 표 · 튜토리얼 날 규칙 · 저장
 public class TutorialTests
 {
+    static int A => Day.Front[0];   // 틀의 앞 3칸 (골목 7칸: 3 · 2 · 4)
+    static int B => Day.Front[1];
+    static int C => Day.Front[2];
+
     static (SaveData s, Progress p, Tutorial t) Fresh()
     {
         var s = SaveData.New();
@@ -46,14 +50,14 @@ public class TutorialTests
     {
         g.Until("2a");
         Assert.That(g.Pick("batter", "flour"));
-        Assert.That(g.Tap(4));
+        Assert.That(g.Tap(A));
         Assert.That(g.Pick("fill", "redbean"));
-        Assert.That(g.Tap(4));
+        Assert.That(g.Tap(A));
         Assert.That(g.Pick("glove", null));
-        Assert.That(g.Tap(4));
+        Assert.That(g.Tap(A));
         Assert.That(g.T.Step.Id, Is.EqualTo("4c"));
         g.Until("5a");
-        Assert.That(g.Tap(4));
+        Assert.That(g.Tap(A));
         g.Until("6");
     }
 
@@ -66,31 +70,31 @@ public class TutorialTests
         var g = Enter(t, p);
         Assert.That(s.money, Is.EqualTo(200));
         FirstBung(g);
-        Assert.That(g.Move(From.Slot, 4, To.Cust, 0));
+        Assert.That(g.Move(From.Slot, A, To.Cust, 0));
 
         // ⑦ 2개 주문 → 3칸 굽기 → 봉투에 2개 → 봉투째
         g.Until("7a");
         Assert.That(g.D.Cust[1].Animal, Is.EqualTo("bear"));
         Assert.That(g.D.Cust[1].Order.Single().N, Is.EqualTo(2));
         Assert.That(g.Pick("batter", "flour"));
-        foreach (var k in new[] { 4, 3, 5 }) Assert.That(g.Tap(k), "부음 " + k);
+        foreach (var k in new[] { A, B, C }) Assert.That(g.Tap(k), "부음 " + k);
         Assert.That(g.Pick("fill", "redbean"));
-        foreach (var k in new[] { 4, 3, 5 }) Assert.That(g.Tap(k), "팥 " + k);
+        foreach (var k in new[] { A, B, C }) Assert.That(g.Tap(k), "팥 " + k);
         Assert.That(g.Pick("glove", null));
-        foreach (var k in new[] { 4, 3, 5 }) Assert.That(g.Tap(k), "덮음 " + k);
-        foreach (var k in new[] { 4, 3, 5 })
+        foreach (var k in new[] { A, B, C }) Assert.That(g.Tap(k), "덮음 " + k);
+        foreach (var k in new[] { A, B, C })
         {
             g.Until("7e" + k);
             Assert.That(g.Tap(k), "뒤집음 " + k);
         }
-        g.Until("7f4");
-        Assert.That(g.Move(From.Slot, 4, To.Bag, 0));
-        Assert.That(g.Move(From.Slot, 3, To.Bag, 0));
+        g.Until("7f" + A);
+        Assert.That(g.Move(From.Slot, A, To.Bag, 0));
+        Assert.That(g.Move(From.Slot, B, To.Bag, 0));
         Assert.That(g.Move(From.Bag, 0, To.Cust, 1));
 
         // ⑧ 남은 1개 진열 → ⑨ 하트 손님에게 진열대에서
         Assert.That(t.Step.Id, Is.EqualTo("8a"));
-        Assert.That(g.Move(From.Slot, 5, To.Lane, 0));
+        Assert.That(g.Move(From.Slot, C, To.Lane, 0));
         g.Until("9b");
         Assert.That(g.D.Cust[2].Heart);
         Assert.That(g.Move(From.Lane, 0, To.Cust, 2));
@@ -156,9 +160,9 @@ public class TutorialTests
         Assert.That(g.Pick("glove", null), Is.False);       // 장갑을 먼저 고름
         Assert.That(t.Step.Id, Is.EqualTo("2a"));
         Assert.That(g.Pick("batter", "flour"));
-        Assert.That(g.Tap(3), Is.False);                     // 구멍 밖 칸
+        Assert.That(g.Tap(B), Is.False);                     // 구멍 밖 칸
         Assert.That(t.Step.Id, Is.EqualTo("2b"));
-        Assert.That(g.Tap(4));
+        Assert.That(g.Tap(A));
         Assert.That(g.Pick("glove", null), Is.False);        // 팥보다 장갑 먼저
         Assert.That(t.On("enter"), Is.False);
         Assert.That(t.Step.Id, Is.EqualTo("3a"));
@@ -221,6 +225,8 @@ public class TutorialTests
         d.Sell(2, d.Lift(new Src { From = From.Lane, I = 0 }));
         Run(1.2f);
         Assert.That(d.Closed);
+        Assert.That(s.Here.missionN, Is.EqualTo(4), "골목 첫 미션 '팥 8개'에 튜토리얼 날 4개가 들어감");
+        Assert.That(new Day(p, new Tutorial(s)).P.Save.Here.missionN, Is.Zero, "튜토리얼 날을 다시 하면 처음부터 (돈처럼)");
     }
 
     [Test]
@@ -229,7 +235,7 @@ public class TutorialTests
         var (s, p, t) = Fresh();
         var g = Enter(t, p);
         FirstBung(g);
-        var src = new Src { From = From.Slot, I = 4 };
+        var src = new Src { From = From.Slot, I = A };
         var its = g.D.Lift(src);
         Assert.That(g.D.CanDrop(new Target { To = To.Trash }, src, its), Is.False, "버리기 없음");
         Assert.That(g.D.CanDrop(new Target { To = To.Bag, I = 0 }, src, its), Is.False);
@@ -256,7 +262,7 @@ public class TutorialTests
         var g = Enter(t, p);
         g.Until("2a");
         g.Pick("batter", "flour");
-        g.Tap(4);
+        g.Tap(A);
         Assert.That(s.money, Is.LessThan(200));
         Assert.That(s.tutorial, Is.EqualTo(0), "영업 중엔 저장하지 않음");
         var again = new Tutorial(s);

@@ -3,34 +3,31 @@ MenuId,Key,Name,Batter,Fill1,Fill2,비고,
 M01,redbean,팥 붕어빵,flour,redbean,-,밀가루 반죽 + 팥,
 M02,custard,슈크림 붕어빵,flour,custard,-,밀가루 반죽 + 슈크림,
 M03,cornbean,옥수수 팥 붕어빵,corn,redbean,-,옥수수 반죽 + 팥,
-M04,chocobana,초코 바나나 붕어빵,choco,banana,-,초코 반죽 + 바나나,
+M04,chocobana,초코 바나나 붕어빵,choco,banana,-,초코 반죽 + 바나나 (시장),
 M05,beancream,팥·슈크림 붕어빵,flour,redbean,custard,밀가루 반죽 + 팥 + 슈크림,
-M06,berry,딸기 붕어빵,strawberry,strawberry,-,딸기 반죽 + 딸기,
+M06,berry,딸기 붕어빵,strawberry,strawberry,-,딸기 반죽 + 딸기 (역 앞 · 스키장 예정),
 M07,mochi,찹쌀떡 붕어빵,flour,mochi,-,밀가루 반죽 + 찹쌀떡 (시장),
-M08,pizza,피자 붕어빵,flour,pizza,-,밀가루 반죽 + 피자 (시장),
+M08,pizza,피자 붕어빵,flour,pizza,-,밀가루 반죽 + 피자 (역 앞 · 스키장 예정),
 M09,beanmochi,팥·찹쌀떡 붕어빵,flour,redbean,mochi,밀가루 반죽 + 팥 + 찹쌀떡 (시장),
-M10,matcha,말차 붕어빵,matcha,matchacream,-,말차 반죽 + 말차크림 (시장),
-M11,berrycheese,딸기 크림치즈 붕어빵,strawberry,creamcheese,-,딸기 반죽 + 크림치즈 (시장),
-M12,chocohazel,초코헤이즐넛 붕어빵,choco,chocohazelnut,-,초코 반죽 + 초코헤이즐넛 (시장),
+M10,matcha,말차 붕어빵,matcha,matchacream,-,말차 반죽 + 말차크림 (역 앞 · 스키장 예정),
+M11,berrycheese,딸기 크림치즈 붕어빵,strawberry,creamcheese,-,딸기 반죽 + 크림치즈 (역 앞 · 스키장 예정),
+M12,chocohazel,초코헤이즐넛 붕어빵,choco,chocohazelnut,-,초코 반죽 + 초코헤이즐넛 (역 앞 · 스키장 예정),
 ,,,,,,,
 ,,,,,,,
 Sub:Alley,,,,,,,
 MenuId,Key,Price,Time,UnlockBy,Cost,Margin,비고
 M01,redbean,100,6,start,35,65,앞면 3초 + 뒷면 3초. 처음부터 열림
-M02,custard,130,7,u_custard,40,90,앞면 3.5초 + 뒷면 3.5초
-M03,cornbean,150,8,u_cornbean,45,105,앞면 4초 + 뒷면 4초
-M04,chocobana,180,10,u_chocobana,65,115,앞면 5초 + 뒷면 5초
-M05,beancream,220,12,u_beancream,55,165,앞면 6초 + 뒷면 6초
-M06,berry,240,14,u_berry,80,160,앞면 7초 + 뒷면 7초
+M02,custard,130,7,u_custard,40,90,앞면 3.5초 + 뒷면 3.5초. 가게 Lv2
+M05,beancream,180,9,u_beancream,55,125,앞면 4.5초 + 뒷면 4.5초. 부재료 2개를 처음 배우는 맛. 가게 Lv4
+M03,cornbean,160,8,u_cornbean,45,115,앞면 4초 + 뒷면 4초. 반죽을 바꾸는 걸 처음 배우는 맛. 가게 Lv6. [제안 2026-12-14] 골목은 반죽 2(밀가루 · 옥수수) · 부재료 2(팥 · 슈크림)만
 ,,,,,,,
 ,,,,,,,
 Sub:Market,,,,,,,
 MenuId,Key,Price,Time,UnlockBy,Cost,Margin,비고
 M01,redbean,150,6,start,35,115,앞면 3초 + 뒷면 3초. 처음부터 열림 (골목 100원 → 시장 150원)
-M02,custard,190,7,mk_u_custard,40,150,앞면 3.5초 + 뒷면 3.5초
-M07,mochi,230,8,mk_u_mochi,45,185,시장 새 맛. 앞면 4초 + 뒷면 4초
-M08,pizza,270,9,mk_u_pizza,50,220,시장 새 맛. 앞면 4.5초 + 뒷면 4.5초
-M09,beanmochi,320,11,mk_u_beanmochi,60,260,시장 새 맛 (부재료 2개). 앞면 5.5초 + 뒷면 5.5초
-M10,matcha,360,12,mk_u_matcha,80,280,시장 새 맛. 앞면 6초 + 뒷면 6초
-M11,berrycheese,400,13,mk_u_berrycheese,80,320,시장 새 맛. 앞면 6.5초 + 뒷면 6.5초
-M12,chocohazel,440,14,mk_u_chocohazel,70,370,시장 새 맛. 앞면 7초 + 뒷면 7초
+M02,custard,190,7,mk_u_custard,40,150,앞면 3.5초 + 뒷면 3.5초. 가게 Lv1
+M07,mochi,230,8,mk_u_mochi,45,185,시장 새 부재료 찹쌀떡. 앞면 4초 + 뒷면 4초. 가게 Lv2
+M05,beancream,260,9,mk_u_beancream,55,205,앞면 4.5초 + 뒷면 4.5초. 가게 Lv4
+M03,cornbean,240,8,mk_u_cornbean,45,195,앞면 4초 + 뒷면 4초. 가게 Lv6
+M04,chocobana,290,10,mk_u_chocobana,65,225,시장 새 반죽 초코 + 새 부재료 바나나. 앞면 5초 + 뒷면 5초. 가게 Lv7
+M09,beanmochi,330,11,mk_u_beanmochi,60,270,앞면 5.5초 + 뒷면 5.5초. 가게 Lv9. [제안 2026-12-14] 시장 새 재료는 초코 반죽 · 찹쌀떡 · 바나나 3개만 (피자 · 말차 · 딸기 · 크림치즈 · 초코헤이즐넛은 역 앞 · 스키장으로)

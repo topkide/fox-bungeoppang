@@ -4,6 +4,13 @@ using NUnit.Framework;
 
 public class DayTests
 {
+    // 틀 모양 테스트는 8칸 원판 기준 (골목은 시트에서 7칸, 시장 10칸)
+    [SetUp]
+    public void EightSlots() => Config.MoldTotal = 8;
+
+    [TearDown]
+    public void Restore() => Config.Reset();
+
     static Day NewDay(int money = 200, params string[] bought)
     {
         var s = SaveData.New();
@@ -51,6 +58,17 @@ public class DayTests
 
         d.P.Save.reach = "any";
         Assert.That(FrontSlots(d).Length, Is.EqualTo(8));
+    }
+
+    [Test]
+    public void InFront_OddSlots_CenterSlotAtFront()
+    {
+        Config.MoldTotal = 7;   // 골목
+        var d = NewDay();
+        Assert.That(Day.SlotBase(3), Is.EqualTo(90).Within(1e-4));
+        Assert.That(FrontSlots(d), Is.EqualTo(new[] { 2, 3, 4 }));
+        Assert.That(d.Slots.Where(s => s.St == "empty").Count(), Is.EqualTo(4));
+        Assert.That(Enumerable.Range(0, 7).Where(i => d.Slots[i].St == "empty"), Is.EqualTo(new[] { 1, 2, 3, 4 }));
     }
 
     [Test]

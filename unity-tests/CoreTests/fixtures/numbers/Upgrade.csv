@@ -1,47 +1,40 @@
-Sub:Alley,,,,,,,,,
-UpgradeId,Key,Name,Type,Target,Tag,Cost,Need,TotalCost,비고
-U01,p_redbean1,팥 붕어빵 가격,price,redbean,+10%,200,-,200,팥 붕어빵 100원 → 110원
-U02,u_custard,슈크림 붕어빵,unlock,custard,NEW,400,-,600,슈크림 붕어빵이 열림 (130원 · 굽는 시간 7초)
-U03,rack4,진열대 한 줄,rack,-,+1개,450,-,"1,050",진열대 한 줄 3개 → 4개
-U04,slot5,붕어빵 틀,slot,-,+1칸,600,-,"1,650",틀 4칸 → 5칸
-U05,p_custard1,슈크림 붕어빵 가격,price,custard,+10%,500,u_custard,"2,150",슈크림 붕어빵 130원 → 140원. 슈크림을 연 뒤에 살 수 있음
-U06,u_cornbean,옥수수 팥 붕어빵,unlock,cornbean,NEW,800,-,"2,950",옥수수 팥 붕어빵이 열림 (150원 · 8초)
-U07,p_redbean2,팥 붕어빵 가격,price,redbean,+10%,700,-,"3,650",팥 붕어빵 110원 → 120원
-U08,slot6,붕어빵 틀,slot,-,+1칸,1200,-,"4,850",틀 5칸 → 6칸
-U09,rack5,진열대 한 줄,rack,-,+1개,1300,-,"6,150",진열대 한 줄 4개 → 5개
-U10,u_chocobana,초코 바나나 붕어빵,unlock,chocobana,NEW,1500,-,"7,650",초코 바나나 붕어빵이 열림 (180원 · 10초)
-U11,p_cornbean1,옥수수 팥 붕어빵 가격,price,cornbean,+10%,1100,u_cornbean,"8,750",옥수수 팥 붕어빵 150원 → 170원. 옥수수 팥을 연 뒤에 살 수 있음
-U12,u_beancream,팥·슈크림 붕어빵,unlock,beancream,NEW,2000,-,"10,750",팥·슈크림 붕어빵이 열림 (220원 · 12초)
-U13,slot7,붕어빵 틀,slot,-,+1칸,2500,-,"13,250",틀 6칸 → 7칸
-U14,rack6,진열대 한 줄,rack,-,+1개,2800,-,"16,050",진열대 한 줄 5개 → 6개 (끝)
-U15,u_berry,딸기 붕어빵,unlock,berry,NEW,3000,-,"19,050",딸기 붕어빵이 열림 (240원 · 14초)
-U16,p_chocobana1,초코 바나나 붕어빵 가격,price,chocobana,+10%,2600,u_chocobana,"21,650",초코 바나나 붕어빵 180원 → 200원. 초코 바나나를 연 뒤에 살 수 있음
-U17,slot8,붕어빵 틀,slot,-,+1칸,4000,-,"25,650",틀 7칸 → 8칸 (끝). 동네 골목 강화 끝
-,,,,,,,,,
-,,,,,,,,,
-Sub:Market,,,,,,,,,
-UpgradeId,Key,Name,Type,Target,Tag,Cost,Need,TotalCost,비고
-U18,mk_p_redbean1,팥 붕어빵 가격,price,redbean,+10%,300,-,300,팥 붕어빵 100원 → 110원
-U19,mk_u_custard,슈크림 붕어빵,unlock,custard,NEW,600,-,900,슈크림 붕어빵이 열림 (130원 · 굽는 시간 7초)
-U20,mk_rack4,진열대 한 줄,rack,-,+1개,700,-,"1,600",진열대 한 줄 3개 → 4개
-U21,mk_slot7,붕어빵 틀,slot,-,+1칸,900,-,"2,500",틀 4칸 → 5칸
-U22,mk_p_custard1,슈크림 붕어빵 가격,price,custard,+10%,800,mk_u_custard,"3,300",슈크림 붕어빵 130원 → 140원. 슈크림을 연 뒤에 살 수 있음
-U23,mk_u_mochi,찹쌀떡 붕어빵,unlock,mochi,NEW,1200,-,"4,500",옥수수 팥 붕어빵이 열림 (150원 · 8초)
-U24,mk_p_redbean2,팥 붕어빵 가격,price,redbean,+10%,1000,-,"5,500",팥 붕어빵 110원 → 120원
-U25,mk_slot8,붕어빵 틀,slot,-,+1칸,1600,-,"7,100",틀 5칸 → 6칸
-U26,mk_p_mochi1,찹쌀떡 붕어빵 가격,price,mochi,+10%,1500,mk_u_mochi,"8,600",진열대 한 줄 4개 → 5개
-U27,mk_u_pizza,피자 붕어빵,unlock,pizza,NEW,2000,-,"10,600",초코 바나나 붕어빵이 열림 (180원 · 10초)
-U28,mk_rack5,진열대 한 줄,rack,-,+1개,2200,-,"12,800",옥수수 팥 붕어빵 150원 → 170원. 옥수수 팥을 연 뒤에 살 수 있음
-U29,mk_p_custard2,슈크림 붕어빵 가격,price,custard,+10%,1800,mk_u_custard,"14,600",팥·슈크림 붕어빵이 열림 (220원 · 12초)
-U30,mk_u_beanmochi,팥·찹쌀떡 붕어빵,unlock,beanmochi,NEW,2800,-,"17,400",틀 6칸 → 7칸
-U31,mk_slot9,붕어빵 틀,slot,-,+1칸,3200,-,"20,600",진열대 한 줄 5개 → 6개 (끝)
-U32,mk_p_pizza1,피자 붕어빵 가격,price,pizza,+10%,2600,mk_u_pizza,"23,200",딸기 붕어빵이 열림 (240원 · 14초)
-U33,mk_u_matcha,말차 붕어빵,unlock,matcha,NEW,3600,-,"26,800",초코 바나나 붕어빵 180원 → 200원. 초코 바나나를 연 뒤에 살 수 있음
-U34,mk_p_beanmochi1,팥·찹쌀떡 붕어빵 가격,price,beanmochi,+10%,3200,mk_u_beanmochi,"30,000",틀 7칸 → 8칸 (끝). 동네 골목 강화 끝
-U35,mk_rack6,진열대 한 줄,rack,-,+1개,4000,-,"34,000",팥 붕어빵 100원 → 110원
-U36,mk_u_berrycheese,딸기 크림치즈 붕어빵,unlock,berrycheese,NEW,4500,-,"38,500",슈크림 붕어빵이 열림 (130원 · 굽는 시간 7초)
-U37,mk_p_matcha1,말차 붕어빵 가격,price,matcha,+10%,4200,mk_u_matcha,"42,700",진열대 한 줄 3개 → 4개
-U38,mk_slot10,붕어빵 틀,slot,-,+1칸,5500,-,"48,200",틀 4칸 → 5칸
-U39,mk_u_chocohazel,초코헤이즐넛 붕어빵,unlock,chocohazel,NEW,6000,-,"54,200",슈크림 붕어빵 130원 → 140원. 슈크림을 연 뒤에 살 수 있음
-U40,mk_p_berrycheese1,딸기 크림치즈 붕어빵 가격,price,berrycheese,+10%,5200,mk_u_berrycheese,"59,400",옥수수 팥 붕어빵이 열림 (150원 · 8초)
-U41,mk_p_chocohazel1,초코헤이즐넛 붕어빵 가격,price,chocohazel,+10%,6500,mk_u_chocohazel,"65,900",팥 붕어빵 110원 → 120원
+Sub:Alley,,,,,,,,,,
+UpgradeId,Key,Name,Type,Target,Tag,Cost,Lv,Need,TotalCost,비고
+U01,p_redbean1,팥 붕어빵 가격,price,redbean,+10%,200,1,-,200,가게 Lv1에 열림. 팥 붕어빵 100원 → 110원
+U02,u_custard,슈크림 붕어빵,unlock,custard,NEW,300,2,-,500,가게 Lv2에 열림. 슈크림 붕어빵이 열림 (130원 · 7초)
+U03,rack4,진열대 한 줄,rack,-,+1개,400,2,-,900,가게 Lv2에 열림. 진열대 한 줄 3개 → 4개
+U04,slot5,붕어빵 틀,slot,-,+1칸,500,3,-,"1,400",가게 Lv3에 열림. 틀 4칸 → 5칸
+U05,p_custard1,슈크림 붕어빵 가격,price,custard,+10%,400,3,u_custard,"1,800",가게 Lv3에 열림. 슈크림 붕어빵 130원 → 140원. 슈크림을 연 뒤에 살 수 있음
+U06,u_beancream,팥·슈크림 붕어빵,unlock,beancream,NEW,700,4,-,"2,500",가게 Lv4에 열림. 팥·슈크림 붕어빵이 열림 (180원 · 9초)
+U07,p_redbean2,팥 붕어빵 가격,price,redbean,+10%,500,4,-,"3,000",가게 Lv4에 열림. 팥 붕어빵 110원 → 120원
+U08,slot6,붕어빵 틀,slot,-,+1칸,800,5,-,"3,800",가게 Lv5에 열림. 틀 5칸 → 6칸
+U09,p_beancream1,팥·슈크림 붕어빵 가격,price,beancream,+10%,700,5,u_beancream,"4,500",가게 Lv5에 열림. 팥·슈크림 붕어빵 180원 → 200원. 팥·슈크림을 연 뒤에 살 수 있음
+U10,u_cornbean,옥수수 팥 붕어빵,unlock,cornbean,NEW,900,6,-,"5,400",가게 Lv6에 열림. 옥수수 팥 붕어빵이 열림 (160원 · 8초)
+U11,rack5,진열대 한 줄,rack,-,+1개,800,7,-,"6,200",가게 Lv7에 열림. 진열대 한 줄 4개 → 5개
+U12,p_cornbean1,옥수수 팥 붕어빵 가격,price,cornbean,+10%,800,7,u_cornbean,"7,000",가게 Lv7에 열림. 옥수수 팥 붕어빵 160원 → 180원. 옥수수 팥을 연 뒤에 살 수 있음
+U13,slot7,붕어빵 틀,slot,-,+1칸,1000,8,-,"8,000",가게 Lv8에 열림. 틀 6칸 → 7칸. 동네 골목 강화 끝
+,,,,,,,,,,
+,,,,,,,,,,
+Sub:Market,,,,,,,,,,
+UpgradeId,Key,Name,Type,Target,Tag,Cost,Lv,Need,TotalCost,비고
+U14,mk_p_redbean1,팥 붕어빵 가격,price,redbean,+10%,300,1,-,300,가게 Lv1에 열림. 팥 붕어빵 150원 → 170원
+U15,mk_u_custard,슈크림 붕어빵,unlock,custard,NEW,500,1,-,800,가게 Lv1에 열림. 슈크림 붕어빵이 열림 (190원 · 7초)
+U16,mk_rack4,진열대 한 줄,rack,-,+1개,600,2,-,"1,400",가게 Lv2에 열림. 진열대 한 줄 3개 → 4개
+U17,mk_u_mochi,찹쌀떡 붕어빵,unlock,mochi,NEW,800,2,-,"2,200",가게 Lv2에 열림. 찹쌀떡 붕어빵이 열림 (230원 · 8초)
+U18,mk_p_custard1,슈크림 붕어빵 가격,price,custard,+10%,700,3,mk_u_custard,"2,900",가게 Lv3에 열림. 슈크림 붕어빵 190원 → 210원. 슈크림을 연 뒤에 살 수 있음
+U19,mk_slot7,붕어빵 틀,slot,-,+1칸,1000,3,-,"3,900",가게 Lv3에 열림. 틀 6칸 → 7칸
+U20,mk_p_mochi1,찹쌀떡 붕어빵 가격,price,mochi,+10%,900,4,mk_u_mochi,"4,800",가게 Lv4에 열림. 찹쌀떡 붕어빵 230원 → 250원. 찹쌀떡을 연 뒤에 살 수 있음
+U21,mk_u_beancream,팥·슈크림 붕어빵,unlock,beancream,NEW,1200,4,-,"6,000",가게 Lv4에 열림. 팥·슈크림 붕어빵이 열림 (260원 · 9초)
+U22,mk_p_redbean2,팥 붕어빵 가격,price,redbean,+10%,1000,5,-,"7,000",가게 Lv5에 열림. 팥 붕어빵 170원 → 180원
+U23,mk_rack5,진열대 한 줄,rack,-,+1개,1400,5,-,"8,400",가게 Lv5에 열림. 진열대 한 줄 4개 → 5개
+U24,mk_u_cornbean,옥수수 팥 붕어빵,unlock,cornbean,NEW,1500,6,-,"9,900",가게 Lv6에 열림. 옥수수 팥 붕어빵이 열림 (240원 · 8초)
+U25,mk_slot8,붕어빵 틀,slot,-,+1칸,1800,6,-,"11,700",가게 Lv6에 열림. 틀 7칸 → 8칸
+U26,mk_p_beancream1,팥·슈크림 붕어빵 가격,price,beancream,+10%,1600,7,mk_u_beancream,"13,300",가게 Lv7에 열림. 팥·슈크림 붕어빵 260원 → 290원. 팥·슈크림을 연 뒤에 살 수 있음
+U27,mk_u_chocobana,초코 바나나 붕어빵,unlock,chocobana,NEW,2000,7,-,"15,300",가게 Lv7에 열림. 초코 바나나 붕어빵이 열림 (290원 · 10초)
+U28,mk_p_cornbean1,옥수수 팥 붕어빵 가격,price,cornbean,+10%,1800,8,mk_u_cornbean,"17,100",가게 Lv8에 열림. 옥수수 팥 붕어빵 240원 → 260원. 옥수수 팥을 연 뒤에 살 수 있음
+U29,mk_slot9,붕어빵 틀,slot,-,+1칸,2400,8,-,"19,500",가게 Lv8에 열림. 틀 8칸 → 9칸
+U30,mk_u_beanmochi,팥·찹쌀떡 붕어빵,unlock,beanmochi,NEW,2600,9,-,"22,100",가게 Lv9에 열림. 팥·찹쌀떡 붕어빵이 열림 (330원 · 11초)
+U31,mk_p_chocobana1,초코 바나나 붕어빵 가격,price,chocobana,+10%,2400,9,mk_u_chocobana,"24,500",가게 Lv9에 열림. 초코 바나나 붕어빵 290원 → 320원. 초코 바나나를 연 뒤에 살 수 있음
+U32,mk_rack6,진열대 한 줄,rack,-,+1개,2800,10,-,"27,300",가게 Lv10에 열림. 진열대 한 줄 5개 → 6개
+U33,mk_slot10,붕어빵 틀,slot,-,+1칸,3200,10,-,"30,500",가게 Lv10에 열림. 틀 9칸 → 10칸
+U34,mk_p_beanmochi1,팥·찹쌀떡 붕어빵 가격,price,beanmochi,+10%,3000,11,mk_u_beanmochi,"33,500",가게 Lv11에 열림. 팥·찹쌀떡 붕어빵 330원 → 360원. 팥·찹쌀떡을 연 뒤에 살 수 있음. 시장 강화 끝

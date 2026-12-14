@@ -16,7 +16,7 @@ public static class SheetImport
     static readonly (string dir, string name, string id, (string tab, int gid)[] tabs)[] Sheets =
     {
         (GameDataBoot.NumbersDir, "붕어빵 가게 게임", "1MDroj3qi831mkn90anE8ISr_J4k3rIF0tWSe6n320ss", new[]
-            { ("BaseConfig", 100), ("Menu", 300), ("Ingredient", 400), ("Upgrade", 200), ("Customer", 500), ("Outfit", 600) }),
+            { ("BaseConfig", 100), ("Menu", 300), ("Ingredient", 400), ("Upgrade", 200), ("Mission", 700), ("Customer", 500), ("Outfit", 600) }),
         (GameDataBoot.ResourcesDir, "붕어빵가게 리소스 관리", "10OowuJ65u3dq3FtY9PCnfU23mbzjn6kvb2bCXCMX5bc", new[]
             { ("Setting", 0), ("Bungeoppang", 10), ("Ingredient", 20), ("Customer", 30), ("Fox", 40), ("Background", 50), ("Sound", 60) }),
     };
