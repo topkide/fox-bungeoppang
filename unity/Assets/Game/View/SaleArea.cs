@@ -227,7 +227,7 @@ public class SaleArea
         bubble[k] = bub;
         g.Add(Ui.Glow(v, GameRes.Face(c.Animal, "normal"), 0, 79, 96, 111));
         Ui.Img(v, GameRes.Face(c.Animal, c.Done ? "happy" : "normal"), 0, 79, 96, 111);
-        if (c.Critic) Ui.Img(v, "ui/gen/critic_badge", -2, 70, 30, 30);
+        if (c.Critic) Ui.Contain(v, "ui/map/icon_critic", -2, 70, 30, 30);
         if (c.Heart && !c.Done)   // 냄새를 맡고 온 손님: 말풍선 오른쪽 위 하트가 톡
         {
             var heart = Ui.Center(v, 88, 14, 26, 24, 0, "heart");
