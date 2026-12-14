@@ -38,10 +38,7 @@ public static partial class Popups
     // content(패널, 첫 줄 y) → 마지막 y. 내용 높이를 재서 패널을 가운데로
     static void Show(string k, Func<RectTransform, float> content, bool closable = true)
     {
-        Drop();
-        kind = k;
-        root = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "pop-" + k);
-        root.gameObject.AddComponent<Image>().color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .62f);   // 뒤를 못 누르게 막음
+        Open(k);
         var panel = Ui.Node(root, (390 - W) / 2, 0, W, 0, "panel");
         var bg = Ui.Sliced(panel, "panel", 0, 0, W, 0);
         float h = content(panel) + 16 + 4;
@@ -51,6 +48,16 @@ public static partial class Popups
         if (!closable) return;
         var x = Ui.Btn(panel, W - 4 - 12 - 44, 4 + 12, 44, 44, Close).transform;
         Ui.Sliced(x, "x_btn", 0, 0, 44, 47);
+    }
+
+    // 어둡게 깐 화면 전체 층 (뒤를 못 누르게 막음). 패널 팝업 · 지도 화면이 씀
+    static RectTransform Open(string k)
+    {
+        Drop();
+        kind = k;
+        root = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "pop-" + k);
+        root.gameObject.AddComponent<Image>().color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .62f);
+        return root;
     }
 
     static float H2(Transform panel, string s)   // h2: 26px, line-height 1.1, 왼쪽 여백 4

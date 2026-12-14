@@ -85,6 +85,11 @@ public static class Ui
         ["ui_btn_green_normal"] = new Vector4(48, 58, 48, 48),
         ["ui_btn_orange_normal"] = new Vector4(48, 58, 48, 48),
         ["ui_btn_gray_disabled"] = new Vector4(48, 58, 48, 48),
+        ["ui_map_title_bar"] = new Vector4(44, 53, 44, 44),   // 지도 (docs/dev/2026-12-14-map-classic.md)
+        ["ui_tab_on"] = new Vector4(41, 50, 41, 41),
+        ["ui_tab_off"] = new Vector4(41, 50, 41, 41),
+        ["ui_row_card"] = new Vector4(51, 61, 51, 51),
+        ["ui_note_card"] = new Vector4(61, 73, 61, 61),
     };
 
     // UI 부품 v2를 9칸으로: 위 테두리 = 표시 높이 × 0.3 (그림을 그 높이로 줄였을 때와 같은 비율), top을 주면 그 두께
