@@ -30,11 +30,17 @@ public static class Sound
         bgm.volume = BgmVol;
     }
 
-    public static void Sfx(string key)
+    public static void Sfx(string key, float mul = 1)
     {
         if (sfx == null || !Game.I.P.Save.sfx) return;
         if (!clips.TryGetValue(key, out var c)) clips[key] = c = Resources.Load<AudioClip>(GameRes.Sfx(key));
-        if (c) sfx.PlayOneShot(c, Vol.TryGetValue(key, out var v) ? v : 1);
+        if (c) sfx.PlayOneShot(c, (Vol.TryGetValue(key, out var v) ? v : 1) * mul);
+    }
+
+    // 전면 광고 동안 배경음악을 작게 (닫으면 원래대로)
+    public static void Duck(bool on)
+    {
+        if (bgm != null) bgm.volume = BgmVol * (on ? .25f : 1);
     }
 
     // 리소스 테이블(Sound / Bgm)에서 지금 지역 곡을 골라 설정대로 재생 · 멈춤. 파일이 없으면 조용히 (경고 한 번)

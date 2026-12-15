@@ -6,6 +6,8 @@ using System.Linq;
 
 public static class Names
 {
+    public static string Clock(int sec) => $"{sec / 60:00}:{sec % 60:00}";   // 남은 시간 'mm:ss' (광고 보상)
+
     // JS Math.round(반은 +쪽으로 올림) + 천 단위 쉼표
     public static string Won(double n) => ((long)Math.Floor(n + 0.5)).ToString("N0", CultureInfo.InvariantCulture);
 

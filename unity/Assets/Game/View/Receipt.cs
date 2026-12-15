@@ -98,7 +98,14 @@ public static partial class Popups
             stars[i].anchoredPosition += new Vector2(26, -26);
         }
 
-        var home = Home = Big(root, top + 64 + H + 12, "메인으로", false, _ => { Close(); Game.I.ShowMain(); }, true, 45, 300);
+        // 메인으로: 영업 interstitialEvery판마다 가짜 전면 광고를 닫은 뒤 메인 (영수증이 닫히면 끝이라 한 판에 한 번)
+        var home = Home = Big(root, top + 64 + H + 12, "메인으로", false, _ =>
+        {
+            if (!IsOpen("result")) return;
+            Close();
+            if (Game.I.P.AdDue) Pay.ShowInterstitial(__ => Game.I.ShowMain());
+            else Game.I.ShowMain();
+        }, true, 45, 300);
 
         // 연출: 마감 종 → 종이 출력(줄이 하나씩) → 도장 쾅 → 별 · 버튼. "메인으로"는 처음부터 눌림
         Sound.Sfx("dayend");

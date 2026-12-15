@@ -105,6 +105,16 @@ public class GameData
             if (Int(cs, cv, "caseMax", v => Config.CaseMax = v) < 0) Errors.Add($"{cs.Name} / caseMax: 0 이상이어야 함");
             if (Flt(cs, cv, "caseRate", v => Config.CaseRate = v) is float rate && (rate <= 0 || rate > 1)) Errors.Add($"{cs.Name} / caseRate: 0보다 크고 1 이하여야 함 ({rate})");
         }
+        ReadAds(tabs);
+        var bk = tabs["BaseConfig"].FirstOrDefault(x => x.Title == "Book");   // 없으면 기본값 5
+        if (Values(bk) is Dictionary<string, string> bv && bv.ContainsKey("bookGem") && Int(bk, bv, "bookGem", x => Config.BookGem = x) < 0) Errors.Add($"{bk.Name} / bookGem: 0 이상이어야 함");
+        var lg = tabs["BaseConfig"].FirstOrDefault(x => x.Title == "Legal");   // 없으면 주소 없음 · 판 1
+        if (Values(lg) is Dictionary<string, string> lv)
+        {
+            if (lv.TryGetValue("termsUrl", out var tu)) sets.Add(() => Config.TermsUrl = SheetCsv.None(tu) ? "" : tu);   // '-' = 아직 없음
+            if (lv.TryGetValue("privacyUrl", out var pu)) sets.Add(() => Config.PrivacyUrl = SheetCsv.None(pu) ? "" : pu);
+            if (lv.ContainsKey("termsVersion") && Int(lg, lv, "termsVersion", x => Config.TermsVersion = x) < 1) Errors.Add($"{lg.Name} / termsVersion: 1 이상이어야 함");
+        }
         var ramp = Sec(tabs, "BaseConfig", "Ramp");
         if (Values(ramp) is var rp && rp != null)
         {
@@ -250,8 +260,12 @@ public class GameData
         var ids = new List<string>();
         var def = Sec(tabs, "Menu", "Menu");
         var reg = Sec(tabs, "Menu", Region);
-        if (def == null || reg == null || !Cols(def, "Key", "Batter", "Fill1", "Fill2") || !Cols(reg, "Key", "Price", "Time", "UnlockBy")) return ids;
-        var defs = ByKey(def).ToDictionary(x => x.key, x => x.row);
+        if (def == null || reg == null || !Cols(def, "Key", "Name", "Batter", "Fill1", "Fill2") || !Cols(reg, "Key", "Price", "Time", "UnlockBy")) return ids;
+        var rows = ByKey(def);
+        var defs = rows.ToDictionary(x => x.key, x => x.row);
+        var book = rows.Select(x => new BookDef(x.key, def.Get(x.row, "Name"), def.Get(x.row, "Batter"),
+            new[] { def.Get(x.row, "Fill1"), def.Get(x.row, "Fill2") }.Where(f => !SheetCsv.None(f)).ToArray())).ToArray();
+        sets.Add(() => Config.Book = book);
         var menu = new Dictionary<string, MenuDef>();
         foreach (var (key, d) in defs)
         {
@@ -487,6 +501,21 @@ public class GameData
         var d = new Dictionary<string, (SheetSection, string[])>();
         foreach (var (id, v) in IndexList(ss)) if (!d.ContainsKey(id)) d[id] = v;
         return d;
+    }
+
+    // Sub:Ads: 칸 · 줄이 없으면 기본값 (시트에 새 줄이 생기기 전에도 돌게). bannerPosition은 top 하나뿐이라 안 읽음
+    void ReadAds(Dictionary<string, List<SheetSection>> tabs)
+    {
+        var s = tabs["BaseConfig"].FirstOrDefault(x => x.Title == "Ads");
+        var v = Values(s);
+        if (v == null) return;
+        bool Has(string k) => v.ContainsKey(k);
+        if (Has("interstitialEvery") && Int(s, v, "interstitialEvery", x => Config.InterstitialEvery = x) <= 0) Errors.Add($"{s.Name} / interstitialEvery: 0보다 커야 함");   // 판 수를 나눔
+        if (Has("boostMinutes") && Int(s, v, "boostMinutes", x => Config.BoostMinutes = x) <= 0) Errors.Add($"{s.Name} / boostMinutes: 0보다 커야 함");
+        if (Has("boostCustomerMul") && Flt(s, v, "boostCustomerMul", x => Config.BoostCustomerMul = x) <= 0) Errors.Add($"{s.Name} / boostCustomerMul: 0보다 커야 함");   // 손님 간격을 나눔
+        if (Has("boostPriceAdd") && Flt(s, v, "boostPriceAdd", x => Config.BoostPriceAdd = x) < 0) Errors.Add($"{s.Name} / boostPriceAdd: 0 이상이어야 함");
+        if (Has("boostPerDay") && Int(s, v, "boostPerDay", x => Config.BoostPerDay = x) < 0) Errors.Add($"{s.Name} / boostPerDay: 0 이상이어야 함");
+        if (Has("boostMaxMinutes") && Int(s, v, "boostMaxMinutes", x => Config.BoostMaxMinutes = x) <= 0) Errors.Add($"{s.Name} / boostMaxMinutes: 0보다 커야 함");
     }
 
     // ── 읽기 도우미 (오류는 "탭 / 칸 / Key: 무엇이 틀렸는지") ──────────

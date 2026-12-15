@@ -12,6 +12,10 @@ public class MainScreen
     public RectTransform NextBar;   // 다음 강화 바 내용 (강화 연출이 산 것을 잠깐 남기고 새 것을 올림)
     public RectTransform Make, Buy, Arrow;   // 튜토리얼 구멍: 붕어빵 만들기 · 강화하기 · 다음 강화 바 화살표 아이콘
     public RectTransform Case;      // 진열장 (팔릴 때 TownView가 다시 그림)
+    public RectTransform Top;       // 위 UI 한 덩이 (상단 바 · 빠른 버튼): 배너가 보이면 BannerH만큼 내림 (Game.AdsTick)
+    public RectTransform BoostBtn;  // [×2] (광고 보상을 받으면 빛 고리)
+    Text boostTxt;
+    int boostShown = -1;
     StripAnim foxAnim;
     bool foxBaking;
 
@@ -36,32 +40,38 @@ public class MainScreen
         DrawCase();
         Game.I.TownView.transform.SetAsLastSibling();   // 냄새 길 위, 상단 바 아래
 
-        // 상단 바
-        Ui.Part(root, "ui_topbar_bg", 6, 6, 378, 52);
-        Ui.Img(root, "ui/common/ui_level_badge", 12, 15, 58, 34);
-        Ui.Txt(root, "Lv." + p.Level, 12, 23, 58, 17, TextAnchor.MiddleCenter);
-        Ui.Txt(root, Config.RegionName, 76, 13, 96, 15, TextAnchor.MiddleLeft, Ui.Hex("#fff1d6"));
-        Ui.Part(root, "ui_progress_frame", 76, 34, 92, 16);
-        Ui.Fill9(Ui.Part(root, "ui_progress_fill", 78, 35, 88, 14), 88, done / (float)total);
-        Ui.Part(root, "ui_counter_pill", 188, 18, 76, 28);   // 코인 · 보석은 칸 다음에 그려서 칸 왼쪽 끝에 반쯤 걸쳐 앞에 보이게
-        Money = Ui.Txt(root, Names.Won(p.Save.money), 198, 24, 64, 16, TextAnchor.MiddleCenter);
-        Ui.Img(root, "ui/icons/icon_coin", 174, 19, 26, 26);
-        Ui.Part(root, "ui_counter_pill", 281, 18, 48, 28);
-        Gems = Ui.Txt(root, p.Save.gems.ToString(), 291, 24, 34, 16, TextAnchor.MiddleCenter);
-        Ui.Img(root, "ui/icons/icon_gem", 268, 21, 24, 22);
-        var set = Ui.Btn(root, 333, 12, 40, 40, Popups.Settings).transform;
+        // 상단 바 (위 UI는 Top 안: 배너가 보이면 같이 내려감)
+        var top = Top = Ui.Node(root, 0, Pay.BannerH, 390, 844, "top");
+        Ui.Part(top, "ui_topbar_bg", 6, 6, 378, 52);
+        Ui.Img(top, "ui/common/ui_level_badge", 12, 15, 58, 34);
+        Ui.Txt(top, "Lv." + p.Level, 12, 23, 58, 17, TextAnchor.MiddleCenter);
+        Ui.Txt(top, Config.RegionName, 76, 13, 96, 15, TextAnchor.MiddleLeft, Ui.Hex("#fff1d6"));
+        Ui.Part(top, "ui_progress_frame", 76, 34, 92, 16);
+        Ui.Fill9(Ui.Part(top, "ui_progress_fill", 78, 35, 88, 14), 88, done / (float)total);
+        Ui.Part(top, "ui_counter_pill", 188, 18, 76, 28);   // 코인 · 보석은 칸 다음에 그려서 칸 왼쪽 끝에 반쯤 걸쳐 앞에 보이게
+        Money = Ui.Txt(top, Names.Won(p.Save.money), 198, 24, 64, 16, TextAnchor.MiddleCenter);
+        Ui.Img(top, "ui/icons/icon_coin", 174, 19, 26, 26);
+        Ui.Part(top, "ui_counter_pill", 281, 18, 48, 28);
+        Gems = Ui.Txt(top, p.Save.gems.ToString(), 291, 24, 34, 16, TextAnchor.MiddleCenter);
+        Ui.Img(top, "ui/icons/icon_gem", 268, 21, 24, 22);
+        var set = Ui.Btn(top, 333, 12, 40, 40, Popups.Settings).transform;
         Ui.Img(set, "ui/common/ui_btn_square_small", 0, 0, 40, 40);
         Ui.Img(set, "ui/icons/icon_settings", 7, 7, 26, 26);
 
-        // 빠른 버튼 (도감 · ×2는 준비 중). 미션: '받은 수/전체', 받을 게 있으면 빨간 점이 1.6초마다 톡, 다 받으면 체크
-        var mis = Quick(root, "ui/mission/icon_mission", 8, 70, p.Save.Here.mission + "/" + Config.Missions.Length, () => { if (!Game.I.Tut.Locks) Popups.Missions(); });
+        // 빠른 버튼: 왼쪽 미션 · 도감, 오른쪽 지도 · 상점 · ×2 (배너로 위 UI가 내려가도 진열장과 안 겹치게 ×2는 오른쪽)
+        // 미션: '받은 수/전체', 받을 게 있으면 빨간 점이 1.6초마다 톡, 다 받으면 체크
+        var mis = Quick(top, "ui/mission/icon_mission", 8, 70, p.Save.Here.mission + "/" + Config.Missions.Length, () => { if (!Game.I.Tut.Locks) Popups.Missions(); });
         if (p.MissionReady) DotPop(Ui.Img(mis, "ui/common/ui_dot_red", 44, -6, 18, 18).rectTransform);
         else if (p.MissionsOk) Ui.Img(mis, "ui/map/icon_check", 42, -4, 20, 20);
-        Quick(root, "ui/icons/icon_book", 8, 146, "1/275");
-        Quick(root, "ui/icons/icon_ad", 8, 222, "×2");
-        Quick(root, "ui/icons/icon_map", 324, 70, act: () => { if (!Game.I.Tut.Locks) Popups.Map(); });   // 튜토리얼 중엔 막힘 (마무리 말은 안 막음) (영업 중엔 메인이 없음)
-        var shop = Quick(root, "ui/icons/icon_shop", 324, 146, act: () => { if (!Game.I.Tut.Locks) Popups.Shop(); });   // 튜토리얼 중엔 막힘
+        var book = Quick(top, "ui/icons/icon_book", 8, 146, p.BookCount + "/" + p.BookAll, () => { if (!Game.I.Tut.Locks) Popups.Book(); });   // 도감: 모은 수/전체, 받을 보석이 있으면 빨간 점 톡
+        if (p.BookReady) DotPop(Ui.Img(book, "ui/common/ui_dot_red", 44, -6, 18, 18).rectTransform);
+        Quick(top, "ui/icons/icon_map", 324, 70, act: () => { if (!Game.I.Tut.Locks) Popups.Map(); });   // 튜토리얼 중엔 막힘 (마무리 말은 안 막음) (영업 중엔 메인이 없음)
+        var shop = Quick(top, "ui/icons/icon_shop", 324, 146, act: () => { if (!Game.I.Tut.Locks) Popups.Shop(); });   // 튜토리얼 중엔 막힘
         if (p.ShopDot(Pay.Today)) DotPop(Ui.Img(shop, "ui/common/ui_dot_red", 44, -6, 18, 18).rectTransform);   // 무료 보석이 남음 · 첫 영수증 뒤 초보자 패키지를 안 삼
+        BoostBtn = (RectTransform)Quick(top, "ui/icons/icon_ad", 324, 222, "×2", () => { if (!Game.I.Tut.Locks) Popups.Boost(); });
+        boostTxt = BoostBtn.GetComponentInChildren<Text>();
+        boostShown = -1;
+        TickBoost();
 
         // 다음 강화 바
         Ui.Part(root, "ui_panel_next_upgrade", 8, 688, 374, 66);
@@ -139,6 +149,16 @@ public class MainScreen
         var tag = Ui.Center(Case, 64 + 19, 333 + 11, 38, 22, -6, "tag");
         Ui.Img(tag, "ui/case/case_tag", 0, 0, 38, 22);
         Ui.Txt(tag, Mathf.RoundToInt(Config.CaseRate * 100) + "%", 0, 5, 34, 11, TextAnchor.MiddleCenter, Ui.Ink);
+    }
+
+    // [×2] 아래 글자: 꺼짐 '×2', 켜짐 남은 시간 'mm:ss' (초가 바뀔 때만 고침)
+    public void TickBoost()
+    {
+        if (!boostTxt) return;
+        int left = Game.I.P.BoostLeftSec;
+        if (left == boostShown) return;
+        boostShown = left;
+        boostTxt.text = left > 0 ? Names.Clock(left) : "×2";
     }
 
     // 여우: 숨쉬기 24fps 기준 4·4·2·2·4·8장 / 굽기(주민에게 건넬 붕어빵) 4장 0.9초 반복 (.fox.bake)

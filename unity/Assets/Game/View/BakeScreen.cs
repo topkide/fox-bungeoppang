@@ -69,6 +69,39 @@ public class BakeScreen
 
     public BakeScreen(Day d) { this.d = d; }
 
+    RectTransform boostPill;
+    Text boostTxt;
+    int boostShown = -1;
+
+    // 도감 톡 (도감 보드 ⑤): 처음 기록된 붕어빵을 틀에서 집은 칸 위로 도감 아이콘이 30 떠오르며 0 → 1.1 → 1 커졌다 사라짐 + 작은 반짝 + unlock(작게). 끌기는 안 막음
+    void BookPop(int slot)
+    {
+        var c = wheel.SlotCenter(slot);
+        var fx = Ui.Node(Game.I.BakeLayer, 0, 0, 390, 844, "book-pop");
+        fx.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;   // 끌기 · 탭을 안 막음
+        var anim = fx.gameObject.AddComponent<ReceiptAnim>();
+        var icon = Ui.Center(fx, c.x, c.y, 40, 40, 0, "book");
+        var im = Ui.Img(icon, "ui/icons/icon_book", 0, 0, 40, 40);
+        anim.Track(0, .8f, q =>
+        {
+            icon.anchoredPosition = new Vector2(c.x, -(c.y - 30 * (1 - (1 - q) * (1 - q))));
+            icon.localScale = Vector3.one * (q < .3f ? Mathf.Lerp(0, 1.1f, q / .3f) : q < .45f ? Mathf.Lerp(1.1f, 1, (q - .3f) / .15f) : 1);
+            im.color = new Color(1, 1, 1, q < .7f ? 1 : 1 - (q - .7f) / .3f);
+        });
+        UpgradeFx.Sparkles(fx, anim, c - new Vector2(0, 20), .1f);
+        Sound.Sfx("unlock", .5f);
+        Tween.After(fx, .9f, () => Object.Destroy(fx.gameObject));
+    }
+
+    void TickBoost()   // 초가 바뀔 때만, 0이 되면 숨김
+    {
+        int left = d.P.BoostLeftSec;
+        if (left == boostShown || !boostPill) return;
+        boostShown = left;
+        boostPill.gameObject.SetActive(left > 0);
+        boostTxt.text = Names.Clock(left);
+    }
+
     public void Build(Transform layer)
     {
         missionWas = d.P.MissionReady;
@@ -88,10 +121,19 @@ public class BakeScreen
         var pause = Pause = (RectTransform)Ui.Btn(layer, 338, 8, 44, 44, () => { if (d.Tutor != null) Tween.Shake(Pause); else Popups.Pause(); }).transform;   // 튜토리얼 날은 멈추지 않음
         Ui.Img(pause, "ui/baking/ui_btn_pause", 0, 0, 44, 44);
 
+        // 광고 보상 ×2가 켜져 있을 때만: 돈 칸 아래 남은 시간 (「광고 보상 ×2」 보드 ⑤)
+        boostPill = Ui.Node(layer, 10, 60, 96, 30, "boost");
+        Ui.Part(boostPill, "ui_counter_pill", 0, 0, 96, 30);
+        Ui.Img(boostPill, "ui/icons/icon_ad", 7, 3, 24, 24);
+        boostTxt = Ui.Txt(boostPill, "", 32, 7.5f, 58, 15, TextAnchor.MiddleCenter);
+        boostShown = -1;
+        TickBoost();
+
         Cust = Ui.Node(layer, 0, 0, 390, 844, "cust");
         Shelf = Ui.Node(layer, 0, 0, 390, 844, "shelf");
         WheelArea = Ui.Node(layer, 0, 0, 390, 844, "wheel");
         wheel = new MoldWheel(d, this);
+        d.Booked = BookPop;
         wheel.Build(WheelArea);
 
         // 앞 테두리 = 탭할 수 있는 앞쪽 3칸 표시. 주황 빛남은 그 뒤에 (못 닿는 칸을 탭하면 Task 4가 잠깐 켬)
@@ -220,6 +262,7 @@ public class BakeScreen
     // 매 프레임: 원형 틀 · 위 바 숫자 · 두근 (done = 이번 프레임에 한 면이 다 익은 칸)
     public void Tick(List<int> done)
     {
+        TickBoost();
         if (d.Paused) Drag.Cancel();   // 끄는 중 일시정지(앱이 뒤로 감 등): 들고 있던 것을 제자리로
         wheel.Tick(done);
         if (d.P.MissionReady && !missionWas) MissionToast();
