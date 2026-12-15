@@ -188,3 +188,15 @@
 |---|---|
 | `ui/case/case_shelf` | 메인 화면 노점 왼쪽 진열장 (안은 비어 있고 붕어빵은 엔진이 얹음), 영수증 '진열장으로' 줄 아이콘 |
 | `ui/case/case_tag` | 진열장 가격표 (가운데 엔진 글자 '80%') |
+
+## 광고 보상 · 첫 실행 부품 (2026-12-15, ChatGPT 그림)
+
+자리 · 크기는 `docs/dev/2026-12-15-ads.md` · `2026-12-15-first-run.md`. ChatGPT(Work 모드) 시안이라 디자이너가 같은 이름으로 다시 그린다. 원본 시트 `art/source/src_first_run_parts_v1.png`. 도감(`2026-12-15-book.md`)은 새 그림 없음
+
+| 파일 (`Resources/art/…`) | 크기(px) | 쓰는 곳 |
+|---|---|---|
+| `ui/ad/boost_customers` | 378 × 349 | 광고 보상 팝업 '손님 ×2' (얼굴 없는 손님 실루엣 둘) |
+| `ui/ad/boost_price` | 391 × 378 | 광고 보상 팝업 '가격 +50%' (동전 + 화살표) |
+| `ui/first/checkbox_off` · `checkbox_on` | 355 × 358 · 356 × 359 | 약관 동의 체크 칸 (외곽 같음) |
+| `ui/first/loading_mold3` | 640 × 218 | 로딩 3칸 틀 판. 홈 가운데 (167, 96) · (318, 96) · (471, 96), 홈 138 × 104 |
+| `ui/first/loading_batter` | 301 × 218 | 로딩 홈에 부은 반죽 |
