@@ -512,7 +512,7 @@ public class GameData
         bool Has(string k) => v.ContainsKey(k);
         if (Has("interstitialEvery") && Int(s, v, "interstitialEvery", x => Config.InterstitialEvery = x) <= 0) Errors.Add($"{s.Name} / interstitialEvery: 0보다 커야 함");   // 판 수를 나눔
         if (Has("boostMinutes") && Int(s, v, "boostMinutes", x => Config.BoostMinutes = x) <= 0) Errors.Add($"{s.Name} / boostMinutes: 0보다 커야 함");
-        if (Has("boostCustomerMul") && Flt(s, v, "boostCustomerMul", x => Config.BoostCustomerMul = x) <= 0) Errors.Add($"{s.Name} / boostCustomerMul: 0보다 커야 함");   // 손님 간격을 나눔
+        if (Has("boostFlipDelay") && Flt(s, v, "boostFlipDelay", x => Config.BoostFlipDelay = x) < 0) Errors.Add($"{s.Name} / boostFlipDelay: 0 이상이어야 함");   // 자동 뒤집기까지 초
         if (Has("boostPriceAdd") && Flt(s, v, "boostPriceAdd", x => Config.BoostPriceAdd = x) < 0) Errors.Add($"{s.Name} / boostPriceAdd: 0 이상이어야 함");
         if (Has("boostPerDay") && Int(s, v, "boostPerDay", x => Config.BoostPerDay = x) < 0) Errors.Add($"{s.Name} / boostPerDay: 0 이상이어야 함");
         if (Has("boostMaxMinutes") && Int(s, v, "boostMaxMinutes", x => Config.BoostMaxMinutes = x) <= 0) Errors.Add($"{s.Name} / boostMaxMinutes: 0보다 커야 함");

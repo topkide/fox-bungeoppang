@@ -126,9 +126,9 @@ public static class Config
     public static int CaseMax;
     public static float CaseRate;
 
-    // 광고 (Sub:Ads, docs/dev/2026-12-15-ads.md): 전면 광고는 n판마다, 광고 보상 ×2는 n분 동안 손님 × · 값 +, 하루 n번, 남은 시간 최대 n분
+    // 광고 (Sub:Ads, docs/dev/2026-12-15-ads.md · boost-autoflip.md): 전면 광고는 n판마다, 광고 보상은 n분 동안 자동 뒤집기(한 면이 익고 n초 뒤) · 값 +, 하루 n번, 남은 시간 최대 n분
     public static int InterstitialEvery, BoostMinutes, BoostPerDay, BoostMaxMinutes;
-    public static float BoostCustomerMul, BoostPriceAdd;
+    public static float BoostFlipDelay, BoostPriceAdd;
 
     // 재료비: 반죽을 붓거나 부재료를 넣는 순간 바로 빠짐. 메뉴 가격의 약 30%
     public static Dictionary<string, int> BatterCost, FillCost;
@@ -212,7 +212,7 @@ public static class Config
         TownSpawnMin = 2.5f; TownSpawnMax = 4.5f; TownPasserChance = 0.6f; TownBuyChance = 0.5f; TownServeMin = 5; TownServeMax = 8;
         TownPropEvery = 5; TownSitChance = 0.5f; TownSitMin = 6; TownSitMax = 10;
         CaseMax = 12; CaseRate = 0.8f;
-        InterstitialEvery = 5; BoostMinutes = 30; BoostCustomerMul = 2; BoostPriceAdd = 0.5f; BoostPerDay = 5; BoostMaxMinutes = 60;
+        InterstitialEvery = 5; BoostMinutes = 30; BoostFlipDelay = 0.4f; BoostPriceAdd = 0.5f; BoostPerDay = 5; BoostMaxMinutes = 60;
 
         BatterCost = new Dictionary<string, int> { ["flour"] = 20, ["corn"] = 30, ["choco"] = 40, ["strawberry"] = 50, ["matcha"] = 50 };
         FillCost = new Dictionary<string, int>

@@ -249,7 +249,7 @@ public partial class Day
         if (SpawnIn > 0 || free.Count == 0) return;
         int at = free[(int)Math.Floor(Rnd() * free.Count)];
         Cust[at] = new Customer { Animal = Config.Animals[(int)Math.Floor(Rnd() * Config.Animals.Length)], Order = NewOrder() };
-        SpawnIn = (float)(Interval / (1 + Config.CustomerSmellBoost * Smell()) * (1 - Config.CustomerIntervalRandom + Rnd() * 2 * Config.CustomerIntervalRandom)) / P.BoostSpeed;
+        SpawnIn = (float)(Interval / (1 + Config.CustomerSmellBoost * Smell()) * (1 - Config.CustomerIntervalRandom + Rnd() * 2 * Config.CustomerIntervalRandom));
     }
 
     // 튜토리얼 날 대본 손님 (자리, 동물, 팥 붕어빵 개수, 하트): ① 들어오고 firstCustomerDelay 뒤 · ② ①이 떠나면 · ③ 진열하고 1.5초 뒤

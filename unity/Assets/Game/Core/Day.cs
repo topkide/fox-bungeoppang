@@ -9,6 +9,7 @@ public class MoldSlot
     public string Batter;
     public List<string> Fill = new List<string>();
     public float P, T;             // 이 면 익은 정도 0~1, 한 면 시간(초)
+    public float FlipIn = -1;      // 광고 보상 자동 뒤집기까지 남은 초 (-1 = 안 셈)
     public bool Cooking => St == "cookA" || St == "cookB";
     public bool Done => Cooking && P >= 1;
 }
@@ -71,6 +72,8 @@ public partial class Day   // 팔기 부분은 DaySale.cs
     public readonly float Interval, TwoKinds;   // 그날 손님 간격 · 두 맛 섞기 (난이도 반영)
     public readonly int[] Order;               // 그날 주문 개수 비율
     public readonly bool CriticDue;            // 오늘 평론가가 옴 (튜토리얼 날은 안 옴)
+    public readonly List<int> AutoFlipped = new List<int>();   // 광고 보상으로 저절로 뒤집힌 칸 (화면이 읽고 비움)
+    bool AutoFlip => P.Boosted && Tutor == null;               // 첫 튜토리얼 날은 손으로
 
     public Day(Progress p, Tutorial tutor = null)
     {
@@ -119,7 +122,7 @@ public partial class Day   // 팔기 부분은 DaySale.cs
         // 뚜껑 닫기 · 뒤집기 · 꺼내기는 장갑으로만 (재료를 든 채 탭해서 실수로 더 넣지 않게)
         if (Glove && s.St == "open")
         {
-            s.St = "cookA"; s.P = 0; s.T = Names.BakeTime(s.Batter, s.Fill) / 2;   // 한 면 = 굽는 시간의 절반
+            s.St = "cookA"; s.P = 0; s.FlipIn = -1; s.T = Names.BakeTime(s.Batter, s.Fill) / 2;   // 한 면 = 굽는 시간의 절반
             return TapResult.Closed;
         }
         if (Glove && s.St == "cookA" && s.P >= 1) { s.St = "cookB"; s.P = 0; return TapResult.Flipped; }
@@ -143,9 +146,18 @@ public partial class Day   // 팔기 부분은 DaySale.cs
         for (int i = 0; i < N; i++)
         {
             var s = Slots[i];
+            if (s.St == "cookA" && s.P >= 1)   // 한 면이 다 익어 기다림: 광고 보상이면 FlipIn초 뒤 저절로 (앞쪽이 아니어도 · 장갑 없이)
+            {
+                if (!AutoFlip) continue;   // 보상이 끝나면 손으로 (남은 타이머는 무시)
+                if (s.FlipIn < 0) s.FlipIn = Config.BoostFlipDelay;   // 이미 기다리던 칸에 보상이 켜짐
+                else if ((s.FlipIn -= dt) <= 0) { s.St = "cookB"; s.P = 0; s.FlipIn = -1; AutoFlipped.Add(i); }
+                continue;
+            }
             if (!s.Cooking || s.P >= 1) continue;
             s.P = Math.Min(1, s.P + dt / s.T);
-            if (s.P >= 1) done.Add(i);
+            if (s.P < 1) continue;
+            done.Add(i);
+            if (s.St == "cookA" && AutoFlip) s.FlipIn = Config.BoostFlipDelay;
         }
         Tutor?.Check(this);
         return done;
@@ -178,6 +190,6 @@ public partial class Day   // 팔기 부분은 DaySale.cs
         return InFront(i) && ((s.St == "empty" && Pick != null && Pick.Kind == "batter") || CanAdd(s) || (Glove && (s.St == "open" || GloveJob(s))));
     }
     public bool GlovePulse() => !Glove && Enumerable.Range(0, N).Any(i => InFront(i) && GloveJob(Slots[i]));
-    public bool HandlePulse(int i) => Glove && Slots[i].St == "cookA" && Slots[i].Done && InFront(i);
+    public bool HandlePulse(int i) => Glove && Slots[i].St == "cookA" && Slots[i].Done && InFront(i) && !AutoFlip;   // 광고 보상 중엔 저절로 뒤집혀서 안 깜빡
     public bool BatterPulse => Pick == null;   // 처음엔 반죽 그릇(마지막에 쓴 반죽)부터
 }

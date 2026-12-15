@@ -113,7 +113,26 @@ public class MoldWheel
         }
         if (done != null)
             foreach (var i in done) { DrawSlot(i); Sound.Sfx("done"); }   // 앞면: 뒤집을 차례 / 뒷면: 뚜껑이 열림
+        foreach (var i in d.AutoFlipped) { Flip(i); AutoSparkle(i); }   // 광고 보상 자동 뒤집기: 손으로 뒤집을 때와 같음 + 작은 반짝
+        d.AutoFlipped.Clear();
         if (arcGlow > 0 && (arcGlow -= Time.deltaTime) <= 0) s.ArcGlow.gameObject.SetActive(false);
+    }
+
+    void Flip(int i)
+    {
+        Sound.Sfx("flip");
+        Tween.Keys(slot[i], 0.26f, Vector2.one, new Vector2(1, .1f), Vector2.one);
+        DrawSlot(i);
+    }
+
+    // 저절로 뒤집혔다는 표시: 칸 가운데 반짝이 0 → 1.2 → 0 (0.4초)
+    void AutoSparkle(int i)
+    {
+        var c = SlotCenter(i);
+        var sp = Ui.Center(s.Fx, c.x, c.y, 30, 30, 0, "auto-flip");
+        Ui.Img(sp, "ui/gen/fx_sparkle", 0, 0, 30, 30).raycastTarget = false;
+        Tween.Keys(sp, .4f, Vector2.zero, Vector2.one * 1.2f, Vector2.zero);
+        Tween.After(sp, .4f, () => Object.Destroy(sp.gameObject));
     }
 
     public RectTransform Slot(int i) => slot[i];
@@ -148,11 +167,7 @@ public class MoldWheel
             case TapResult.Poured: Sound.Sfx("pour"); Game.I.Persist(); DrawSlot(i); s.BadgePop(); break;
             case TapResult.Added: Sound.Sfx("plop"); Game.I.Persist(); DrawSlot(i); s.BadgePop(); break;
             case TapResult.Closed: Sound.Sfx("lid"); DrawSlot(i); break;
-            case TapResult.Flipped:
-                Sound.Sfx("flip");
-                Tween.Keys(slot[i], 0.26f, Vector2.one, new Vector2(1, .1f), Vector2.one);
-                DrawSlot(i);
-                break;
+            case TapResult.Flipped: Flip(i); break;
             case TapResult.Hop: Tween.Keys(slot[i], 0.22f, Vector2.one, Vector2.one * 1.1f, Vector2.one); break;   // 다 구운 건 끌어서 꺼냄 (Drag)
         }
     }

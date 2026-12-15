@@ -1,4 +1,4 @@
-// 광고 (docs/dev/2026-12-15-ads.md 0 · 1 · 2 · 3절): 시트 Sub:Ads · 저장 · 광고 보상 ×2 규칙과 곱하는 자리 · 전면 광고 판 수
+// 광고 (docs/dev/2026-12-15-ads.md 0 · 1 · 2 · 3절): 시트 Sub:Ads · 저장 · 광고 보상(가격 +50% · 자동 뒤집기) 규칙과 곱하는 자리 · 전면 광고 판 수
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -31,20 +31,20 @@ public class AdsTests
         var g = Read(Fixtures.Numbers());
         Assert.That(g.Errors, Is.Empty);
         g.Apply();
-        Assert.That((Config.InterstitialEvery, Config.BoostMinutes, Config.BoostCustomerMul, Config.BoostPriceAdd, Config.BoostPerDay, Config.BoostMaxMinutes),
-            Is.EqualTo((5, 30, 2f, 0.5f, 5, 60)));
+        Assert.That((Config.InterstitialEvery, Config.BoostMinutes, Config.BoostFlipDelay, Config.BoostPriceAdd, Config.BoostPerDay, Config.BoostMaxMinutes),
+            Is.EqualTo((5, 30, 0.4f, 0.5f, 5, 60)));
     }
 
     [Test]
     public void Read_AdsValues()
     {
-        var g = Read(WithAds("3,boostMinutes,20,,", "4,boostCustomerMul,1.5,,", "5,boostPriceAdd,0.3,,", "6,boostPerDay,3,,", "7,boostMaxMinutes,40,,"));
+        var g = Read(WithAds("3,boostMinutes,20,,", "4,boostFlipDelay,0.6,,", "5,boostPriceAdd,0.3,,", "6,boostPerDay,3,,", "7,boostMaxMinutes,40,,"));
         Assert.That(g.Errors, Is.Empty);
         g.Apply();
-        Assert.That((Config.BoostMinutes, Config.BoostCustomerMul, Config.BoostPriceAdd, Config.BoostPerDay, Config.BoostMaxMinutes), Is.EqualTo((20, 1.5f, 0.3f, 3, 40)));
+        Assert.That((Config.BoostMinutes, Config.BoostFlipDelay, Config.BoostPriceAdd, Config.BoostPerDay, Config.BoostMaxMinutes), Is.EqualTo((20, 0.6f, 0.3f, 3, 40)));
     }
 
-    [TestCase("4,boostCustomerMul,0,,", "boostCustomerMul")]
+    [TestCase("4,boostFlipDelay,-0.1,,", "boostFlipDelay")]
     [TestCase("5,boostPriceAdd,-0.1,,", "boostPriceAdd")]
     [TestCase("3,boostMinutes,0,,", "boostMinutes")]
     [TestCase("6,boostPerDay,1.5,,", "boostPerDay")]
@@ -127,7 +127,7 @@ public class AdsTests
         now += 1799;
         Assert.That((p.Boosted, p.BoostLeftSec), Is.EqualTo((true, 1)));
         now += 1;
-        Assert.That((p.Boosted, p.BoostLeftSec, p.BoostPriceMul, p.BoostSpeed), Is.EqualTo((false, 0, 1.0, 1f)));
+        Assert.That((p.Boosted, p.BoostLeftSec, p.BoostPriceMul), Is.EqualTo((false, 0, 1.0)));
     }
 
     [Test]
@@ -169,7 +169,7 @@ public class AdsTests
     }
 
     [Test]
-    public void Spawn_Boosted_HalfInterval()
+    public void Spawn_Boosted_SameInterval()   // 손님 ×2는 없어짐 (자동 뒤집기로 바뀜)
     {
         float Next(bool on)
         {
@@ -179,7 +179,7 @@ public class AdsTests
             d.Advance(0.01f);
             return d.SpawnIn;
         }
-        Assert.That(Next(true), Is.EqualTo(Next(false) / 2).Within(1e-4));
+        Assert.That(Next(true), Is.EqualTo(Next(false)).Within(1e-4));
     }
 
     [Test]
@@ -192,13 +192,109 @@ public class AdsTests
     }
 
     [Test]
-    public void TownServe_Boosted_HalfInterval()
+    public void TownServe_Boosted_SameInterval()
     {
         var p = At(T0);
         p.Boost(Today);
         var t = new Town { Started = true, SpawnIn = 999, ServeIn = 0.01f, Rnd = () => 0.5, P = p };
         t.Tick(0.02f, 0);
-        Assert.That(t.ServeIn, Is.EqualTo(6.5f / 2).Within(0.02));   // 5~8초 (Rnd 0.5 → 6.5초) ÷ 2
+        Assert.That(t.ServeIn, Is.EqualTo(6.5f).Within(0.02));   // 5~8초 (Rnd 0.5 → 6.5초), 광고 보상과 상관없음
+    }
+
+    // ── 자동 뒤집기 (docs/dev/2026-12-15-boost-autoflip.md 2절) ──
+
+    // 칸 i를 한 면 1초로 굽기 시작 (뚜껑 닫은 것처럼)
+    static MoldSlot Cook(Day d, int i)
+    {
+        var s = d.Slots[i];
+        s.St = "cookA"; s.P = 0; s.T = 1; s.Batter = "flour"; s.Fill = new List<string> { "redbean" };
+        return s;
+    }
+
+    static void Run(Day d, int frames) { for (int f = 0; f < frames; f++) d.Advance(0.1f); }
+
+    [Test]
+    public void AutoFlip_AfterDelay_AnySlot_NoGlove()
+    {
+        var d = BoostDay(true);
+        int back = Day.Front.Last();   // 앞쪽 3칸이 아님, 장갑도 안 듦
+        var s = Cook(d, back);
+        Run(d, 10);
+        Assert.That((s.St, s.P), Is.EqualTo(("cookA", 1f)));   // 한 면이 다 익음 → 0.4초 기다림
+        Run(d, 3);
+        Assert.That(s.St, Is.EqualTo("cookA"));
+        Assert.That(d.AutoFlipped, Is.Empty);
+        Run(d, 2);
+        Assert.That((s.St, s.P), Is.EqualTo(("cookB", 0f)));
+        Assert.That(d.AutoFlipped, Is.EqualTo(new[] { back }));   // 화면이 읽고 비움
+    }
+
+    [Test]
+    public void AutoFlip_Off_WithoutBoost()
+    {
+        var d = BoostDay(false);
+        var s = Cook(d, Day.Front[0]);
+        Run(d, 20);
+        Assert.That(s.St, Is.EqualTo("cookA"));
+        Assert.That(d.AutoFlipped, Is.Empty);
+    }
+
+    [Test]
+    public void AutoFlip_Off_OnTutorialDay()
+    {
+        var sv = SaveData.New();
+        sv.tutorial = 0;
+        var p = At(T0, sv);
+        p.Boost(Today);
+        var tut = new Tutorial(sv);
+        tut.On("enter");
+        var d = new Day(p, tut);
+        var s = Cook(d, Day.Front[0]);
+        Run(d, 20);
+        Assert.That(s.St, Is.EqualTo("cookA"));
+    }
+
+    [Test]
+    public void AutoFlip_BoostEndsMidTimer_NoFlip()
+    {
+        long now = T0;
+        var p = At(0);
+        p.Clock = () => now;
+        p.Boost(Today);
+        var d = new Day(p);
+        var s = Cook(d, Day.Front[0]);
+        Run(d, 11);                         // 다 익고 타이머 0.4초 시작
+        now += Config.BoostMinutes * 60;    // 광고 보상이 끝남
+        Run(d, 10);
+        Assert.That(s.St, Is.EqualTo("cookA"));   // 이제 손으로
+    }
+
+    [Test]
+    public void AutoFlip_StartsForAlreadyWaitingSlot_WhenBoostTurnsOn()
+    {
+        var p = At(T0);
+        var d = new Day(p);
+        var s = Cook(d, Day.Front[0]);
+        Run(d, 15);                          // 광고 보상 없이 다 익어 기다림
+        Assert.That(s.St, Is.EqualTo("cookA"));
+        p.Boost(Today);
+        Run(d, 6);
+        Assert.That(s.St, Is.EqualTo("cookB"));
+    }
+
+    [Test]
+    public void HandlePulse_OffWhileBoosted()
+    {
+        Day Waiting(bool on)
+        {
+            var d = BoostDay(on);
+            var s = Cook(d, Day.Front[0]);
+            s.P = 1;
+            d.Choose("glove", null);
+            return d;
+        }
+        Assert.That(Waiting(false).HandlePulse(Day.Front[0]), Is.True);
+        Assert.That(Waiting(true).HandlePulse(Day.Front[0]), Is.False);
     }
 
     // ── 전면 광고 판 수 ──

@@ -131,12 +131,11 @@ public class Progress
     // 상점 (docs/dev/2026-12-14-shop.md 2 · 4절). today = 내 폰 날짜 "yyyy-MM-dd" (테스트가 날짜를 넣을 수 있게 밖에서 받음)
     public bool NoAds => Config.Shop.Any(s => s.Type == "noads" && Save.shop.Contains(s.Id));   // 전면 · 배너 광고를 끔 (광고 보상 ×2는 볼 수 있음)
 
-    // 광고 보상 ×2 (docs/dev/2026-12-15-ads.md 2절): 실제 시각이라 앱을 꺼도 흐름. Clock은 테스트가 바꿈
+    // 광고 보상 (docs/dev/2026-12-15-ads.md 2절, 자동 뒤집기는 Day.Advance): 실제 시각이라 앱을 꺼도 흐름. Clock은 테스트가 바꿈
     public Func<long> Clock = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     public bool Boosted => Save.boostEnd > Clock();
     public int BoostLeftSec => (int)Math.Max(0, Save.boostEnd - Clock());
     public double BoostPriceMul => Boosted ? 1 + (double)Config.BoostPriceAdd : 1;   // 판매 · 진열장 값에 곱함 (반올림 전)
-    public float BoostSpeed => Boosted ? Config.BoostCustomerMul : 1;                 // 손님 · 줄 간격을 나눔
     public int BoostLeftToday(string today) => Config.BoostPerDay - (Save.boostDay == today ? Save.boostUsed : 0);
     public bool CanBoost(string today) => BoostLeftToday(today) > 0 && BoostLeftSec < Config.BoostMaxMinutes * 60;
 

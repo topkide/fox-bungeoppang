@@ -68,7 +68,7 @@ public class MainScreen
         Quick(top, "ui/icons/icon_map", 324, 70, act: () => { if (!Game.I.Tut.Locks) Popups.Map(); });   // 튜토리얼 중엔 막힘 (마무리 말은 안 막음) (영업 중엔 메인이 없음)
         var shop = Quick(top, "ui/icons/icon_shop", 324, 146, act: () => { if (!Game.I.Tut.Locks) Popups.Shop(); });   // 튜토리얼 중엔 막힘
         if (p.ShopDot(Pay.Today)) DotPop(Ui.Img(shop, "ui/common/ui_dot_red", 44, -6, 18, 18).rectTransform);   // 무료 보석이 남음 · 첫 영수증 뒤 초보자 패키지를 안 삼
-        BoostBtn = (RectTransform)Quick(top, "ui/icons/icon_ad", 8, 222, "×2", () => { if (!Game.I.Tut.Locks) Popups.Boost(); });
+        BoostBtn = (RectTransform)Quick(top, "ui/ad/boost_autoflip", 8, 222, "0:00", () => { if (!Game.I.Tut.Locks) Popups.Boost(); });   // 글자 칸만 만들어 둠: 켜졌을 때만 남은 시간 (TickBoost)
         boostTxt = BoostBtn.GetComponentInChildren<Text>();
         boostShown = -1;
         TickBoost();
@@ -158,7 +158,7 @@ public class MainScreen
         int left = Game.I.P.BoostLeftSec;
         if (left == boostShown) return;
         boostShown = left;
-        boostTxt.text = left > 0 ? Names.Clock(left) : "×2";
+        boostTxt.text = left > 0 ? Names.Clock(left) : "";   // 꺼져 있으면 지도 · 상점처럼 글자 없음
     }
 
     // 여우: 숨쉬기 24fps 기준 4·4·2·2·4·8장 / 굽기(주민에게 건넬 붕어빵) 4장 0.9초 반복 (.fox.bake)
