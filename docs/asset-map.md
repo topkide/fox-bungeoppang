@@ -201,3 +201,15 @@
 | `ui/first/loading_batter` | 301 × 218 | 로딩 홈에 부은 반죽 |
 | `ui/first/logo_google_g` | 200 × 204 | 로그인 [Google로 계속하기] 공식 'G' 로고. Google 「Sign in with Google 브랜드 가이드」(developers.google.com/identity/branding-guidelines)가 링크한 `g-logo.png` 그대로 (바꾸지 않음) |
 | `ui/first/logo_apple_black` | 93 × 132 | 로그인 [Apple로 계속하기] 공식 로고. Apple Design Resources 「Sign in with Apple Logo」(`Logo-Sign-in-with-Apple.dmg`)의 `Logo - SIWA - Left-aligned - Black - Medium@3x.png` 그대로 (검은 버튼 왼쪽, 버튼 높이에 맞춤) |
+
+## 굽기 화면 배경 움직임 (2026-12-15, 지금 굽기 배경에서 뽑음)
+
+자리 · 움직임은 `docs/dev/2026-12-15-bake-bg-motion.md`. 모두 ChatGPT 리터칭 굽기 배경에서 그대로 뽑은 것 (새로 그린 그림 없음). 눈이 그려져 있던 원래 배경은 `art/source/src_bg_baking_phone_with_snow_v1.png`
+
+| 파일 (`Resources/art/…`) | 크기(px) | 쓰는 곳 |
+|---|---|---|
+| `backgrounds/baking/bg_baking_phone` | 1024 × 2216 | 굽기 화면 배경 (창밖 눈송이를 지운 판) |
+| `backgrounds/baking/bake_bush_l` · `bake_bush_r` | 711 × 184 (3칸) | 창밖 덤불 흔들림 (칸 0 왼쪽 · 1 원래 · 2 오른쪽). 무대 (65.89, 126.06) · (236.89, 126.06), 90.26 × 70.08 |
+| `ui/baking/fx_snow_s` · `m` · `l` | 15 · 21 · 29 | 엔진이 내리는 눈송이 |
+
+디자이너가 굽기 배경을 다시 그리면: 눈 없는 판 + 덤불 3칸 그림 + 눈송이를 같은 이름 · 같은 자리로.
