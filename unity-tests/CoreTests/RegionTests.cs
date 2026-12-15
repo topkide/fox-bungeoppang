@@ -99,6 +99,21 @@ public class RegionTests
     }
 
     [Test]
+    public void TestOpen_FillsAllMoveGoals_KeepsMoreMoney()   // 설정의 '테스트용 다음 지역 열기'
+    {
+        var p = new Progress(SaveData.New());
+        Assert.That(p.CanMove, Is.False);
+        p.OpenNextForTest();
+        Assert.That(p.CanMove, Is.True);
+        Assert.That(p.Save.money, Is.EqualTo(Config.NextRegionGoal));
+
+        var rich = new Progress(SaveData.New());
+        rich.Save.money = Config.NextRegionGoal + 700;
+        rich.OpenNextForTest();
+        Assert.That(rich.Save.money, Is.EqualTo(Config.NextRegionGoal + 700));   // 더 많으면 그대로
+    }
+
+    [Test]
     public void Critic_NotDueWhenNextRegionNotReady()
     {
         Load(Market);   // 다음 지역 역 앞은 수치 칸이 없음 → 준비 중

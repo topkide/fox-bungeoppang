@@ -52,6 +52,16 @@ public class Progress
     public bool CriticDue => AllMenus && MissionsOk && MoneyOk && !Save.Here.critic && NextReady;
     public bool CanMove => AllMenus && MissionsOk && MoneyOk && Save.Here.critic && NextReady && Save.Find(NextRegion) == null;
 
+    // 테스트용 (설정): 위 조건(붕어빵 모두 열기 · 지역 미션 · 돈 · 평론가 합격)을 바로 채움. 돈은 모자랄 때만 목표까지
+    public void OpenNextForTest()
+    {
+        Save.bought.AddRange(Config.Upgrades.Where(u => u.Kind == "unlock" && !Has(u.Id)).Select(u => u.Id));
+        Save.Here.mission = Config.Missions.Length;
+        Save.Here.missionN = 0;
+        Save.money = System.Math.Max(Save.money, Config.NextRegionGoal);
+        Save.Here.critic = true;
+    }
+
     // 지역 바꾸기 ① Config를 다시 읽기 전에: 처음 가는 지역이면 지금 지역의 moveRewardGem
     public int Gift(string id) => Save.Find(id) == null ? Config.MoveRewardGem : 0;
 
