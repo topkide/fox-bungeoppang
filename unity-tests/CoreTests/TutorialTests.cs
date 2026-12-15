@@ -9,6 +9,31 @@ public class TutorialTests
     static int B => Day.Front[1];
     static int C => Day.Front[2];
 
+    // ── 여우 목소리 (docs/dev/2026-12-15-tutorial-voice.md 2절) ──
+
+    [Test]
+    public void Voice_EveryLineHasKey_SameLineSameKey()
+    {
+        foreach (var st in Tutorial.Steps)
+            Assert.That(st.Voice == null, Is.EqualTo(st.Line == null), st.Id + ": 대사가 있으면 목소리 키도 있어야 함");
+        foreach (var g in Tutorial.Steps.Where(x => x.Line != null).GroupBy(x => x.Line))
+            Assert.That(g.Select(x => x.Voice).Distinct().Count(), Is.EqualTo(1), g.Key);
+        Assert.That(Tutorial.Steps.First(x => x.Id == "3b").Voice, Is.EqualTo("tut_3"));   // 같은 대사를 쓰는 단계는 같은 키
+        Assert.That(Tutorial.Steps.First(x => x.Id == "10d").Voice, Is.EqualTo("tut_10d"));
+    }
+
+    [Test]
+    public void Voice_All22Keys_HaveFiles()
+    {
+        var keys = Tutorial.Steps.Select(x => x.Voice).Where(v => v != null).Distinct().ToList();
+        Assert.That(keys, Has.Count.EqualTo(22));
+        var dir = new System.IO.DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "unity", "Assets"))) dir = dir.Parent;
+        Assert.That(dir, Is.Not.Null, "저장소 맨 위를 못 찾음");
+        foreach (var k in keys)
+            Assert.That(System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "unity", "Assets", "Resources", "audio", "voice", k + ".mp3")), k);
+    }
+
     static (SaveData s, Progress p, Tutorial t) Fresh()
     {
         var s = SaveData.New();

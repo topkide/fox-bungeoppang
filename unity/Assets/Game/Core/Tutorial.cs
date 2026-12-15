@@ -12,6 +12,7 @@ public class TutStep
     public string[] Holes;      // make · bowl:flour · tub:redbean · glove · slot:4 · cust:0 · bubble:0 · bag:0 · lane:0 · home · buy · upArrow
     public string Hand;         // 탭 "slot:4" · 끌기 "slot:4>cust:0" · 없음 null
     public string Line;         // 여우 말 ('\n' = 줄바꿈), 없음 null
+    public string Voice;        // 그 말을 읽는 목소리 Resources/audio/voice/<키>, 말이 없으면 null (Tutorial.Voices)
     public float Y;             // 말풍선 위 y
     public string Next;         // 일(On) "pick:batter:flour" 또는 상태(Check) "side:4" · "done:4 done:3" · "arrive:1"
     public string Drop;         // 끌어서 놓을 수 있는 곳 "Cust:0" (없으면 아무 데도)
@@ -84,6 +85,33 @@ public class Tutorial
 
     static int Index(string id) => System.Array.FindIndex(Steps, x => x.Id == id);
 
+    // 여우 목소리 (docs/dev/2026-12-15-tutorial-voice.md 1절): 대사 → 키 (키 = 그 대사가 처음 나오는 단계). 대사를 바꾸면 여기도 (테스트가 빠진 키를 잡음)
+    static readonly Dictionary<string, string> Voices = new Dictionary<string, string>
+    {
+        ["손님이 기다려요!\n붕어빵을 구워 볼까요?"] = "tut_1",
+        ["팥 붕어빵 주문이에요!\n먼저 반죽을 골라요"] = "tut_2a",
+        ["틀에 부어요"] = "tut_2b",
+        ["속에 팥을 넣어요"] = "tut_3",
+        ["장갑을 끼고\n뚜껑을 덮어요"] = "tut_4",
+        ["한쪽이 익을 때까지\n기다려요"] = "tut_4c",
+        ["한쪽이 다 익었어요!\n뒤집어요"] = "tut_5a",
+        ["조금만 더!"] = "tut_5b",
+        ["다 구웠어요!\n손님에게 끌어다 줘요"] = "tut_6",
+        ["이번엔 2개 주문이에요!\n반죽을 골라요"] = "tut_7a",
+        ["고른 재료는 계속 쓸 수 있어요\n칸 3개에 부어요"] = "tut_7b",
+        ["팥도 3칸에 넣어요"] = "tut_7c",
+        ["장갑으로 다 덮어요"] = "tut_7d",
+        ["익으면 뒤집어요"] = "tut_7e",
+        ["봉투에 2개 담아요"] = "tut_7f",
+        ["봉투째 건네요"] = "tut_7g",
+        ["앗, 하나 더 구웠네요!\n진열대에 올려 둬요"] = "tut_8a",
+        ["따끈한 냄새가\n손님을 불러요"] = "tut_8b",
+        ["냄새를 맡고 손님이 왔어요!\n진열대에서 바로 건네요"] = "tut_9b",
+        ["번 돈으로 강화해요!\n팥 붕어빵이 더 비싸져요"] = "tut_10b",
+        ["다른 강화도\n여기서 볼 수 있어요"] = "tut_10c",
+        ["이제 본격적으로 붕어빵을 팔아\n성공해 보세요!"] = "tut_10d",
+    };
+
     static TutStep S(string id, string screen, Guide kind, string holes, string hand, string line, float y, string next, string drop = null) =>
         new TutStep { Id = id, Screen = screen, Kind = kind, Holes = holes.Length == 0 ? new string[0] : holes.Split(' '), Hand = hand, Line = line, Y = y, Next = next, Drop = drop };
 
@@ -138,6 +166,7 @@ public class Tutorial
             S("10cw", null, Guide.Wait, "", null, null, 0, "upclose"),   // 강화 팝업 안에서는 자유롭게 (안내 없음)
             S("10d", M, Guide.Finale, "", null, "이제 본격적으로 붕어빵을 팔아\n성공해 보세요!", 560, "end"),   // 아무 데나 누르거나 4초 (요청서 2026-12-14-tutorial-ending)
         });
+        foreach (var st in l) st.Voice = st.Line != null && Voices.TryGetValue(st.Line, out var v) ? v : null;
         return l.ToArray();
     }
 }

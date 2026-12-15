@@ -157,6 +157,7 @@ public partial class Game : MonoBehaviour
     {
         if (Today == null || Today.Over) return;
         Bake.Drag.Cancel();
+        Sound.Voice(null);   // 굽기 → 영수증: 여우 목소리 끊기
         Today.Finish();
         Today.Tutor?.On("close");   // 튜토리얼 날 끝 → tutorial = 10 (아래에서 저장)
         Persist();
