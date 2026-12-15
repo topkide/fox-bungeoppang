@@ -194,7 +194,8 @@
 
 | 파일 (`Resources/art/…`) | 크기(px) | 쓰는 곳 |
 |---|---|---|
-| `ui/ad/boost_customers` | 378 × 349 | 광고 보상 팝업 '손님 ×2' (얼굴 없는 손님 실루엣 둘) |
+| `ui/ad/boost_customers` | 378 × 349 | (안 씀, 12-15 자동 뒤집기로 바뀜) 광고 보상 팝업 '손님 ×2' (얼굴 없는 손님 실루엣 둘) |
+| `ui/ad/boost_autoflip` | 368 × 457 | 광고 보상 = 자동 뒤집기 아이콘 (붕어빵 + 도는 화살표 둘). 메인 광고 보상 버튼 · 광고 보상 팝업 왼쪽 · 굽기 화면 남은 시간 칸. 기획자가 Codex로 만든 그림 (원본 `art/source/src_boost_autoflip_codex_v1.png` 512 × 512) |
 | `ui/ad/boost_price` | 391 × 378 | 광고 보상 팝업 '가격 +50%' (동전 + 화살표) |
 | `ui/first/checkbox_off` · `checkbox_on` | 355 × 358 · 356 × 359 | 약관 동의 체크 칸 (외곽 같음) |
 | `ui/first/loading_mold3` | 640 × 218 | 로딩 3칸 틀 판. 홈 가운데 (167, 96) · (318, 96) · (471, 96), 홈 138 × 104 |
@@ -213,3 +214,11 @@
 | `ui/baking/fx_snow_s` · `m` · `l` | 15 · 21 · 29 | 엔진이 내리는 눈송이 |
 
 디자이너가 굽기 배경을 다시 그리면: 눈 없는 판 + 덤불 3칸 그림 + 눈송이를 같은 이름 · 같은 자리로.
+
+## 튜토리얼 여우 목소리 (2026-12-15, ElevenLabs)
+
+말하는 때 · 규칙은 `docs/dev/2026-12-15-tutorial-voice.md`. ElevenLabs 목소리 설계(eleven_ttv_v4)로 만든 '여우 튜토리얼 (붕어빵 가게)' 목소리(voice_id `2CEkHaszgc69FZ5H91jU`, 밝고 높은 만화 캐릭터 톤, 성인 여성 성우 스타일) + eleven_v4 말하기. `tools/prep_audio.py --voice`로 앞뒤 무음 자르기 · 피크 맞춤, 모노 96k mp3
+
+| 파일 (`Resources/audio/voice/…`) | 길이(초) | 대사 |
+|---|---|---|
+| `tut_1` … `tut_10d` (22개) | 1.0 ~ 4.2 | 튜토리얼 여우 말 22줄 (표는 요청서 1절) |

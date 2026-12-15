@@ -2,6 +2,7 @@
 
     python tools/prep_audio.py 원본.mp3 audio/sfx/sfx_coin.mp3
     python tools/prep_audio.py 원본.mp3 audio/bgm/bgm_stall_loop.mp3 --loop
+    python tools/prep_audio.py 원본.mp3 audio/voice/tut_1.mp3 --voice   # 대사: 앞뒤 무음 자르기
 
 ffmpeg(libmp3lame)과 numpy가 필요하다.
 """
@@ -34,6 +35,12 @@ def sfx(x):
     return x
 
 
+def voice(x):
+    m = np.abs(x[:, 0]); on = np.flatnonzero(m > m.max() * 0.02)
+    x = x[max(0, on[0] - int(0.03 * SR)):on[-1] + int(0.08 * SR)]      # 앞 30ms · 뒤 80ms만 남기고 무음 자르기
+    return sfx(x)
+
+
 def loop(x, cross=3):
     x = x[:len(x) - SR]                                                  # 끝 1초(마무리) 버림
     X = cross * SR; t = np.linspace(0, 1, X)[:, None]
@@ -45,4 +52,5 @@ def loop(x, cross=3):
 if __name__ == '__main__':
     src, dst = sys.argv[1], sys.argv[2]
     if '--loop' in sys.argv: save(loop(load(src, 2)), dst, '128k')
+    elif '--voice' in sys.argv: save(voice(load(src, 1)), dst, '96k')
     else: save(sfx(load(src, 1)), dst, '96k')
