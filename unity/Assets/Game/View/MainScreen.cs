@@ -148,7 +148,7 @@ public class MainScreen
         }
         var tag = Ui.Center(Case, 147, 308, 38, 22, -6, "tag");   // 카운터 앞면에 걸린 가격표
         Ui.Img(tag, "ui/case/case_tag", 0, 0, 38, 22);
-        Ui.Txt(tag, Mathf.RoundToInt(Config.CaseRate * 100) + "%", 0, 11, 34, 11, TextAnchor.MiddleCenter, Ui.Ink);
+        Ui.Txt(tag, Mathf.RoundToInt(Config.CaseRate * 100) + "%", 0, 10, 34, 11, TextAnchor.MiddleCenter, Ui.Ink);
     }
 
     // [×2] 아래 글자: 꺼짐 '×2', 켜짐 남은 시간 'mm:ss' (초가 바뀔 때만 고침)
