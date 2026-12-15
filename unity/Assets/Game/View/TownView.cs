@@ -57,12 +57,13 @@ public class TownView : MonoBehaviour
         if (main.Case && main.Case.Find("c0") is RectTransform first) Tween.Keys(first, .2f, Vector2.one, Vector2.zero);
         Tween.After(fx, .2f, main.DrawCase);
 
-        var pop = Ui.Node(fx, 40, 252, 120, 22, "coin");
+        var at = new Vector2(140, 256);   // 노점 쟁반 위에서 떠오름
+        var pop = Ui.Node(fx, at.x, at.y, 120, 22, "coin");
         var cg = pop.gameObject.AddComponent<CanvasGroup>();
         cg.blocksRaycasts = false;
         Ui.Img(pop, "ui/icons/icon_coin", 0, 1, 20, 20);
         Ui.Outline(Ui.Txt(pop, "+" + Names.Won(price), 23, 2, 97, 18, TextAnchor.MiddleLeft, Green), Ui.Cream);
-        anim.Track(0, 1, t => { float q = Mathf.Clamp01((t - .2f) / .8f); pop.anchoredPosition = new Vector2(40, -(252 - 30 * q)); cg.alpha = t < .2f ? 0 : q < .6f ? 1 : 1 - (q - .6f) / .4f; });   // Track은 바로 한 번 부르므로 0초부터 (0.2초까지 숨김)
+        anim.Track(0, 1, t => { float q = Mathf.Clamp01((t - .2f) / .8f); pop.anchoredPosition = new Vector2(at.x, -(at.y - 30 * q)); cg.alpha = t < .2f ? 0 : q < .6f ? 1 : 1 - (q - .6f) / .4f; });   // Track은 바로 한 번 부르므로 0초부터 (0.2초까지 숨김)
 
         int after = Game.I.P.Save.money, before = after - price;
         anim.Sfx(.2f, "coin");

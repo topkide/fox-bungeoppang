@@ -58,7 +58,7 @@ public class MainScreen
         Ui.Img(set, "ui/common/ui_btn_square_small", 0, 0, 40, 40);
         Ui.Img(set, "ui/icons/icon_settings", 7, 7, 26, 26);
 
-        // 빠른 버튼: 왼쪽 미션 · 도감, 오른쪽 지도 · 상점 · ×2 (배너로 위 UI가 내려가도 진열장과 안 겹치게 ×2는 오른쪽)
+        // 빠른 버튼: 왼쪽 미션 · 도감 · ×2, 오른쪽 지도 · 상점
         // 미션: '받은 수/전체', 받을 게 있으면 빨간 점이 1.6초마다 톡, 다 받으면 체크
         var mis = Quick(top, "ui/mission/icon_mission", 8, 70, p.Save.Here.mission + "/" + Config.Missions.Length, () => { if (!Game.I.Tut.Locks) Popups.Missions(); });
         if (p.MissionReady) DotPop(Ui.Img(mis, "ui/common/ui_dot_red", 44, -6, 18, 18).rectTransform);
@@ -68,7 +68,7 @@ public class MainScreen
         Quick(top, "ui/icons/icon_map", 324, 70, act: () => { if (!Game.I.Tut.Locks) Popups.Map(); });   // 튜토리얼 중엔 막힘 (마무리 말은 안 막음) (영업 중엔 메인이 없음)
         var shop = Quick(top, "ui/icons/icon_shop", 324, 146, act: () => { if (!Game.I.Tut.Locks) Popups.Shop(); });   // 튜토리얼 중엔 막힘
         if (p.ShopDot(Pay.Today)) DotPop(Ui.Img(shop, "ui/common/ui_dot_red", 44, -6, 18, 18).rectTransform);   // 무료 보석이 남음 · 첫 영수증 뒤 초보자 패키지를 안 삼
-        BoostBtn = (RectTransform)Quick(top, "ui/icons/icon_ad", 324, 222, "×2", () => { if (!Game.I.Tut.Locks) Popups.Boost(); });
+        BoostBtn = (RectTransform)Quick(top, "ui/icons/icon_ad", 8, 222, "×2", () => { if (!Game.I.Tut.Locks) Popups.Boost(); });
         boostTxt = BoostBtn.GetComponentInChildren<Text>();
         boostShown = -1;
         TickBoost();
@@ -133,20 +133,20 @@ public class MainScreen
         if (!Case) return;
         foreach (Transform c in Case) Object.Destroy(c.gameObject);
         var box = Game.I.P.Save.Here.@case;
-        Ui.Img(Case, "ui/case/case_shelf", 14, 296, 86, 54);
+        // 배경 노점 카운터의 금속 쟁반(무대 대략 131~189 × 280~296) 위: 뒷줄 3개 먼저, 앞줄 3개가 위에 겹침 (docs/dev/2026-12-15-case-to-tray.md)
         var shown = box.Where(Config.Menu.ContainsKey).Take(6).ToList();   // 사라진 메뉴 Key는 팔 때 건너뜀
         for (int i = 0; i < shown.Count; i++)
         {
             var m = Config.Menu[shown[i]];
-            Ui.Bung(Case, m.Batter, m.Fill, 17, 14 + 12 + i % 3 * 20, 296 + 15 + i / 3 * 19).name = "c" + i;
+            Ui.Bung(Case, m.Batter, m.Fill, 17, 136 + i % 3 * 16 + i / 3 * 3, 277 + i / 3 * 6).name = "c" + i;
         }
-        if (box.Count == 0) return;
-        if (box.Count > 6)
+        if (box.Count == 0) return;   // 비면 빈 쟁반만 (배경)
+        if (box.Count > 6)   // 카운터 앞면 오른쪽
         {
-            Ui.Part(Case, "ui_counter_pill", 78, 284, 40, 24);
-            Ui.Txt(Case, "×" + box.Count, 78, 288.5f, 40, 13, TextAnchor.MiddleCenter, Ui.Ink);
+            Ui.Part(Case, "ui_counter_pill", 170, 298, 40, 24);
+            Ui.Txt(Case, "×" + box.Count, 170, 302.5f, 40, 13, TextAnchor.MiddleCenter, Ui.Ink);
         }
-        var tag = Ui.Center(Case, 64 + 19, 333 + 11, 38, 22, -6, "tag");
+        var tag = Ui.Center(Case, 147, 308, 38, 22, -6, "tag");   // 카운터 앞면에 걸린 가격표
         Ui.Img(tag, "ui/case/case_tag", 0, 0, 38, 22);
         Ui.Txt(tag, Mathf.RoundToInt(Config.CaseRate * 100) + "%", 0, 5, 34, 11, TextAnchor.MiddleCenter, Ui.Ink);
     }

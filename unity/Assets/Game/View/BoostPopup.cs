@@ -115,7 +115,8 @@ public static partial class Popups
         if (main == null || !main.Top) return;
         var fx = Ui.Node(main.Top, 0, 0, 390, 844, "boost-fx");
         var anim = fx.gameObject.AddComponent<ReceiptAnim>();
-        var c = new Vector2(324 + 29, 222 + 29);
+        var bp = main.BoostBtn.anchoredPosition;
+        var c = new Vector2(bp.x + 29, -bp.y + 29);   // 버튼 가운데 (버튼 자리를 따라감)
         var ring = Ui.Center(fx, c.x, c.y, 64, 64, 0, "ring");
         var ri = Ui.Img(ring, "ui/gen/fx_ring", 0, 0, 64, 64);
         anim.Track(0, .45f, q => { ring.localScale = Vector3.one * Mathf.Lerp(.3f, 1.8f, 1 - (1 - q) * (1 - q) * (1 - q)); ri.color = new Color(1, 1, 1, 1 - q); });
