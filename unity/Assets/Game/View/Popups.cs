@@ -163,6 +163,17 @@ public static partial class Popups
         y += Gap;
         Big(panel, y, "테스트용 +1,000", true, _ => { Game.I.P.Save.money += 1000; Game.I.Refresh(); });
         y += 60 + Gap;
+        Big(panel, y, "테스트용 다음 지역 열기", false, _ =>
+        {
+            var p = Game.I.P;
+            if (!p.NextReady) { Toast("다음 지역이 아직 준비 중이에요"); return; }
+            p.OpenNextForTest();
+            Game.I.Persist();
+            Game.I.Refresh();
+            Close();
+            Map();   // 조건이 다 채워진 지도에서 [이사하기]
+        });
+        y += 60 + Gap;
         bool sure = false;
         Big(panel, y, "처음부터 다시", false, label =>
         {
