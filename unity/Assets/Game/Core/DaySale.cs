@@ -67,6 +67,8 @@ public partial class Day
         return py < BagY + y + 18 && Math.Abs(px - (BagX[b] + x + 19)) < 26;
     }
 
+    public Action<int> Booked;   // 도감에 새로 기록된 틀 칸 번호
+
     public bool CanGrab(Src s)
     {
         switch (s.From)
@@ -85,6 +87,7 @@ public partial class Day
             case From.Slot:
                 var m = Slots[s.I];
                 kept = new MoldSlot { St = m.St, Batter = m.Batter, Fill = m.Fill.ToList(), P = m.P, T = m.T };
+                if (P.Record(kept.Batter, kept.Fill) != null) Booked?.Invoke(s.I);   // 도감: 처음 꺼낸 메뉴 → 기록 (제자리로 돌려도 남음) + 굽기 화면 '도감 톡'
                 m.St = "empty"; m.Batter = null; m.Fill = new List<string>(); m.P = 0;
                 return new List<Item> { new Item { Batter = kept.Batter, Fill = kept.Fill.ToList(), Made = T } };
             case From.Lane:
@@ -187,7 +190,7 @@ public partial class Day
     public List<OrderLine> CriticOrder() => P.UnlockedMenus().OrderByDescending(m => Config.Menu[m].Price).Take(Config.CriticKinds)
         .Select(m => new OrderLine { Menu = m, N = 1 }).ToList();
 
-    // 붕어빵마다 기본 가격 × 가격 강화 × 온기 보너스 × 입은 옷, 10원 단위 (JS Math.round). 평론가는 그 값 × criticPayMul
+    // 붕어빵마다 기본 가격 × 가격 강화 × 온기 보너스 × 입은 옷 (× 광고 보상), 10원 단위 (JS Math.round). 평론가는 그 값 × criticPayMul
     public int Sell(int k, List<Item> items)
     {
         var c = Cust[k];
@@ -195,7 +198,7 @@ public partial class Day
         foreach (var it in items)
         {
             var id = Names.MenuOf(it.Batter, it.Fill);
-            double price = Config.Menu[id].Price * (1 + Config.PriceStep * (double)P.PriceLevel(id)) * (1 + Config.WarmBonus * (double)Warmth(it)) * (1 + (double)P.OutfitBonus);
+            double price = Config.Menu[id].Price * (1 + Config.PriceStep * (double)P.PriceLevel(id)) * (1 + Config.WarmBonus * (double)Warmth(it)) * (1 + (double)P.OutfitBonus) * P.BoostPriceMul;
             int p = (int)Math.Floor(price / Config.PriceRound + 0.5) * Config.PriceRound;
             if (c.Critic) p = (int)Math.Round(p * (double)Config.CriticPayMul);
             total += p;
@@ -246,7 +249,7 @@ public partial class Day
         if (SpawnIn > 0 || free.Count == 0) return;
         int at = free[(int)Math.Floor(Rnd() * free.Count)];
         Cust[at] = new Customer { Animal = Config.Animals[(int)Math.Floor(Rnd() * Config.Animals.Length)], Order = NewOrder() };
-        SpawnIn = (float)(Interval / (1 + Config.CustomerSmellBoost * Smell()) * (1 - Config.CustomerIntervalRandom + Rnd() * 2 * Config.CustomerIntervalRandom));
+        SpawnIn = (float)(Interval / (1 + Config.CustomerSmellBoost * Smell()) * (1 - Config.CustomerIntervalRandom + Rnd() * 2 * Config.CustomerIntervalRandom)) / P.BoostSpeed;
     }
 
     // 튜토리얼 날 대본 손님 (자리, 동물, 팥 붕어빵 개수, 하트): ① 들어오고 firstCustomerDelay 뒤 · ② ①이 떠나면 · ③ 진열하고 1.5초 뒤

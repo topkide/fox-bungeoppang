@@ -19,6 +19,7 @@ public partial class Day
         if (Over) return false;
         Over = Paused = true;
         P.Save.Here.days++;
+        if (Tutor == null) P.Save.adDays++;   // 전면 광고 판 수 (튜토리얼 날은 안 셈)
         P.Save.Here.stars += StarCount;
         if (StarCount == Config.Stars.Length) P.Count("star3");
         if (P.Mission is MissionDef m && m.Type == "profit" && Net >= m.Count) P.Count("profit", m.Count);

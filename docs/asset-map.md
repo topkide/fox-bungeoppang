@@ -200,3 +200,5 @@
 | `ui/first/checkbox_off` · `checkbox_on` | 355 × 358 · 356 × 359 | 약관 동의 체크 칸 (외곽 같음) |
 | `ui/first/loading_mold3` | 640 × 218 | 로딩 3칸 틀 판. 홈 가운데 (167, 96) · (318, 96) · (471, 96), 홈 138 × 104 |
 | `ui/first/loading_batter` | 301 × 218 | 로딩 홈에 부은 반죽 |
+| `ui/first/logo_google_g` | 200 × 204 | 로그인 [Google로 계속하기] 공식 'G' 로고. Google 「Sign in with Google 브랜드 가이드」(developers.google.com/identity/branding-guidelines)가 링크한 `g-logo.png` 그대로 (바꾸지 않음) |
+| `ui/first/logo_apple_black` | 93 × 132 | 로그인 [Apple로 계속하기] 공식 로고. Apple Design Resources 「Sign in with Apple Logo」(`Logo-Sign-in-with-Apple.dmg`)의 `Logo - SIWA - Left-aligned - Black - Medium@3x.png` 그대로 (검은 버튼 왼쪽, 버튼 높이에 맞춤) |

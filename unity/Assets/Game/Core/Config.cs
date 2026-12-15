@@ -41,6 +41,14 @@ public class OutfitDef
     public OutfitDef(string id, string name, float bonus, string priceType, int price) { Id = id; Name = name; Bonus = bonus; PriceType = priceType; Price = price; }
 }
 
+// 도감 한 칸 (Menu 탭 Sub:Menu 한 줄, 지역과 상관없이 12가지 모두)
+public class BookDef
+{
+    public string Id, Name, Batter;
+    public string[] Fill;
+    public BookDef(string id, string name, string batter, params string[] fill) { Id = id; Name = name; Batter = batter; Fill = fill; }
+}
+
 // 상점 상품 한 줄 (Shop 탭, 줄 순서 = 상점 목록 순서). docs/dev/2026-12-14-shop.md
 public class ShopDef
 {
@@ -118,6 +126,10 @@ public static class Config
     public static int CaseMax;
     public static float CaseRate;
 
+    // 광고 (Sub:Ads, docs/dev/2026-12-15-ads.md): 전면 광고는 n판마다, 광고 보상 ×2는 n분 동안 손님 × · 값 +, 하루 n번, 남은 시간 최대 n분
+    public static int InterstitialEvery, BoostMinutes, BoostPerDay, BoostMaxMinutes;
+    public static float BoostCustomerMul, BoostPriceAdd;
+
     // 재료비: 반죽을 붓거나 부재료를 넣는 순간 바로 빠짐. 메뉴 가격의 약 30%
     public static Dictionary<string, int> BatterCost, FillCost;
 
@@ -127,6 +139,14 @@ public static class Config
     public static UpgradeDef[] Upgrades;               // 이 순서대로 메인 화면 다음 강화 바에 뜬다
 
     public static (string id, string ko)[] Batters, Fills;
+
+    // 도감 (docs/dev/2026-12-15-book.md): 줄 순서대로 모든 붕어빵 (Config.Menu는 지금 지역 것만이라 따로) · 새로 기록한 붕어빵 하나마다 보석
+    public static BookDef[] Book;
+    public static int BookGem;
+
+    // 첫 실행 약관 (BaseConfig Sub:Legal): 주소가 ""면 '›'를 안 그림 · 판이 저장보다 높으면 약관을 다시 물음
+    public static string TermsUrl, PrivacyUrl;
+    public static int TermsVersion;
     public static string[] Animals;
     public static Dictionary<string, string> AnimalKo;
     public static Dictionary<string, float> AnimalWeight;   // 나중에 뽑기 확률 (지금은 모두 1)
@@ -192,6 +212,7 @@ public static class Config
         TownSpawnMin = 2.5f; TownSpawnMax = 4.5f; TownPasserChance = 0.6f; TownBuyChance = 0.5f; TownServeMin = 5; TownServeMax = 8;
         TownPropEvery = 5; TownSitChance = 0.5f; TownSitMin = 6; TownSitMax = 10;
         CaseMax = 12; CaseRate = 0.8f;
+        InterstitialEvery = 5; BoostMinutes = 30; BoostCustomerMul = 2; BoostPriceAdd = 0.5f; BoostPerDay = 5; BoostMaxMinutes = 60;
 
         BatterCost = new Dictionary<string, int> { ["flour"] = 20, ["corn"] = 30, ["choco"] = 40, ["strawberry"] = 50, ["matcha"] = 50 };
         FillCost = new Dictionary<string, int>
@@ -224,6 +245,19 @@ public static class Config
             new UpgradeDef("p_cornbean1", "price", "cornbean", 800, 7),
             new UpgradeDef("slot7", "slot", null, 1000, 8),
         };
+
+        Book = new[]
+        {
+            new BookDef("redbean", "팥 붕어빵", "flour", "redbean"), new BookDef("custard", "슈크림 붕어빵", "flour", "custard"),
+            new BookDef("cornbean", "옥수수 팥 붕어빵", "corn", "redbean"), new BookDef("chocobana", "초코 바나나 붕어빵", "choco", "banana"),
+            new BookDef("beancream", "팥·슈크림 붕어빵", "flour", "redbean", "custard"), new BookDef("berry", "딸기 붕어빵", "strawberry", "strawberry"),
+            new BookDef("mochi", "찹쌀떡 붕어빵", "flour", "mochi"), new BookDef("pizza", "피자 붕어빵", "flour", "pizza"),
+            new BookDef("beanmochi", "팥·찹쌀떡 붕어빵", "flour", "redbean", "mochi"), new BookDef("matcha", "말차 붕어빵", "matcha", "matchacream"),
+            new BookDef("berrycheese", "딸기 크림치즈 붕어빵", "strawberry", "creamcheese"), new BookDef("chocohazel", "초코헤이즐넛 붕어빵", "choco", "chocohazelnut"),
+        };
+        BookGem = 5;
+        TermsUrl = PrivacyUrl = "";
+        TermsVersion = 1;
 
         Batters = new[] { ("flour", "밀가루"), ("corn", "옥수수"), ("choco", "초코"), ("strawberry", "딸기"), ("matcha", "말차") };
         Fills = new[]

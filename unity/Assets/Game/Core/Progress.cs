@@ -76,10 +76,10 @@ public class Progress
     // 여우 옷 (모든 지역이 같이): 입은 옷 Bonus만큼 붕어빵 값 +%
     public float OutfitBonus => Config.Outfits.FirstOrDefault(o => o.Id == Save.outfit)?.Bonus ?? 0;
 
-    // 진열장 값: 식은 값(기본 × 가격 강화 × 옷, 따끈함 없음) × CaseRate, 반올림은 맨 끝 한 번 (DaySale.Sell과 같은 10원 반올림)
+    // 진열장 값: 식은 값(기본 × 가격 강화 × 옷, 따끈함 없음) × CaseRate (× 광고 보상), 반올림은 맨 끝 한 번 (DaySale.Sell과 같은 10원 반올림)
     public int CasePrice(string id)
     {
-        double v = Config.Menu[id].Price * (1 + Config.PriceStep * (double)PriceLevel(id)) * (1 + (double)OutfitBonus) * Config.CaseRate;
+        double v = Config.Menu[id].Price * (1 + Config.PriceStep * (double)PriceLevel(id)) * (1 + (double)OutfitBonus) * Config.CaseRate * BoostPriceMul;
         return (int)Math.Floor(v / Config.PriceRound + 0.5) * Config.PriceRound;
     }
 
@@ -119,7 +119,30 @@ public class Progress
     }
 
     // 상점 (docs/dev/2026-12-14-shop.md 2 · 4절). today = 내 폰 날짜 "yyyy-MM-dd" (테스트가 날짜를 넣을 수 있게 밖에서 받음)
-    public bool NoAds => Config.Shop.Any(s => s.Type == "noads" && Save.shop.Contains(s.Id));   // 전면 · 배너 광고를 만들 때 이 값으로 끔
+    public bool NoAds => Config.Shop.Any(s => s.Type == "noads" && Save.shop.Contains(s.Id));   // 전면 · 배너 광고를 끔 (광고 보상 ×2는 볼 수 있음)
+
+    // 광고 보상 ×2 (docs/dev/2026-12-15-ads.md 2절): 실제 시각이라 앱을 꺼도 흐름. Clock은 테스트가 바꿈
+    public Func<long> Clock = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    public bool Boosted => Save.boostEnd > Clock();
+    public int BoostLeftSec => (int)Math.Max(0, Save.boostEnd - Clock());
+    public double BoostPriceMul => Boosted ? 1 + (double)Config.BoostPriceAdd : 1;   // 판매 · 진열장 값에 곱함 (반올림 전)
+    public float BoostSpeed => Boosted ? Config.BoostCustomerMul : 1;                 // 손님 · 줄 간격을 나눔
+    public int BoostLeftToday(string today) => Config.BoostPerDay - (Save.boostDay == today ? Save.boostUsed : 0);
+    public bool CanBoost(string today) => BoostLeftToday(today) > 0 && BoostLeftSec < Config.BoostMaxMinutes * 60;
+
+    // 광고를 끝까지 본 뒤에만: 남은 시간 + boostMinutes (최대 boostMaxMinutes), 오늘 횟수 +1. 볼 수 없으면 아무것도 안 바꿈
+    public bool Boost(string today)
+    {
+        if (!CanBoost(today)) return false;
+        long now = Clock();
+        if (Save.boostDay != today) { Save.boostDay = today; Save.boostUsed = 0; }
+        Save.boostUsed++;
+        Save.boostEnd = Math.Min(Math.Max(now, Save.boostEnd) + Config.BoostMinutes * 60L, now + Config.BoostMaxMinutes * 60L);
+        return true;
+    }
+
+    // 전면 광고: 영수증 [메인으로] 뒤, interstitialEvery판마다 (광고 제거를 사면 안 뜸)
+    public bool AdDue => Save.adDays > 0 && Save.adDays % Config.InterstitialEvery == 0 && !NoAds;
 
     // 날짜가 바뀌면 무료 보석 횟수를 0으로 (열 때 · 보기 전에)
     public bool NewDay(string today)
@@ -154,6 +177,50 @@ public class Progress
         if (s.Once) Save.shop.Add(s.Id);
         if (s.PerDay > 0) Save.freeUsed++;
         return true;
+    }
+
+    // 도감 (docs/dev/2026-12-15-book.md 2절): 틀에서 처음 꺼낸 메뉴 붕어빵을 기록, 기록 하나마다 BookGem (보상 받기로 한 번에)
+    public static BookDef BookOf(string batter, IList<string> fill) => Config.Book.FirstOrDefault(b => b.Batter == batter && b.Fill.SequenceEqual(fill));   // 부재료 순서까지 같아야 함
+    static bool InBook(string id) => Config.Book.Any(b => b.Id == id);
+    public int BookCount => Save.book.Count(InBook);
+    public int BookAll => Config.Book.Length;
+    public bool BookReady => Save.book.Any(k => InBook(k) && !Save.bookGot.Contains(k));
+    public bool BookNew(string id) => InBook(id) && Save.book.Contains(id) && !Save.bookGot.Contains(id);   // 보석을 안 받은 칸 (빨간 점)
+
+    // 새로 기록했으면 그 붕어빵, 메뉴가 아니거나 이미 있으면 null
+    public BookDef Record(string batter, IList<string> fill)
+    {
+        var b = BookOf(batter, fill);
+        if (b == null || Save.book.Contains(b.Id)) return null;
+        Save.book.Add(b.Id);
+        return b;
+    }
+
+    // 안 받은 칸 수 × BookGem만큼 보석 → 받은 Key 목록 (없으면 빈 목록, 아무것도 안 바꿈)
+    public List<string> ClaimBook()
+    {
+        var got = Save.book.Where(BookNew).ToList();
+        Save.gems += got.Count * Config.BookGem;
+        Save.bookGot.AddRange(got);
+        return got;
+    }
+
+    // 첫 실행 (docs/dev/2026-12-15-first-run.md 2절): 약관 판이 낮으면 약관, 로그인이 비었으면 로그인
+    public bool NeedTerms => Save.terms < Config.TermsVersion;
+    public bool NeedLogin => string.IsNullOrEmpty(Save.login);
+
+    public void Agree(bool push, string today)
+    {
+        if (push != Save.push || (push && Save.pushDate == null)) Save.pushDate = today;   // 바꾼 날만 (처음 끄면 null 그대로)
+        Save.terms = Config.TermsVersion;
+        Save.termsDate = today;
+        Save.push = push;
+    }
+
+    public void SignIn(string kind, string account)
+    {
+        Save.login = kind;
+        Save.account = account ?? "";
     }
 
     public (HashSet<string> batters, HashSet<string> fills) UnlockedIngredients()

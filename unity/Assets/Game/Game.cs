@@ -74,13 +74,15 @@ public partial class Game : MonoBehaviour
         Sound.UpdateBgm();
         Main = new MainScreen();
         Main.Render();
-        ShowTutorial();
+        First = new FirstRun(Stage, () => { First = null; ShowTutorial(); });   // 로딩 · 약관 · 로그인을 맨 위에 덮고, 끝나면 튜토리얼
     }
+
+    [System.NonSerialized] public FirstRun First;   // 첫 실행 층이 있는 동안 (배너 · 튜토리얼 안 보임)
 
     // 첫 튜토리얼이 남았으면 안내 층 (끝나면 층이 스스로 사라짐)
     void ShowTutorial()
     {
-        if (Tut.Active && !TutLayer) TutLayer = TutorialLayer.Build(Stage);
+        if (First == null && Tut.Active && !TutLayer) TutLayer = TutorialLayer.Build(Stage);
     }
 
     public void Persist() => Store.Save(P.Save);
@@ -129,10 +131,25 @@ public partial class Game : MonoBehaviour
     // 한 프레임: 하루 영업을 진행하고 굽기 화면을 맞춤 (프로토타입 frame())
     void Update()
     {
+        AdsTick();
         if (Today == null) return;
         var done = Today.Advance(Time.deltaTime);
         Bake.Tick(done);
         if (Today.Closed && !Today.Over) FinishDay();
+    }
+
+    // 배너 (메인이 보이고 · 덮은 것이 없고 · 광고 제거를 안 샀고 · 첫 튜토리얼이 끝났을 때) + 메인 위 UI를 BannerH만큼 내림 · [×2] · 광고 보상 팝업 남은 시간
+    void AdsTick()
+    {
+        bool main = Today == null && MainLayer.gameObject.activeSelf;
+        Pay.Banner(main && First == null && !Popups.Covered && !P.NoAds && P.Save.tutorial >= Tutorial.Done);
+        if (Main != null && Main.Top)
+        {
+            var at = new Vector2(0, -Pay.BannerH);
+            if (Main.Top.anchoredPosition != at) Main.Top.anchoredPosition = at;
+            if (main) Main.TickBoost();
+        }
+        Popups.TickBoost();
     }
 
     // 하루 끝 (시간 끝나고 손님이 다 떠남 · 영업 마치기): 끌던 것을 제자리로 → 남은 것을 못 판 것으로 셈 → 저장 → 영수증. 한 번만

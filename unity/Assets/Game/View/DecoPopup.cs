@@ -166,13 +166,14 @@ public static partial class Popups
         return (pill, Ui.Txt(pill, Game.I.P.Save.gems.ToString(), 32, 8, w - 42, 17, TextAnchor.MiddleRight));
     }
 
-    // 패널(그림자 8) + 빨간 리본 제목 + 닫기 (꾸미기 · 상점)
-    static RectTransform RibbonPanel(RectTransform root, float y, float h, string title)
+    // 패널(그림자 8) + 빨간 리본 제목 + 닫기 (꾸미기 · 상점 · 첫 실행 약관은 닫기 없이)
+    public static RectTransform RibbonPanel(RectTransform root, float y, float h, string title, bool close = true)
     {
         var panel = Ui.Node(root, DecoX, y, W, h, "panel");
         Ui.Sliced(panel, "panel", 0, 0, W, h + 8);
         Ui.Img(panel, "ui/common/ui_ribbon_red", W / 2 - 80, -26, 160, 60);
         Ui.Outline(Ui.Txt(panel, title, W / 2 - 80, -16, 160, 28, TextAnchor.MiddleCenter, Ui.Cream), Ui.Hex("#8a2a26"));
+        if (!close) return panel;
         var x = Ui.Btn(root, DecoX + W - 12 - 44, y + 12, 44, 44, Close).transform;   // 패널 위 층: 패널 안 내용(미리보기 카드)이 나중에 그려져도 안 가림
         Ui.Img(x, "ui/common/ui_btn_close", 0, 0, 44, 44);
         return panel;

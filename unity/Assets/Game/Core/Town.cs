@@ -312,7 +312,7 @@ public class Town
         }
         if ((ServeIn -= dt) <= 0)
         {
-            ServeIn = R(Config.TownServeMin, Config.TownServeMax);
+            ServeIn = R(Config.TownServeMin, Config.TownServeMax) / (P?.BoostSpeed ?? 1);   // 광고 보상이면 줄도 빨리 (진열장도 빨리 팔림)
             ServeFront();
         }
         var q0 = Queue().FirstOrDefault();

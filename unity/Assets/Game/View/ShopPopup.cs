@@ -193,29 +193,7 @@ public static partial class Popups
         var from = card ? StagePos(card) : new Vector2(195, 422);
         var fx = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "shop-fx");   // 팝업보다 위
         var anim = fx.gameObject.AddComponent<ReceiptAnim>();
-        if (s.Gems > 0)
-        {
-            var to = new Vector2(24 + 19, 34 + 17);   // 보석 칸 아이콘
-            for (int i = 0; i < 5; i++)
-            {
-                var g = Ui.Center(fx, from.x, from.y, 22, 20, 0, "gem");
-                Ui.Img(g, "ui/icons/icon_gem", 0, 0, 22, 20);
-                var start = from + new Vector2((i - 2) * 14, i % 2 * 12 - 6);
-                anim.Track(i * .06f, .5f, q =>
-                {
-                    var pos = Vector2.Lerp(start, to, q * q) + new Vector2(0, -30 * Mathf.Sin(Mathf.PI * q));
-                    g.anchoredPosition = new Vector2(pos.x, -pos.y);
-                    g.localScale = Vector3.one * Mathf.Min(1, q / .15f);
-                    if (q >= 1) g.localScale = Vector3.zero;
-                });
-            }
-            var gems = shopGems;
-            var pill = shopPill;
-            int after = p.Save.gems;
-            anim.Track(.4f, .45f, q => { if (gems) gems.text = Mathf.RoundToInt(Mathf.Lerp(before, after, q)).ToString(); });
-            anim.Sfx(.4f, "coin");
-            Tween.After(fx, .5f, () => { if (pill) Tween.Keys(pill, .25f, Vector2.one, Vector2.one * 1.15f, Vector2.one); });
-        }
+        if (s.Gems > 0) GemsFly(fx, anim, new[] { from }, shopPill, shopGems, before, p.Save.gems);
         if (s.Outfit != null)
         {
             var o = Ui.Center(fx, from.x, from.y, 56, 56, 0, "outfit");
@@ -235,6 +213,32 @@ public static partial class Popups
         }
         else FillShop();
         Tween.After(fx, 1.2f, () => Object.Destroy(fx.gameObject));
+    }
+
+    // 보석이 from마다 5개씩 위 보석 칸(24, 34) 아이콘으로 날아감 + 숫자가 세며 늘고 칸 톡 + coin (상점 · 도감 보상 받기)
+    static void GemsFly(RectTransform fx, ReceiptAnim anim, IList<Vector2> froms, RectTransform pill, Text gems, int before, int after)
+    {
+        var to = new Vector2(24 + 19, 34 + 17);   // 보석 칸 아이콘
+        for (int k = 0; k < froms.Count; k++)
+            for (int i = 0; i < 5; i++)
+            {
+                var from = froms[k];
+                var g = Ui.Center(fx, from.x, from.y, 22, 20, 0, "gem");
+                Ui.Img(g, "ui/icons/icon_gem", 0, 0, 22, 20);
+                g.localScale = Vector3.zero;
+                var start = from + new Vector2((i - 2) * 14, i % 2 * 12 - 6);
+                anim.Track(k * .1f + i * .06f, .5f, q =>
+                {
+                    var pos = Vector2.Lerp(start, to, q * q) + new Vector2(0, -30 * Mathf.Sin(Mathf.PI * q));
+                    g.anchoredPosition = new Vector2(pos.x, -pos.y);
+                    g.localScale = Vector3.one * Mathf.Min(1, q / .15f);
+                    if (q >= 1) g.localScale = Vector3.zero;
+                });
+            }
+        float end = .4f + Mathf.Max(0, froms.Count - 1) * .1f;
+        anim.Track(.4f, .45f + end - .4f, q => { if (gems) gems.text = Mathf.RoundToInt(Mathf.Lerp(before, after, q)).ToString(); });
+        anim.Sfx(.4f, "coin");
+        Tween.After(fx, end + .1f, () => { if (pill) Tween.Keys(pill, .25f, Vector2.one, Vector2.one * 1.15f, Vector2.one); });
     }
 
     // 카드 한 번 반짝: 뒤에 노란 빛(카드보다 8 크게, 0.25초 켜고 0.6초 끔) + 카드가 톡 (1.04배)

@@ -31,6 +31,18 @@ public class SaveData
     public bool bgm;
     public bool sfx;
     public int tutorial;   // 첫 튜토리얼: 0 안 함 · 10 첫 영업일 끝남(⑩만 남음) · 99 끝 (Tutorial.DayDone · Done)
+    public long boostEnd;      // 광고 보상 ×2가 끝나는 시각 (UTC 유닉스 초). 0 = 없음
+    public string boostDay;    // 광고 보상을 센 날 (내 폰 날짜 "yyyy-MM-dd")
+    public int boostUsed;      // 그날 본 횟수
+    public int adDays;         // 전면 광고: 첫 튜토리얼 영업 뒤 마친 영업 수 (모든 지역 합)
+    public List<string> book = new List<string>();     // 도감에 기록된 붕어빵 Key (기록한 순서, 모든 지역이 같이)
+    public List<string> bookGot = new List<string>();  // 그중 보석을 받은 Key
+    public int terms;          // 동의한 약관 판 (0 = 아직)
+    public string termsDate;   // 동의한 날 "yyyy-MM-dd"
+    public bool push;          // 푸시 알림 받기 (선택)
+    public string pushDate;    // 푸시 동의를 바꾼 날
+    public string login = "";  // "" 아직 · "guest" · "google" · "apple"
+    public string account = "";   // 로그인 계정 번호 (게스트는 빈 값)
 
     public static SaveData New() => new SaveData { reach = Config.Reach, bgm = true, sfx = true, outfits = new List<string> { Config.StartOutfit }, outfit = Config.StartOutfit };
 
@@ -77,6 +89,16 @@ public class SaveData
         if (outfits == null) outfits = new List<string>();
         if (shop == null) shop = new List<string>();   // 모르는 상품 Key는 남김
         freeUsed = Math.Max(0, freeUsed);
+        boostUsed = Math.Max(0, boostUsed);
+        if (book == null) book = new List<string>();        // 모르는 Key는 남김 (강화 Key와 같은 규칙)
+        if (bookGot == null) bookGot = new List<string>();
+        bookGot.RemoveAll(k => !book.Contains(k));
+        terms = Math.Max(0, terms);
+        login ??= "";
+        account ??= "";
+        adDays = Math.Max(0, adDays);
+        long cap = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + Config.BoostMaxMinutes * 60L;
+        if (boostEnd > cap) boostEnd = cap;   // 폰 시계를 되돌렸으면 최대 시간까지만
         if (!outfits.Contains(Config.StartOutfit)) outfits.Insert(0, Config.StartOutfit);
         if (!outfits.Contains(outfit) || !Config.Outfits.Any(o => o.Id == outfit)) outfit = Config.StartOutfit;
         if (tutorial == 0 && regions.Any(r => r.bought.Count > 0)) tutorial = Tutorial.Done;   // 튜토리얼 전 저장(테스트하던 사람)에겐 띄우지 않음
