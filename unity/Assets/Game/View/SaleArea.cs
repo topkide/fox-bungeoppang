@@ -5,7 +5,7 @@ using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-[NoAutoStaticsCleanup]   // 바뀌지 않는 색 값만 있음
+[NoAutoStaticsCleanup]   // 바뀌지 않는 색 · 숫자 값만 있음
 public class SaleArea
 {
     static readonly Color DotOn = Ui.Hex("#ffd08a"), DotRing = Ui.Hex("#8a4b16");
@@ -15,6 +15,8 @@ public class SaleArea
     readonly Day d;
     // 배열은 최대 자리 수(Day.CustX · ShelfX · BagX). 실제 자리 수는 d.Cust · Shelf · Bags 길이 (시트 값)
     readonly RectTransform[] custRoot = new RectTransform[3], custAway = new RectTransform[3], custVis = new RectTransform[3];
+    readonly RectTransform[] custBody = new RectTransform[3];   // 얼굴 + 빛나는 테두리 (숨쉬기, 아래 가운데 기준)
+    static readonly float[] BreathPhase = { 0, 1.9f, 3.7f };     // 세 손님이 같이 움직이지 않게
     readonly RectTransform[] laneRoot = new RectTransform[6], laneVis = new RectTransform[6];
     readonly RectTransform[] bagRoot = new RectTransform[3], bagVis = new RectTransform[3], bagBack = new RectTransform[3], bagFront = new RectTransform[3];
     RectTransform trashVis;
@@ -225,8 +227,11 @@ public class SaleArea
                 Ui.Txt(bub, "×" + o[j].N, 52, y + 5, 30, 17, TextAnchor.MiddleLeft, Ui.Ink);
             }
         bubble[k] = bub;
-        g.Add(Ui.Glow(v, GameRes.Face(c.Animal, "normal"), 0, 79, 96, 111));
-        Ui.Img(v, GameRes.Face(c.Animal, c.Done ? "happy" : "normal"), 0, 79, 96, 111);
+        var body = custBody[k] = Ui.Node(v, 0, 79, 96, 111, "body");   // 말풍선 · 배지 · 하트는 밖 (숨쉬지 않음)
+        body.pivot = new Vector2(.5f, 0);
+        body.anchoredPosition = new Vector2(48, -(79 + 111));   // 피벗을 아래 가운데로 옮겨도 자리는 그대로
+        g.Add(Ui.Glow(body, GameRes.Face(c.Animal, "normal"), 0, 0, 96, 111));
+        Ui.Img(body, GameRes.Face(c.Animal, c.Done ? "happy" : "normal"), 0, 0, 96, 111);
         if (c.Critic) Ui.Contain(v, "ui/map/icon_critic", -2, 70, 30, 30);
         if (c.Heart && !c.Done)   // 냄새를 맡고 온 손님: 말풍선 오른쪽 위 하트가 톡
         {
@@ -270,7 +275,15 @@ public class SaleArea
                 Tween.Move(custAway[k], new Vector2(0, 40), .35f, 1, 0);
             }
             if (bubble[k]) Tween.Pulse(bubble[k], d.BagFits(k));
+            if (custBody[k]) custBody[k].localScale = c != null && !c.Done ? Breath(k) : Vector3.one;   // 받고 기뻐하면 멈춤
         }
+    }
+
+    // 숨쉬기 시안 ② 말랑 (docs/dev/2026-12-15-customer-breath.md 2절): 세로로 늘면 가로로 살짝 줄어듦, 2.6초 한 번
+    static Vector3 Breath(int k)
+    {
+        float s = .025f * (Mathf.Sin(2 * Mathf.PI * Time.time / 2.6f + BreathPhase[k]) + 1) / 2;
+        return new Vector3(1 - s / 2, 1 + s, 1);
     }
 
     public void SetGlow(Target t, bool on)
