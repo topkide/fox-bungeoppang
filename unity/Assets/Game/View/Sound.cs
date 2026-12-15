@@ -14,7 +14,7 @@ public static class Sound
     };
     const float BgmVol = .32f;
     static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-    static AudioSource sfx, bgm;
+    static AudioSource sfx, bgm, voice;   // voice: 튜토리얼 여우 목소리 (하나만, 다음 대사에서 끊음)
     static string bgmPath;   // 지금 걸린 곡. 같은 곡이면 화면을 오가도 처음부터 다시 틀지 않음
     static bool bgmWarned;
 
@@ -23,7 +23,8 @@ public static class Sound
         clips.Clear();   // Play 사이에 넣은 소리 파일도 새로 읽음 (Vol 표는 지우면 안 돼서 클래스 전체 정리는 안 씀)
         sfx = host.AddComponent<AudioSource>();
         bgm = host.AddComponent<AudioSource>();
-        sfx.playOnAwake = bgm.playOnAwake = false;
+        voice = host.AddComponent<AudioSource>();
+        sfx.playOnAwake = bgm.playOnAwake = voice.playOnAwake = false;
         bgmPath = null;
         bgmWarned = false;
         bgm.loop = true;
@@ -35,6 +36,19 @@ public static class Sound
         if (sfx == null || !Game.I.P.Save.sfx) return;
         if (!clips.TryGetValue(key, out var c)) clips[key] = c = Resources.Load<AudioClip>(GameRes.Sfx(key));
         if (c) sfx.PlayOneShot(c, (Vol.TryGetValue(key, out var v) ? v : 1) * mul);
+    }
+
+    // 튜토리얼 여우 목소리 (docs/dev/2026-12-15-tutorial-voice.md 2절): 지금 목소리를 끊고 Resources/audio/voice/<key> (음량 1). null이면 끊기만, 효과음을 끄면 안 틂
+    public static void Voice(string key)
+    {
+        if (voice == null) return;
+        voice.Stop();
+        if (key == null || !Game.I.P.Save.sfx) return;
+        var path = "audio/voice/" + key;
+        if (!clips.TryGetValue(path, out var c)) clips[path] = c = Resources.Load<AudioClip>(path);
+        if (!c) { Debug.LogWarning("목소리 파일 없음: Resources/" + path); return; }
+        voice.clip = c;
+        voice.Play();
     }
 
     // 전면 광고 동안 배경음악을 작게 (닫으면 원래대로)

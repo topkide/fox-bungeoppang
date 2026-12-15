@@ -106,6 +106,7 @@ public class BakeScreen
     {
         missionWas = d.P.MissionReady;
         Ui.Img(layer, "backgrounds/baking/bg_baking_phone", 0, 0, 390, 844);
+        BakeWeather.Build(layer);   // 창밖: 덤불 · 가로등 불빛 · 눈 두 겹 · 차양 덮개 (docs/dev/2026-12-15-bake-bg-motion.md)
 
         // 위 바: 돈 · 오늘 순이익 진행 · 별 3개 · 남은 시간 시계 · 일시정지
         Ui.Part(layer, "ui_topbar_bg", 6, 6, 378, 52);
@@ -121,10 +122,10 @@ public class BakeScreen
         var pause = Pause = (RectTransform)Ui.Btn(layer, 338, 8, 44, 44, () => { if (d.Tutor != null) Tween.Shake(Pause); else Popups.Pause(); }).transform;   // 튜토리얼 날은 멈추지 않음
         Ui.Img(pause, "ui/baking/ui_btn_pause", 0, 0, 44, 44);
 
-        // 광고 보상 ×2가 켜져 있을 때만: 돈 칸 아래 남은 시간 (「광고 보상 ×2」 보드 ⑤)
+        // 광고 보상(자동 뒤집기)이 켜져 있을 때만: 돈 칸 아래 남은 시간 (「광고 보상 ×2」 보드 ⑤)
         boostPill = Ui.Node(layer, 10, 60, 96, 30, "boost");
         Ui.Part(boostPill, "ui_counter_pill", 0, 0, 96, 30);
-        Ui.Img(boostPill, "ui/icons/icon_ad", 7, 3, 24, 24);
+        Ui.Contain(boostPill, "ui/ad/boost_autoflip", 7, 3, 24, 24);   // 세로로 긴 그림: 비율 유지
         boostTxt = Ui.Txt(boostPill, "", 32, 7.5f, 58, 15, TextAnchor.MiddleCenter);
         boostShown = -1;
         TickBoost();

@@ -264,8 +264,9 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
     void Talk(TutStep s)
     {
         var key = s?.Line == null ? null : s.Line + "@" + s.Y;
-        if (key == talkKey) return;
+        if (key == talkKey) return;   // 같은 말풍선이 이어지면 다시 안 읽음 (3a → 3b)
         talkKey = key;
+        Sound.Voice(s?.Line == null ? null : s.Voice);   // 새 말풍선이면 앞 목소리를 끊고 읽음, 없어지면 끊기만
         if (talk) Destroy(talk.gameObject);
         talk = null;
         if (key == null) return;
@@ -388,6 +389,7 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
 
     void OnDestroy()
     {
+        Sound.Voice(null);   // 튜토리얼 층이 닫힘
         if (tex) Destroy(tex);
     }
 }

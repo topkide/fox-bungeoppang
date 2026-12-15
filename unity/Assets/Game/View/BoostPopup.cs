@@ -29,14 +29,14 @@ public static partial class Popups
         var root = Open("boost");
         var panel = RibbonPanel(root, BoostY, BoostH, "광고 보상");
         float x0 = (W - 266) / 2;   // 칸 120 + '+' 26 + 칸 120
-        Reward(panel, x0, "ui/ad/boost_customers", "손님 ", "×" + Config.BoostCustomerMul.ToString("0.##"));
+        Reward(panel, x0, "ui/ad/boost_autoflip", "자동 뒤집기", "");
         Ui.Txt(panel, "+", x0 + 120, 62 + 33 - 13, 26, 26, TextAnchor.MiddleCenter, BoostBrown);
         Reward(panel, x0 + 146, "ui/ad/boost_price", "가격 ", "+" + Mathf.RoundToInt(Config.BoostPriceAdd * 100) + "%");
         boostArea = Ui.Node(panel, 0, 0, W, BoostH, "state");
         DrawBoost();
     }
 
-    // 보상 한 칸: 그림 66 (긴 쪽) + 아래 '손님 ×2' 18pt (숫자 부분 빨강)
+    // 보상 한 칸: 그림 66 (긴 쪽) + 아래 '자동 뒤집기' · '가격 +50%' 18pt (숫자 부분 빨강, 없으면 이름만)
     static void Reward(Transform panel, float x, string pic, string word, string num)
     {
         Ui.Contain(panel, pic, x + 27, 62, 66, 66);

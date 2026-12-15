@@ -36,7 +36,7 @@ public static class Pay
         Ui.Txt(x, "×", 0, 7, 36, 22, TextAnchor.MiddleCenter, Ui.Hex("#1c1824"));
     }
 
-    // 배너: 가짜는 화면 맨 위 가운데 320 × 50 회색 줄무늬 칸 (무대 맨 위 층). 출시 빌드는 안 그림 → BannerH 0 (자리도 안 내림)
+    // 배너: 가짜는 화면 맨 위 가로 꽉 채움 390 × 50 회색 줄무늬 칸 (무대 맨 위 층, 앵커 적응형 배너처럼). 출시 빌드는 안 그림 → BannerH 0 (자리도 안 내림)
     static RectTransform banner;
     public static float BannerH => banner ? 50 : 0;   // 진짜 SDK: 배너 픽셀 높이 ÷ 무대 배율
 
@@ -52,16 +52,16 @@ public static class Pay
 
     static RectTransform FakeBanner()
     {
-        var b = Ui.Node(Game.I.Stage, 35, 0, 320, 50, "banner");
+        var b = Ui.Node(Game.I.Stage, 0, 0, 390, 50, "banner");
         b.gameObject.AddComponent<Image>().color = Ui.Hex("#c9c9c9");
         b.gameObject.AddComponent<RectMask2D>();
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 15; i++)
         {
             var s = Ui.Center(b, i * 30 - 10, 25, 12, 90, 30, "stripe").gameObject.AddComponent<Image>();
             s.color = Ui.Hex("#dadada");
             s.raycastTarget = false;
         }
-        Ui.Txt(b, "배너 광고", 0, 17, 320, 16, TextAnchor.MiddleCenter, Ui.Hex("#6a6a6a"));
+        Ui.Txt(b, "배너 광고", 0, 17, 390, 16, TextAnchor.MiddleCenter, Ui.Hex("#6a6a6a"));
         return b;
     }
 
