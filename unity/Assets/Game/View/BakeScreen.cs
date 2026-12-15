@@ -106,6 +106,7 @@ public class BakeScreen
     {
         missionWas = d.P.MissionReady;
         Ui.Img(layer, "backgrounds/baking/bg_baking_phone", 0, 0, 390, 844);
+        BakeWeather.Build(layer);   // 창밖: 덤불 · 가로등 불빛 · 눈 두 겹 · 차양 덮개 (docs/dev/2026-12-15-bake-bg-motion.md)
 
         // 위 바: 돈 · 오늘 순이익 진행 · 별 3개 · 남은 시간 시계 · 일시정지
         Ui.Part(layer, "ui_topbar_bg", 6, 6, 378, 52);
