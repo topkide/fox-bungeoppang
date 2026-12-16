@@ -183,7 +183,7 @@ public static class Config
             new MissionDef("a_cornbean", "옥수수 팥 붕어빵 6개 팔기", "sell", "cornbean", 6, 500),
         };
         Map = new[] { (FirstRegion, "동네 골목"), ("region02_market", "시장"), ("region03_station", "역 앞"), ("region04_ski", "스키장") };
-        RegionUpgrades = new Dictionary<string, int> { [FirstRegion] = 13, ["region02_market"] = 21 };
+        RegionUpgrades = new Dictionary<string, int> { [FirstRegion] = 13, ["region02_market"] = 34 };
         Outfits = new[]
         {
             new OutfitDef("scarf", "기본 목도리", 0, "start", 0),

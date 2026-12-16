@@ -37,4 +37,17 @@ U30,mk_u_beanmochi,팥·찹쌀떡 붕어빵,unlock,beanmochi,NEW,2600,9,-,"22,10
 U31,mk_p_chocobana1,초코 바나나 붕어빵 가격,price,chocobana,+10%,2400,9,mk_u_chocobana,"24,500",가게 Lv9에 열림. 초코 바나나 붕어빵 290원 → 320원. 초코 바나나를 연 뒤에 살 수 있음
 U32,mk_rack6,진열대 한 줄,rack,-,+1개,2800,10,-,"27,300",가게 Lv10에 열림. 진열대 한 줄 5개 → 6개
 U33,mk_slot10,붕어빵 틀,slot,-,+1칸,3200,10,-,"30,500",가게 Lv10에 열림. 틀 9칸 → 10칸
-U34,mk_p_beanmochi1,팥·찹쌀떡 붕어빵 가격,price,beanmochi,+10%,3000,11,mk_u_beanmochi,"33,500",가게 Lv11에 열림. 팥·찹쌀떡 붕어빵 330원 → 360원. 팥·찹쌀떡을 연 뒤에 살 수 있음. 시장 강화 끝
+U34,mk_p_beanmochi1,팥·찹쌀떡 붕어빵 가격,price,beanmochi,+10%,3000,11,mk_u_beanmochi,"33,500",가게 Lv11에 열림. 팥·찹쌀떡 붕어빵 330원 → 360원. 팥·찹쌀떡을 연 뒤에 살 수 있음. 기본 강화 끝 (아래 U35~는 더 깊은 가격 강화)
+U35,mk_p_custard2,슈크림 붕어빵 가격,price,custard,+10%,1100,6,mk_u_custard,"34,600",[제안 2026-12-16] 깊은 가격 강화 2단계. 슈크림 210원 → 230원. 시장부터 붕어빵마다 3단계 (골목은 그대로). 비용은 앞 단계 × 1.6
+U36,mk_p_mochi2,찹쌀떡 붕어빵 가격,price,mochi,+10%,1400,7,mk_u_mochi,"36,000",[제안] 찹쌀떡 250원 → 280원
+U37,mk_p_redbean3,팥 붕어빵 가격,price,redbean,+10%,1600,8,-,"37,600",[제안] 팥 180원 → 200원
+U38,mk_p_beancream2,팥·슈크림 붕어빵 가격,price,beancream,+10%,2600,10,mk_u_beancream,"40,200",[제안] 팥·슈크림 290원 → 310원
+U39,mk_p_custard3,슈크림 붕어빵 가격,price,custard,+10%,1800,11,mk_u_custard,"42,000",[제안] 3단계는 미션을 다 받은 뒤(Lv11) = 돈이 남을 때 쓸 곳. 슈크림 230원 → 250원
+U40,mk_p_mochi3,찹쌀떡 붕어빵 가격,price,mochi,+10%,2300,11,mk_u_mochi,"44,300",[제안] 찹쌀떡 280원 → 300원
+U41,mk_p_cornbean2,옥수수 팥 붕어빵 가격,price,cornbean,+10%,2900,11,mk_u_cornbean,"47,200",[제안] 옥수수 팥 260원 → 290원
+U42,mk_p_chocobana2,초코 바나나 붕어빵 가격,price,chocobana,+10%,3800,11,mk_u_chocobana,"51,000",[제안] 초코 바나나 320원 → 350원
+U43,mk_p_beancream3,팥·슈크림 붕어빵 가격,price,beancream,+10%,4100,11,mk_u_beancream,"55,100",[제안] 팥·슈크림 310원 → 340원
+U44,mk_p_cornbean3,옥수수 팥 붕어빵 가격,price,cornbean,+10%,4600,11,mk_u_cornbean,"59,700",[제안] 옥수수 팥 290원 → 310원
+U45,mk_p_beanmochi2,팥·찹쌀떡 붕어빵 가격,price,beanmochi,+10%,4800,11,mk_u_beanmochi,"64,500",[제안] 팥·찹쌀떡 360원 → 400원
+U46,mk_p_chocobana3,초코 바나나 붕어빵 가격,price,chocobana,+10%,6100,11,mk_u_chocobana,"70,600",[제안] 초코 바나나 350원 → 380원
+U47,mk_p_beanmochi3,팥·찹쌀떡 붕어빵 가격,price,beanmochi,+10%,7700,11,mk_u_beanmochi,"78,300",[제안] 팥·찹쌀떡 400원 → 430원. 시장 강화 끝 (붕어빵 7가지 × 가격 3단계 = +30%)
