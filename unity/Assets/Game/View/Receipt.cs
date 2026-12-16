@@ -69,17 +69,17 @@ public static partial class Popups
             y += 28;
         }
         Pair(Row(y, 28), "재료비", "-" + Names.Won(d.Spent), 17, 5.5f, RcInk, RcRed); y += 28;
-        float lift = 4;   // 재료비 밑 작은 줄은 첫 줄만 4 위로
+        float lift = 4;   // 재료비 밑 작은 회색 줄(못 판 붕어빵)은 첫 줄만 4 위로
         RcTray = null;
-        if (d.ToCase > 0)   // 노점 쟁반으로 간 붕어빵 (금액 없음, 손실 아님): 팥 붕어빵 그림(폭 26) + 진한 14pt + 오른쪽에 쟁반 가격표 n%
+        if (d.ToCase > 0)   // 노점 쟁반으로 간 붕어빵 (금액 없음, 손실 아님): 팥 붕어빵 그림(폭 26) + 진한 14pt + 오른쪽에 쟁반 가격표 n%. 진한 줄이라 안 올림
         {
-            var r = RcTray = Row(y - lift, 22);
+            var r = RcTray = Row(y, 22);
             Ui.Bung(r, "flour", new[] { "redbean" }, 26, 12, 1);
             Ui.Txt(r, "쟁반으로 " + d.ToCase + "개", 12 + 26 + 5, 4, CW - 43, 14, TextAnchor.MiddleLeft, RcInk);
             var tag = Ui.Center(r, CW - 15, 11, 30, 17, -6, "tag");   // 메인 노점 가격표와 같은 그림 · 글자 (38 × 22를 30 × 17로)
             Ui.Img(tag, "ui/case/case_tag", 0, 0, 30, 17);
             Ui.Txt(tag, Mathf.RoundToInt(Config.CaseRate * 100) + "%", 1.6f, 7.7f, 27, 9, TextAnchor.MiddleCenter, Ui.Ink);
-            y += 22 - lift; lift = 0;
+            y += 22; lift = 0;
         }
         if (d.WasteN > 0) { Pair(Row(y - lift, 22), "못 판 붕어빵 " + d.WasteN + "개", Names.Won(d.WasteCost), 14, 4, RcDim, RcDim, 12); y += 22 - lift; }
         Cut(Row(y + 8, 2)); y += 18;
@@ -131,7 +131,7 @@ public static partial class Popups
         }
         var home = Home = (RectTransform)Ui.Btn(foot, 8, 762, 70, 70, () => Leave(Game.I.ShowMain)).transform;
         Ui.Img(home, "ui/common/ui_btn_square_small", 0, 0, 70, 70);
-        Ui.Contain(home, "ui/map/map_here", 17, 4, 36, 36);   // 지도 '지금 여기' 여우 얼굴
+        HereMark(home, 17 + 18, 4 + 18);   // 지도 '지금 여기' (주황 고리 + 여우 얼굴) 36 × 36
         Ui.Txt(home, "메인", 0, 43, 70, 14, TextAnchor.MiddleCenter);
         MainScreen.BigOrange(foot, "다음 영업", () => Leave(Game.I.NextDay));
         if (instant) return;   // 연출 트랙을 안 걸면 모두 끝 모습
