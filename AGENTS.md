@@ -32,7 +32,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `Game.cs` | 시작점. 씬 없이 코드로 캔버스 · 무대 · 화면을 만들고 화면을 바꿈 (`StartDay` · `ShowMain` · `Persist`) |
+| `Game.cs` | 시작점. 씬 없이 코드로 캔버스 · 무대 · 화면을 만들고 화면을 바꿈 (`StartDay` · `FinishDay` · `NextDay` · `ShowMain` · `Refresh` · `Persist` · 지역 이사 `MoveTo`) |
 | **Core** | |
 | `Config.cs` | 모든 수치 (기본값 + 시트 값으로 덮어씀). 메뉴 · 강화 · 손님 · 미션 · 옷 · 상점 정의 |
 | `GameData.cs` · `SheetCsv.cs` | 시트 CSV 읽기 → 검사 → `Config`에 넣기 (오류가 하나라도 있으면 안 넣음) |
@@ -40,11 +40,11 @@
 | `Day.cs` | 하루 영업 상태: 원형 틀 칸 · 고른 재료 · 틀 각도 · 재료비 · 난이도 · 광고 자동 뒤집기 |
 | `DaySale.cs` | 팔기: 진열대 · 봉투 · 손님 · 주문 · 냄새 · 판매 값 · 팁 · 놓을 수 있는 곳 |
 | `DayEnd.cs` | 하루 끝: 시계 · 마감 · 별 · 남은 진열대 붕어빵 → 노점 쟁반 |
-| `Progress.cs` | 진행: 강화 사기 · 가격 단계 · 가게 레벨 · 지역 미션 세기 · 광고 보상 · 옷 보너스 |
+| `Progress.cs` | 진행: 강화 사기 · 가격 단계 · 가게 레벨 · 지역 미션 세기 · 쟁반 판매 값 · 이사 조건 · 광고 보상 · 전면 광고 차례 · 옷 · 상점 · 약관 동의 · 로그인 기록 |
 | `SaveData.cs` | 저장 데이터 모양 (지역마다 따로: 돈 · 강화 · 미션 · 쟁반 / 같이: 보석 · 옷 · 도감) |
 | `Town.cs` | 메인 화면 주민: 지나가기 · 줄 서기 · 받아 가기 · 광장 산책 · 앉아 먹기 |
 | `Tutorial.cs` | 첫 튜토리얼 단계표 (구멍 · 손가락 · 여우 말 · 목소리 키 · 넘어가는 조건) |
-| `Names.cs` | 이름 · 돈 표시 (10원 반올림, 쉼표) |
+| `Names.cs` | 이름 · 돈 표시 (1원 반올림 + 쉼표. 10원 반올림은 판매 값 계산 쪽 `Config.PriceRound`) · 굽는 시간 · 강화 이름 |
 | **View** | |
 | `Ui.cs` · `Tween.cs` · `StripAnim.cs` · `Art.cs` | 화면 도구: 놓기(px 좌표) · 작은 움직임 · 한 줄 그림 넘기기 · 그림 · 글꼴 불러오기 |
 | `MainScreen.cs` | 메인 화면: 위 바 · 빠른 버튼 · 노점 쟁반 · 다음 강화 바(`NextUpgradeBar`, 영수증도 씀) · 꾸미기 · 붕어빵 만들기 |
@@ -65,7 +65,7 @@
 | `GameDataBoot.cs` | 게임 시작 때 `Resources/data/` CSV → `Config` · `GameRes` |
 | **Editor** | |
 | `SheetImport.cs` | 메뉴 **붕어빵 > 구글 시트 불러오기** → 검사 → `Resources/data/`에 저장 |
-| `AudioImportRules.cs` | 배경음악 · 효과음 가져오기 설정 고정 |
+| `AudioImportRules.cs` | 배경음악 가져오기 설정 고정 (모노 · 스트리밍 · Vorbis). 효과음 · 목소리는 기본 설정 |
 
 ### 기능 → 파일
 
@@ -74,16 +74,20 @@
 | 굽기 · 틀 · 재료 · 뒤집기 | `Day` | `MoldWheel` · `BakeScreen` |
 | 끌어다 놓기 · 봉투 · 진열대 | `DaySale` | `Drag` · `SaleArea` |
 | 손님 · 주문 · 값 · 냄새 · 팁 · 평론가 | `DaySale` | `SaleArea` |
-| 마감 · 별 · 영수증 · 다음 영업 | `DayEnd` | `Receipt` · `ReceiptAnim` |
-| 노점 쟁반 판매 (메인을 볼 때만) | `DayEnd` (쟁반으로) | `MainScreen.DrawCase` · `TownView` |
+| 마감 · 별 · 영수증 · 다음 영업 | `DayEnd` | `Receipt` · `ReceiptAnim` · `Game.FinishDay` · `Game.NextDay` |
+| 노점 쟁반 판매 (메인을 볼 때만) | `DayEnd` (쟁반으로) · `Progress.SellCase` · `Town.ServeFront` | `MainScreen.DrawCase` · `TownView` |
 | 강화 · 다음 강화 바 | `Progress` | `MainScreen.NextUpgradeBar` · `Popups`(강화 팝업) · `UpgradeFx` |
 | 지역 미션 · 가게 레벨 | `Progress.Count` | `MissionPopup` |
-| 지역 · 지도 · 이사 · 평론가 합격 | `SaveData` · `Progress` | `MapPopup` · `RegionLoading` |
+| 지역 · 지도 · 이사 · 평론가 합격 | `SaveData` · `Progress` | `MapPopup` · `RegionLoading` · `Game.MoveTo` |
 | 메인 주민 · 광장 | `Town` | `TownView` |
 | 튜토리얼 · 목소리 | `Tutorial` | `TutorialLayer` · `Sound.Voice` |
 | 광고 보상 · 자동 뒤집기 | `Progress` · `Day` | `BoostPopup` · `Pay` |
+| 전면 광고 · 배너 | `Progress.AdDue` | `Pay` · `Game.AdsTick` |
 | 꾸미기 · 상점 · 도감 | `Progress` · `Config` | `DecoPopup` · `ShopPopup` · `BookPopup` |
-| 첫 실행 · 약관 · 로그인 | — | `FirstRun` · `Auth` |
+| 첫 실행 · 약관 · 로그인 | `Progress` (`NeedTerms` · `Agree` · `SignIn`) | `FirstRun` · `Auth` |
+| 설정 · 일시정지 | — | `Popups.Settings` · `Popups.Pause` |
+| 효과음 · 배경음악 | `GameRes.Bgm` | `Sound` |
+| 저장 | `SaveData` | `Store` |
 | 수치 · 리소스 표 | `Config` · `GameData` · `GameRes` | `GameDataBoot` · `SheetImport` |
 
 ## 4. 수치 흐름 (구글 시트)
@@ -97,7 +101,8 @@
 ## 5. 작업 규칙
 
 - **브랜치 → PR → main 병합.** 요청서 하나에 커밋 하나 이상. main에 바로 넣지 않음
-- **테스트**: `cd unity-tests/CoreTests && dotnet test` (Core 규칙을 바꾸면 테스트도). 끝나면 요청서의 '확인' 항목을 에디터 Play로 보고 O/X로 보고
+- **테스트**: `cd unity-tests/CoreTests && dotnet test` (.NET 8 SDK, Core 규칙을 바꾸면 테스트도). 끝나면 요청서의 '확인' 항목을 에디터 Play로 보고 O/X로 보고
+  - 작업 PC는 SDK가 사용자 폴더 `%USERPROFILE%\.dotnet`에만 있음 (`C:\Program Files\dotnet`은 SDK 없음 → 'SDK not found'). PowerShell에서 먼저 `$env:DOTNET_ROOT="$env:USERPROFILE\.dotnet"; $env:PATH="$env:DOTNET_ROOT;$env:PATH"`
 - **그림**
   - 이미지에는 글자 · 숫자를 넣지 않음 (글자는 엔진 폰트로)
   - 파일 이름은 영어 소문자 + 밑줄 (`종류_대상_상태`)
@@ -129,4 +134,6 @@
 - 저장은 폰 안에만 (계정 연동 · 서버 저장 없음)
 - 설정 팝업의 '테스트용 +1,000' · '테스트용 다음 지역 열기'는 출시 빌드에서 숨겨야 함
 - 약관 · 개인정보 주소 없음 (시트 `Sub:Legal`)
-- 시장 배경음악 없음, 역 앞 · 스키장 수치 없음 ('준비 중')
+- 푸시 알림: 약관 화면의 동의만 저장 (`SaveData.push`), 실제 알림은 없음
+- 배경음악: 시장 곡이 없어 골목 곡을 같이 씀 (리소스 표 `Sound`), 골목 곡도 임시 녹음 → 출시 전 다시 받음
+- 역 앞 · 스키장 수치 없음 ('준비 중')
