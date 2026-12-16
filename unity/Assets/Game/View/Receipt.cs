@@ -55,6 +55,14 @@ public static partial class Popups
         }
         Cut(Row(y + 8, 2)); y += 18;
         Pair(Row(y, 28), "매출", "+" + Names.Won(d.Earned), 17, 5.5f, RcInk, RcInk); y += 28;
+        if (d.Tips > 0)   // 팁 (docs/dev/2026-12-16-tip.md 4절): 금색 + 동전 18
+        {
+            var r = Row(y, 28);
+            var tip = "+" + Names.Won(d.Tips);
+            Pair(r, "팁", tip, 17, 5.5f, RcInk, Ui.TipGold);
+            Ui.Img(r, "ui/icons/icon_coin", CW - Ui.Width(tip, 17) - 4 - 18, 5, 18, 18);
+            y += 28;
+        }
         Pair(Row(y, 28), "재료비", "-" + Names.Won(d.Spent), 17, 5.5f, RcInk, RcRed); y += 28;
         float lift = 4;   // 재료비 밑 작은 줄은 첫 줄만 4 위로
         if (d.ToCase > 0)   // 노점 쟁반으로 간 붕어빵 (금액 없음): 팥 붕어빵 그림(폭 26) + 회색 12pt

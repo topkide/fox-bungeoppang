@@ -181,7 +181,8 @@ public class RegionTests
         int money = d.P.Save.money;
         d.Put(to, bag, warm);
         Assert.That(d.Earned, Is.EqualTo(2 * (230 + 210)));   // 보통 값(온기 +30%, 10원 반올림) × 2
-        Assert.That(d.P.Save.money, Is.EqualTo(money + 880));
+        Assert.That(d.LastTip, Is.EqualTo(180));   // 팁은 평론가 값 880 기준 (바로 건넴 = 20%)
+        Assert.That(d.P.Save.money, Is.EqualTo(money + 880 + 180));
         Assert.That(d.P.Save.Here.critic, Is.True);
         Assert.That(d.CriticPassed, Is.True);
         Assert.That(new Day(d.P).CriticDue, Is.False);

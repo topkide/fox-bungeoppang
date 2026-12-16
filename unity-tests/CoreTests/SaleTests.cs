@@ -228,7 +228,7 @@ public class SaleTests
         var d = NewDay();
         d.Cust[0] = Cu(("redbean", 1));
         Assert.That(d.Put(Tg(To.Cust, 0), S(From.Lane, 0), L(It(d, "flour", "redbean"))), Is.EqualTo(130));
-        Assert.That(d.P.Save.money, Is.EqualTo(330));
+        Assert.That(d.P.Save.money, Is.EqualTo(360));   // 200 + 값 130 + 팁 30 (바로 건넴 = 20%, 10원 반올림)
         Assert.That(d.Earned, Is.EqualTo(130));
         Assert.That(d.Sold["redbean"], Is.EqualTo(1));
         Assert.That(d.SoldAmt["redbean"], Is.EqualTo(130));

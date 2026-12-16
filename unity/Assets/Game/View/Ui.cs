@@ -205,6 +205,22 @@ public static class Ui
         return r;
     }
 
+    // 팁 (docs/dev/2026-12-16-tip.md 3절): 금동전 16 + 반짝 + '+n' 금색 · 진갈색 테두리, Float처럼 위로 떠오르며 사라짐
+    public static readonly Color TipGold = Hex("#e8a317");
+    public static RectTransform TipFloat(Transform layer, int tip, float x, float y)
+    {
+        var r = Node(layer, x, y, 90, 20, "tip");
+        Img(r, "ui/icons/icon_coin", 0, 2, 16, 16).raycastTarget = false;
+        var sp = Center(r, 13, 4, 14, 14, 0, "sparkle");
+        Img(sp, "ui/gen/fx_sparkle", 0, 0, 14, 14).raycastTarget = false;
+        Tween.Keys(sp, .5f, Vector2.one * .4f, Vector2.one * 1.3f, Vector2.one);
+        var t = Txt(r, "+" + Names.Won(tip), 19, 0, 70, 18, TextAnchor.MiddleLeft, TipGold);
+        Outline(t, Hex("#5a2d0c"));
+        Tween.Move(r, new Vector2(x, y - 36), .9f, 1, 0);
+        Tween.After(r, .95f, () => UnityEngine.Object.Destroy(r.gameObject));
+        return r;
+    }
+
     // 투명한 누름 영역. 비활성이면 소리 없이 흔들기 (프로토타입 aria-disabled)
     public static Button Btn(Transform p, float x, float y, float w, float h, Action onClick, bool disabled = false, string sfx = "tap")
     {
