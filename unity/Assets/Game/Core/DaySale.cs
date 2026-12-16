@@ -269,6 +269,7 @@ public partial class Day
 
     void Script()
     {
+        if (tutEndAt < 0 && Tutor.Step?.Next == "close") tutEndAt = T;   // 9j: 시계를 빠르게 흘리기 시작
         if (TutNext >= TutCust.Length) return;
         if (shelvedAt < 0 && Shelf.Any(l => l.Count > 0)) shelvedAt = T;
         bool go = TutNext == 0 ? T >= Config.FirstCustomerDelay

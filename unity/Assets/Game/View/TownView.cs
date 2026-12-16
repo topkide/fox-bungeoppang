@@ -69,6 +69,7 @@ public class TownView : MonoBehaviour
         anim.Sfx(.2f, "coin");
         anim.Track(.2f, .45f, q => { if (main.Money) main.Money.text = Names.Won(Mathf.RoundToInt(Mathf.Lerp(before, after, q))); });
         Tween.After(fx, 1.1f, () => Destroy(fx.gameObject));
+        if (Game.I.Tut.Step?.Next == "caseSold") Tween.After((RectTransform)transform, 1.1f, () => Game.I.Tut.On("caseSold"));   // ⑩ 쟁반: 동전을 본 뒤 강화 안내로
     }
 
     // 강화 개수만큼 구조물. 처음(앱을 켬)엔 그냥 두고, 그 뒤 새로 생기면 메인 화면이 보일 때(팝업 · 강화 연출이 없을 때) 하나씩 톡

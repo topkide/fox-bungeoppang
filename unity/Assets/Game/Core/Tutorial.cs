@@ -107,6 +107,9 @@ public class Tutorial
         ["앗, 하나 더 구웠네요!\n진열대에 올려 둬요"] = "tut_8a",
         ["따끈한 냄새가\n손님을 불러요"] = "tut_8b",
         ["냄새를 맡고 손님이 왔어요!\n진열대에서 바로 건네요"] = "tut_9b",
+        ["남는 시간엔\n미리 구워 진열대에 올려 둬요"] = "tut_9d",
+        ["남은 붕어빵은\n노점 쟁반으로 가요"] = "tut_10a",
+        ["쟁반에 둔 붕어빵은\n여기서 손님에게 팔려요!"] = "tut_10t",
         ["번 돈으로 강화해요!\n팥 붕어빵이 더 비싸져요"] = "tut_10b",
         ["다른 강화도\n여기서 볼 수 있어요"] = "tut_10c",
         ["이제 본격적으로 붕어빵을 팔아\n성공해 보세요!"] = "tut_10d",
@@ -158,8 +161,27 @@ public class Tutorial
             S("8a", B, Guide.Strong, "slot:" + C + " lane:0", "slot:" + C + ">lane:0", "앗, 하나 더 구웠네요!\n진열대에 올려 둬요", Y, "drop:Lane:0", "Lane:0"),
             S("8b", B, Guide.Wait, "", null, "따끈한 냄새가\n손님을 불러요", Y, "arrive:2"),
             S("9b", B, Guide.Strong, "lane:0 cust:2", "lane:0>cust:2", "냄새를 맡고 손님이 왔어요!\n진열대에서 바로 건네요", Y, "drop:Cust:2", "Cust:2"),
-            S("9c", B, Guide.Wait, "", null, null, 0, "close"),      // 손님이 다 떠나면 마감 → 영수증 (tutorial = 10 저장)
-            S("10a", "receipt", Guide.Light, "home", "home", null, 0, "home"),
+        });
+        // ⑨ 뒤 (docs/dev/2026-12-16-tutorial-tray.md): 같은 3칸에 3개 더 굽기 → 진열 줄 0에 → 마감 → 노점 쟁반. 7절 흐름을 손가락만으로, 말은 하나
+        const string more = "남는 시간엔\n미리 구워 진열대에 올려 둬요";
+        l.Add(S("9d", B, Guide.Strong, "bowl:flour", "bowl:flour", more, Y, "pick:batter:flour"));
+        foreach (var k in three) l.Add(S("9e" + k, B, Guide.Light, "slot:" + k, "slot:" + k, more, Y, "tap:Poured:" + k));
+        l.Add(S("9f", B, Guide.Light, "tub:redbean", "tub:redbean", more, Y, "pick:fill:redbean"));
+        foreach (var k in three) l.Add(S("9f" + k, B, Guide.Light, "slot:" + k, "slot:" + k, more, Y, "tap:Added:" + k));
+        l.Add(S("9g", B, Guide.Light, "glove", "glove", more, Y, "pick:glove"));
+        foreach (var k in three) l.Add(S("9g" + k, B, Guide.Light, "slot:" + k, "slot:" + k, more, Y, "tap:Closed:" + k));
+        foreach (var k in three)
+        {
+            l.Add(S("9h" + k + "w", B, Guide.Wait, "", null, more, Y, "side:" + k));
+            l.Add(S("9h" + k, B, Guide.Light, "slot:" + k, "slot:" + k, more, Y, "tap:Flipped:" + k));
+        }
+        l.Add(S("9hw", B, Guide.Wait, "", null, more, Y, $"done:{A} done:{B3} done:{C}"));
+        foreach (var k in three) l.Add(S("9i" + k, B, Guide.Light, "slot:" + k + " lane:0", "slot:" + k + ">lane:0", more, Y, "drop:Lane:0", "Lane:0"));
+        l.AddRange(new[]
+        {
+            S("9j", B, Guide.Wait, "", null, null, 0, "close"),      // 멈춰 있던 시계가 Day.TutCloseSec 동안 0까지 → 마감 → 영수증 (tutorial = 10 저장)
+            S("10a", "receipt", Guide.Strong, "rcTray home", "home", "남은 붕어빵은\n노점 쟁반으로 가요", 686, "home"),   // 말풍선 = 종이 아래 · [메인] 위 (강화 바 자리)
+            S("10t", M, Guide.Strong, "tray", "tray", "쟁반에 둔 붕어빵은\n여기서 손님에게 팔려요!", 560, "caseSold"),   // 뜨고 1초 뒤 첫 판매 (TutorialLayer)
             S("10b", M, Guide.Strong, "buy", "buy", "번 돈으로 강화해요!\n팥 붕어빵이 더 비싸져요", 560, "bought"),
             S("10bw", M, Guide.Wait, "", null, null, 0, "fx"),        // U01 강화 연출이 끝날 때까지
             S("10c", M, Guide.Light, "upArrow", "upArrow", "다른 강화도\n여기서 볼 수 있어요", 560, "upopen"),

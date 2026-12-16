@@ -23,10 +23,11 @@ public class TutorialTests
     }
 
     [Test]
-    public void Voice_All22Keys_HaveFiles()
+    public void Voice_All25Keys_HaveFiles()
     {
         var keys = Tutorial.Steps.Select(x => x.Voice).Where(v => v != null).Distinct().ToList();
-        Assert.That(keys, Has.Count.EqualTo(22));
+        Assert.That(keys, Has.Count.EqualTo(25));
+        Assert.That(keys, Is.SupersetOf(new[] { "tut_9d", "tut_10a", "tut_10t" }));   // docs/dev/2026-12-16-tutorial-tray.md 2절
         var dir = new System.IO.DirectoryInfo(TestContext.CurrentContext.TestDirectory);
         while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "unity", "Assets"))) dir = dir.Parent;
         Assert.That(dir, Is.Not.Null, "저장소 맨 위를 못 찾음");
@@ -123,16 +124,53 @@ public class TutorialTests
         g.Until("9b");
         Assert.That(g.D.Cust[2].Heart);
         Assert.That(g.Move(From.Lane, 0, To.Cust, 2));
-        Assert.That(t.Step.Id, Is.EqualTo("9c"));
-        g.Run(2);
+
+        // ⑨ 뒤: 같은 3칸에 3개 더 → 진열 줄 0 → 시계가 빠르게 0 → 마감 (docs/dev/2026-12-16-tutorial-tray.md)
+        Assert.That(t.Step.Id, Is.EqualTo("9d"));
+        g.Run(3);
+        Assert.That(g.D.Cust.All(c => c == null), "손님③이 떠남");
+        Assert.That(g.D.Closed, Is.False, "손님이 다 떠나도 바로 마감하지 않음");
+        Assert.That(g.D.TimeLeft, Is.EqualTo(1));
+        int before = s.money;
+        Assert.That(g.Pick("batter", "flour"));
+        foreach (var k in new[] { A, B, C }) Assert.That(g.Tap(k), "부음 " + k);
+        Assert.That(g.Pick("fill", "redbean"));
+        foreach (var k in new[] { A, B, C }) Assert.That(g.Tap(k), "팥 " + k);
+        Assert.That(g.Pick("glove", null));
+        foreach (var k in new[] { A, B, C }) Assert.That(g.Tap(k), "덮음 " + k);
+        foreach (var k in new[] { A, B, C })
+        {
+            g.Until("9h" + k);
+            Assert.That(g.Tap(k), "뒤집음 " + k);
+        }
+        g.Until("9i" + A);
+        Assert.That(s.money, Is.EqualTo(before - 3 * 35), "재료비 35 × 3");
+        foreach (var k in new[] { A, B, C }) Assert.That(g.Move(From.Slot, k, To.Lane, 0), "진열 " + k);
+        Assert.That(t.Step.Id, Is.EqualTo("9j"));
+        Assert.That(g.D.Closed, Is.False);
+        g.Run(.75f);
+        Assert.That(g.D.TimeLeft, Is.InRange(.3f, .7f), "1.5초 동안 0까지");
+        Assert.That(g.D.Closed, Is.False);
+        g.Run(1);
+        Assert.That(g.D.TimeLeft, Is.Zero);
         Assert.That(g.D.Closed);
+        Assert.That(g.D.Finish());
+        Assert.That(g.D.ToCase, Is.EqualTo(3), "남은 3개는 노점 쟁반으로");
+        Assert.That(g.D.WasteN, Is.Zero);
         Assert.That(t.On("close"));
         Assert.That(s.tutorial, Is.EqualTo(Tutorial.DayDone));
         Assert.That(s.money, Is.GreaterThanOrEqualTo(Config.Upgrades[0].Cost), "U01을 살 수 있음");
 
-        // ⑩ 영수증 → 메인 → 강화하기 → 화살표 → 강화 팝업
+        // ⑩ 영수증('쟁반으로 3개' · [메인]) → 메인 쟁반 (첫 판매) → 강화하기 → 화살표 → 강화 팝업
+        Assert.That(t.Step.Id, Is.EqualTo("10a"));
         Assert.That(t.Step.Screen, Is.EqualTo("receipt"));
+        Assert.That(t.Step.Holes, Is.EqualTo(new[] { "rcTray", "home" }));
         Assert.That(t.On("home"));
+        Assert.That(t.Step.Id, Is.EqualTo("10t"));
+        Assert.That(t.Step.Holes, Is.EqualTo(new[] { "tray" }));
+        Assert.That(s.Here.@case, Has.Count.EqualTo(3));
+        Assert.That(p.SellCase(), Is.Not.Null);
+        Assert.That(t.On("caseSold"));
         Assert.That(t.Step.Id, Is.EqualTo("10b"));
         Assert.That(p.Buy(p.NextUpgrade()));
         Assert.That(t.On("bought"));
@@ -225,7 +263,7 @@ public class TutorialTests
     }
 
     [Test]
-    public void TutDay_ClosesWhenThreeScriptedCustomersLeave()
+    public void TutDay_ThreeScriptedCustomers_NoCloseUntilCloseStep()
     {
         var (s, p, t) = Fresh();
         var d = new Day(p, t);
@@ -248,8 +286,10 @@ public class TutorialTests
         Assert.That(d.Cust[2].Animal, Is.EqualTo("cat"));
         Assert.That(d.Cust[2].Heart);
         d.Sell(2, d.Lift(new Src { From = From.Lane, I = 0 }));
-        Run(1.2f);
-        Assert.That(d.Closed);
+        Run(5);
+        Assert.That(d.Cust.All(c => c == null));
+        Assert.That(d.Closed, Is.False, "마감은 9j(close)에서만");
+        Assert.That(d.TimeLeft, Is.EqualTo(1));
         Assert.That(s.Here.missionN, Is.EqualTo(4), "골목 첫 미션 '팥 8개'에 튜토리얼 날 4개가 들어감");
         Assert.That(new Day(p, new Tutorial(s)).P.Save.Here.missionN, Is.Zero, "튜토리얼 날을 다시 하면 처음부터 (돈처럼)");
     }
@@ -340,5 +380,11 @@ public class TutorialTests
             if (x.Kind != Guide.Wait && x.Kind != Guide.Finale) Assert.That(x.Holes, Is.Not.Empty, x.Id);
             if (x.Line != null) Assert.That(x.Line.Split('\n').Length, Is.LessThanOrEqualTo(2), x.Id);
         }
+        // 순서: 9b → 9d … 9i → 9j(close) → 10a → 10t(caseSold) → 10b
+        Assert.That(ids.IndexOf("9d"), Is.EqualTo(ids.IndexOf("9b") + 1));
+        Assert.That(ids.GetRange(ids.IndexOf("9j"), 4), Is.EqualTo(new[] { "9j", "10a", "10t", "10b" }));
+        Assert.That(Tutorial.Steps.Where(x => x.Next == "close").Select(x => x.Id), Is.EqualTo(new[] { "9j" }));
+        Assert.That(Tutorial.Steps.First(x => x.Id == "10t").Next, Is.EqualTo("caseSold"));
+        Assert.That(ids, Has.No.Member("9c"));
     }
 }

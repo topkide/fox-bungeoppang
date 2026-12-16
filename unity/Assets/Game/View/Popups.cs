@@ -14,6 +14,7 @@ public static partial class Popups
     const float W = 342, Pad = 20, Inner = 302, Gap = 12;   // Pad = 테두리 4 + 안쪽 여백 16
 
     public static bool IsOpen(string k) => kind == k && root != null;
+    public static bool Printing => IsOpen("result") && root.GetComponent<ReceiptAnim>() is ReceiptAnim a && !a.Done;   // 영수증 출력 연출 중
     public static bool AnyOpen => root != null;
 
     // 강화 팝업: 강화 연출이 돈을 세면서 줄이고, 산 줄을 목록 창에서 자르고, 아래 줄을 올림
