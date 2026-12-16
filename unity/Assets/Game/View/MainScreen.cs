@@ -73,13 +73,37 @@ public class MainScreen
         boostShown = -1;
         TickBoost();
 
-        // 다음 강화 바
+        NextBar = NextUpgradeBar(root, out Buy, out Arrow);
+
+        // 꾸미기 (아이콘 = 입은 옷, 튜토리얼 중엔 막힘) · 붕어빵 만들기 → 굽기 화면
+        var deco = Ui.Btn(root, 8, 762, 70, 70, () => { if (!Game.I.Tut.Locks) Popups.Deco(); }).transform;
+        Ui.Img(deco, "ui/common/ui_btn_square_small", 0, 0, 70, 70);
+        Ui.Contain(deco, Popups.OutfitPath(p.Save.outfit), 17, 4, 36, 36);   // 「꾸미기 · 여우 옷」 보드 ①
+        Ui.Txt(deco, "꾸미기", 0, 43, 70, 14, TextAnchor.MiddleCenter);
+        Make = BigOrange(root, "붕어빵 만들기", () => Game.I.StartDay());
+    }
+
+    // [붕어빵 만들기] (86, 762) 296 × 72: 영수증 [다음 영업]도 같은 자리 · 같은 모양 (글자만 다름)
+    public static RectTransform BigOrange(Transform root, string text, System.Action act)
+    {
+        var go = (RectTransform)Ui.Btn(root, 86, 762, 296, 72, act).transform;
+        Ui.Part(go, "ui_btn_orange_normal", 0, 0, 296, 72);
+        Ui.Img(go, "ui/icons/icon_mold", 16, 10, 40, 44);
+        Ui.Outline(Ui.Txt(go, text, 60, 21, 220, 24, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShBrown);
+        return go;
+    }
+
+    // 다음 강화 바 (8, 688) 374 × 66: 메인 하단 · 영수증(F안)이 같은 자리 · 같은 코드. 바를 누르면 강화 창, [강화하기]는 바로 사고 연출,
+    // 레벨이 모자라면 회색 자물쇠 + 누르면 미션 창. 돌려주는 것 = 바 내용 노드 (강화 연출이 산 것을 잠깐 남기고 새 것을 올림)
+    public static RectTransform NextUpgradeBar(Transform root, out RectTransform buyBtn, out RectTransform arrowIcon)
+    {
+        var p = Game.I.P;
         Ui.Part(root, "ui_panel_next_upgrade", 8, 688, 374, 66);
         Ui.Btn(root, 8, 688, 374, 66, Popups.Upgrades);   // 바 어디를 눌러도 강화 창 ('강화하기' 버튼은 위에 있어서 따로 동작)
-        var bar = NextBar = Ui.Node(root, 0, 0, 390, 844, "next");
+        var bar = Ui.Node(root, 0, 0, 390, 844, "next");
         var nu = p.NextUpgrade();
-        var arrow = Arrow = Ui.Node(bar, 14, 694, 54, 54, "arrow");
-        Buy = null;
+        var arrow = arrowIcon = Ui.Node(bar, 14, 694, 54, 54, "arrow");
+        buyBtn = null;
         Ui.Img(arrow, "ui/common/ui_btn_square_small", 0, 0, 54, 54);
         if (nu != null)
         {
@@ -95,7 +119,7 @@ public class MainScreen
 
             if (!p.LevelOk(nu))   // 레벨이 모자람: 회색 자물쇠 + 'Lv4', 누르면 미션 팝업
             {
-                var lk = Buy = (RectTransform)Ui.Btn(bar, 270, 694, 106, 54, Popups.Missions).transform;
+                var lk = buyBtn = (RectTransform)Ui.Btn(bar, 270, 694, 106, 54, Popups.Missions).transform;
                 Ui.Part(lk, "ui_btn_gray_disabled", 0, 0, 106, 54);
                 LockLv(lk, nu.Lv, 106, 13, 20);
             }
@@ -103,7 +127,7 @@ public class MainScreen
             {
                 RectTransform buy = null;
                 buy = (RectTransform)Ui.Btn(bar, 270, 694, 106, 54, () => { if (!UpgradeFx.Buy(nu, buy, arrow, bar)) Tween.Shake(buy); }, !ok).transform;
-                Buy = buy;
+                buyBtn = buy;
                 Ui.Part(buy, ok ? "ui_btn_green_normal" : "ui_btn_gray_disabled", 0, 0, 106, 54);
                 Ui.Outline(Ui.Txt(buy, "강화하기", 0, 7, 106, 16, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShGreen);
                 Ui.Img(buy, "ui/icons/icon_coin", 30, 27, 15, 15);
@@ -115,16 +139,7 @@ public class MainScreen
             Ui.Img(arrow, "ui/icons/icon_mold", 8, 6, 38, 42);
             Ui.Txt(bar, Config.RegionName + " 강화 완료", 76, 712, 290, 18);
         }
-
-        // 꾸미기 (아이콘 = 입은 옷, 튜토리얼 중엔 막힘) · 붕어빵 만들기 → 굽기 화면
-        var deco = Ui.Btn(root, 8, 762, 70, 70, () => { if (!Game.I.Tut.Locks) Popups.Deco(); }).transform;
-        Ui.Img(deco, "ui/common/ui_btn_square_small", 0, 0, 70, 70);
-        Ui.Contain(deco, Popups.OutfitPath(p.Save.outfit), 17, 4, 36, 36);   // 「꾸미기 · 여우 옷」 보드 ①
-        Ui.Txt(deco, "꾸미기", 0, 43, 70, 14, TextAnchor.MiddleCenter);
-        var go = Make = (RectTransform)Ui.Btn(root, 86, 762, 296, 72, () => Game.I.StartDay()).transform;
-        Ui.Part(go, "ui_btn_orange_normal", 0, 0, 296, 72);
-        Ui.Img(go, "ui/icons/icon_mold", 16, 10, 40, 44);
-        Ui.Outline(Ui.Txt(go, "붕어빵 만들기", 60, 21, 220, 24, TextAnchor.MiddleCenter, Ui.Cream), Ui.ShBrown);
+        return bar;
     }
 
     // 진열장 (「진열장 판매」 보드 ② ④ ⑤): 빈 선반 위 붕어빵 2단 × 3개(먼저 들어온 것이 위 왼쪽, 이름 c0 ~ c5), 7개부터 ×전체 수, 비지 않았으면 가격표 n%
