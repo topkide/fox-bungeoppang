@@ -16,6 +16,7 @@ public static partial class Popups
     static void Missions(int shownLv)
     {
         var p = Game.I.P;
+        if (IsOpen("result")) backToResult = true;   // 영수증 강화 바의 자물쇠에서: 닫으면 영수증으로
         var root = Open("mission");
         var panel = Ui.Node(root, (390 - W) / 2, (844 - MisH) / 2, W, MisH, "panel");
         Ui.Sliced(panel, "panel", 0, 0, W, MisH + 8);   // 그림자 8

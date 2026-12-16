@@ -130,6 +130,9 @@ public static class Config
     public static int InterstitialEvery, BoostMinutes, BoostPerDay, BoostMaxMinutes;
     public static float BoostFlipDelay, BoostPriceAdd;
 
+    // 팁 (Sub:Tip, docs/dev/2026-12-16-tip.md): 받은 값 × TipMax × 빠름(TipFullSec초 안이면 1, TipZeroSec초면 0, 사이는 곧게). 첫 튜토리얼 날은 없음
+    public static float TipMax, TipFullSec, TipZeroSec;
+
     // 재료비: 반죽을 붓거나 부재료를 넣는 순간 바로 빠짐. 메뉴 가격의 약 30%
     public static Dictionary<string, int> BatterCost, FillCost;
 
@@ -183,7 +186,7 @@ public static class Config
             new MissionDef("a_cornbean", "옥수수 팥 붕어빵 6개 팔기", "sell", "cornbean", 6, 500),
         };
         Map = new[] { (FirstRegion, "동네 골목"), ("region02_market", "시장"), ("region03_station", "역 앞"), ("region04_ski", "스키장") };
-        RegionUpgrades = new Dictionary<string, int> { [FirstRegion] = 13, ["region02_market"] = 21 };
+        RegionUpgrades = new Dictionary<string, int> { [FirstRegion] = 13, ["region02_market"] = 34 };
         Outfits = new[]
         {
             new OutfitDef("scarf", "기본 목도리", 0, "start", 0),
@@ -213,6 +216,7 @@ public static class Config
         TownPropEvery = 5; TownSitChance = 0.5f; TownSitMin = 6; TownSitMax = 10;
         CaseMax = 12; CaseRate = 0.8f;
         InterstitialEvery = 5; BoostMinutes = 30; BoostFlipDelay = 0.4f; BoostPriceAdd = 0.5f; BoostPerDay = 5; BoostMaxMinutes = 60;
+        TipMax = 0.2f; TipFullSec = 3; TipZeroSec = 25;
 
         BatterCost = new Dictionary<string, int> { ["flour"] = 20, ["corn"] = 30, ["choco"] = 40, ["strawberry"] = 50, ["matcha"] = 50 };
         FillCost = new Dictionary<string, int>

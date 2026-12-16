@@ -44,12 +44,14 @@ public static partial class UpgradeFx
 
         // 돈: 메인 위 + 팝업 돈 줄을 세면서 줄이고, 산 곳의 돈 옆에 -값
         int after = p.Save.money;
+        bool rc = row < 0 && Popups.IsOpen("result");   // 영수증 강화 바에서 삼 (Refresh가 영수증도 다시 그림)
         var texts = new[] { Game.I.Main.Money, Popups.IsOpen("up") ? Popups.UpMoney : null };
         anim.Track(0, .4f, q => { foreach (var t in texts) if (t) t.text = Names.Won(Mathf.RoundToInt(Mathf.Lerp(before, after, q))); });
         var mt = row >= 0 ? Popups.UpMoney : Game.I.Main.Money;
         var mr = StageRect(mt.rectTransform);
         float end = mt.alignment == TextAnchor.MiddleCenter ? mr.center.x + Ui.Width(Names.Won(after), mt.fontSize) / 2 : mr.x + Ui.Width(Names.Won(after), mt.fontSize);
         float cx = end + 2, cy = mr.yMax + 1;   // 숫자 끝 바로 오른쪽 아래에서 시작: 떠올라도 세는 숫자를 덮지 않게
+        if (rc) { var br = StageRect(btn); cx = br.center.x - 24; cy = br.y - 16; }   // 영수증엔 위 돈 칸이 없음: [강화하기] 위에서
         var cost = Ui.Txt(fx, "-" + Names.Won(u.Cost), cx, cy, 80, 16, TextAnchor.MiddleLeft, Ui.Hex("#e0525a"));
         Ui.Outline(cost, Ui.Cream);
         anim.Track(0, .6f, q => { cost.rectTransform.anchoredPosition = new Vector2(cx, -(cy - 18 * Out(q))); cost.color = new Color(cost.color.r, cost.color.g, cost.color.b, 1 - q * q); });
@@ -70,7 +72,7 @@ public static partial class UpgradeFx
             }
         else if (row < 0)
         {
-            var nb = Game.I.Main.NextBar;
+            var nb = rc ? Popups.RcNextBar : Game.I.Main.NextBar;
             var g = nb.TryGetComponent(out CanvasGroup c1) ? c1 : nb.gameObject.AddComponent<CanvasGroup>();
             var shield = Ui.Node(fx, 8, 688, 374, 66, "shield").gameObject;   // 새 바가 나타나기 전에 바를 또 누르면 아무 일 없음 (아래 바 전체 버튼(강화 창)으로 새지 않게)
             shield.AddComponent<Image>().color = Color.clear;

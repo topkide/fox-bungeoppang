@@ -17,6 +17,8 @@ public class ReceiptAnim : MonoBehaviour
         apply(0);
     }
 
+    public bool Done => skipped || tracks.Count == 0;   // 모습이 다 끝 모습
+
     // onSkip: 건너뛸 때 아직 안 났으면 한 번 냄 (도장 소리)
     public void Sfx(float at, string key, bool onSkip = false) => sounds.Add((at, key, onSkip));
 

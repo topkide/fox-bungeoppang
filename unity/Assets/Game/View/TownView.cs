@@ -69,6 +69,14 @@ public class TownView : MonoBehaviour
         anim.Sfx(.2f, "coin");
         anim.Track(.2f, .45f, q => { if (main.Money) main.Money.text = Names.Won(Mathf.RoundToInt(Mathf.Lerp(before, after, q))); });
         Tween.After(fx, 1.1f, () => Destroy(fx.gameObject));
+        if (Game.I.Tut.Step?.Next == "caseSold") Tween.After((RectTransform)transform, 1.1f, TutSold);
+    }
+
+    // ⑩ 쟁반: 동전을 보고 여우 말(3.4초)을 다 들은 뒤 강화 안내로 (첫 판매는 1초 뒤라 말이 끊기지 않게)
+    void TutSold()
+    {
+        if (Sound.Speaking) Tween.After((RectTransform)transform, .2f, TutSold);
+        else Game.I.Tut.On("caseSold");
     }
 
     // 강화 개수만큼 구조물. 처음(앱을 켬)엔 그냥 두고, 그 뒤 새로 생기면 메인 화면이 보일 때(팝업 · 강화 연출이 없을 때) 하나씩 톡

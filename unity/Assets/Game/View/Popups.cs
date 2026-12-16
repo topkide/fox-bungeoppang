@@ -14,6 +14,7 @@ public static partial class Popups
     const float W = 342, Pad = 20, Inner = 302, Gap = 12;   // Pad = 테두리 4 + 안쪽 여백 16
 
     public static bool IsOpen(string k) => kind == k && root != null;
+    public static bool Printing => IsOpen("result") && root.GetComponent<ReceiptAnim>() is ReceiptAnim a && !a.Done;   // 영수증 출력 연출 중
     public static bool AnyOpen => root != null;
 
     // 강화 팝업: 강화 연출이 돈을 세면서 줄이고, 산 줄을 목록 창에서 자르고, 아래 줄을 올림
@@ -24,8 +25,11 @@ public static partial class Popups
     public static void Close()
     {
         bool up = IsOpen("up");
+        bool back = backToResult && (up || IsOpen("mission"));   // 영수증에서 연 강화 · 미션 창 → 영수증으로
+        if (back) backToResult = false;
         Drop();
         if (up && Game.I.Tut.On("upclose")) Game.I.Persist();   // 튜토리얼 ⑩ 마무리 말 (나타날 때 tutorial = 99)
+        if (back) Result(true);
     }
 
     static void Drop()   // 다시 그릴 때 (Show): 닫은 게 아님
@@ -73,6 +77,7 @@ public static partial class Popups
     public static void Upgrades()
     {
         float keep = IsOpen("up") && UpView ? ((RectTransform)UpView.GetChild(0)).anchoredPosition.y : 0;   // 사서 다시 그려도 보던 자리 그대로
+        if (IsOpen("result")) backToResult = true;
         Show("up", panel => UpgradeList(panel, keep));
         Game.I.Tut.On("upopen");   // 튜토리얼 ⑩: 팝업 안에서는 안내 없음, 닫으면 마무리 말
     }

@@ -29,6 +29,7 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
     float t;               // 손가락 반복 시각
     Vector2 at;            // 손가락 끝 (무대 px)
     float finale, gone = -1;   // 마무리 말이 떠 있던 시간 · 사라지기 시작한 뒤 시간
+    bool rushed;               // ⑩ 쟁반 첫 판매를 당겼음
     CanvasGroup talkAlpha;
 
     public static TutorialLayer Build(Transform stage)
@@ -59,6 +60,7 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
         if (!tut.Active) { if (!Fade()) Destroy(gameObject); return; }
         var here = Here();
         if (tut.Step.Next == "fx" && here == "main" && !UpgradeFx.Busy) tut.On("fx");   // 강화 연출이 끝남
+        if (tut.Step.Next == "caseSold" && here == "main" && !rushed) { rushed = true; Game.I.Town.ServeIn = 1; }   // ⑩ 쟁반: 뜨고 1초 뒤 첫 판매 (TownView.Sold → caseSold)
         var step = tut.Step;
         Place();
 
@@ -97,8 +99,8 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
         return gone < .3f;
     }
 
-    // 지금 보이는 화면: 영수증 · 굽기 · 다른 팝업 · 메인
-    static string Here() => Popups.IsOpen("result") ? "receipt" : Game.I.Bake != null ? "bake" : Popups.AnyOpen ? "popup" : "main";
+    // 지금 보이는 화면: 영수증(출력 연출 중이면 안내 없음 · 안 막음, 탭하면 건너뜀) · 굽기 · 다른 팝업 · 메인
+    static string Here() => Popups.IsOpen("result") ? (Popups.Printing ? "printing" : "receipt") : Game.I.Bake != null ? "bake" : Popups.AnyOpen ? "popup" : "main";
 
     // 굽기 화면에선 끄는 그림 · 떠오르는 글자 아래 (어둡게 위로 보이게), 나머지는 무대 맨 위 (팝업 · 강화 연출 위)
     void Place()
@@ -138,6 +140,8 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
             case "buy": return Bounds(m.Buy);
             case "upArrow": return Bounds(m.Arrow);
             case "home": return Bounds(Popups.Home);
+            case "rcTray": return Bounds(Popups.RcTray) is Rect t ? new Rect(t.x, t.y + 4, t.width, t.height - 8) : (Rect?)null;   // 위아래 4 안으로: 밝힌 테두리가 위 '재료비' 글자를 덮지 않게
+            case "tray": return new Rect(124, 266, 72, 40);   // 노점 쟁반 (배경 그림 안, 진열장 보드의 주황 점선 자리)
         }
         var b = Game.I.Bake;
         if (b == null) return null;

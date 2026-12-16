@@ -64,8 +64,8 @@ public partial class Day   // 팔기 부분은 DaySale.cs
     public Pick Pick;
     public string LastBatter, LastFill;
     public float Rot, RotTo;
-    public int Earned, Spent;          // 오늘 번 돈(판매) · 쓴 재료비
-    public int Net => Earned - Spent;
+    public int Earned, Tips, Spent;    // 오늘 번 돈(판매) · 받은 팁 · 쓴 재료비
+    public int Net => Earned + Tips - Spent;   // 순이익 (별 · '하루 순이익' 미션)
     public bool Paused;
     public (HashSet<string> batters, HashSet<string> fills) Unlocked;
     public readonly Tutorial Tutor;    // 튜토리얼 날(첫 영업일)이면 있음: 대본 손님 · 시계 멈춤 · 놓을 곳 제한 (DaySale · DayEnd)

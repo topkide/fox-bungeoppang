@@ -181,7 +181,8 @@ public class RegionTests
         int money = d.P.Save.money;
         d.Put(to, bag, warm);
         Assert.That(d.Earned, Is.EqualTo(2 * (230 + 210)));   // 보통 값(온기 +30%, 10원 반올림) × 2
-        Assert.That(d.P.Save.money, Is.EqualTo(money + 880));
+        Assert.That(d.LastTip, Is.EqualTo(180));   // 팁은 평론가 값 880 기준 (바로 건넴 = 20%)
+        Assert.That(d.P.Save.money, Is.EqualTo(money + 880 + 180));
         Assert.That(d.P.Save.Here.critic, Is.True);
         Assert.That(d.CriticPassed, Is.True);
         Assert.That(new Day(d.P).CriticDue, Is.False);
@@ -229,7 +230,7 @@ public class RegionTests
         Assert.That(Config.CustomerInterval, Is.EqualTo(8));
         Assert.That(Config.Stars, Is.EqualTo(new[] { 400, 1000, 1700 }));
         Assert.That(Config.MenuIds, Has.Length.EqualTo(7));
-        Assert.That(Config.Upgrades, Has.Length.EqualTo(21));
+        Assert.That(Config.Upgrades, Has.Length.EqualTo(34));
         Assert.That(Config.Missions, Has.Length.EqualTo(10));
         Assert.That(Config.CriticKinds, Is.EqualTo(3));
         Assert.That(Config.NextRegionGoal, Is.EqualTo(5000));
@@ -258,7 +259,7 @@ public class RegionTests
         g.Apply();
         Assert.That(Config.Map.Select(m => m.id), Is.EqualTo(new[] { Alley, Market, "region03_station", "region04_ski" }));
         Assert.That(Config.Map[2].name, Is.EqualTo("역 앞"));
-        Assert.That(Config.RegionUpgrades, Is.EqualTo(new Dictionary<string, int> { [Alley] = 13, [Market] = 21 }));   // 수치 칸이 없는 지역 = 준비 중
+        Assert.That(Config.RegionUpgrades, Is.EqualTo(new Dictionary<string, int> { [Alley] = 13, [Market] = 34 }));   // 수치 칸이 없는 지역 = 준비 중
         Assert.That(Config.CriticArriveAfter, Is.EqualTo(20));
         Assert.That(Config.RampEveryDays, Is.EqualTo(3));
     }

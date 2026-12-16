@@ -193,12 +193,24 @@ public partial class Game : MonoBehaviour
         Refresh();   // 오늘 쓴 재료비가 반영된 돈을 저장하고 다시 그림
     }
 
-    // 돈 · 강화가 바뀐 뒤: 저장 → 메인 화면 → 강화 팝업이 열려 있으면 그것도 다시 (프로토타입 buy())
+    // 영수증 [다음 영업]: 메인을 거치지 않고 새 하루 굽기 화면 (docs/dev/2026-12-16-receipt-next-day.md 2절)
+    public void NextDay()
+    {
+        if (BakeLayer) { BakeLayer.gameObject.SetActive(false); Destroy(BakeLayer.gameObject); }   // Destroy는 프레임 끝: 옛 굽기 화면이 이번 프레임에 돌지 않게
+        BakeLayer = null;
+        Today = null;
+        Bake = null;
+        Persist();
+        StartDay();
+    }
+
+    // 돈 · 강화가 바뀐 뒤: 저장 → 메인 화면 → 강화 팝업 · 영수증이 열려 있으면 그것도 다시 (프로토타입 buy())
     public void Refresh()
     {
         Persist();
         Main.Render();
         if (Popups.IsOpen("up")) Popups.Upgrades();
+        if (Popups.IsOpen("result")) Popups.Result(true);
         ShowTutorial();
     }
 }

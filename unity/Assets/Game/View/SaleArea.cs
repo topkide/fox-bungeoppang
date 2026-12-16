@@ -21,6 +21,8 @@ public class SaleArea
     readonly RectTransform[] bagRoot = new RectTransform[3], bagVis = new RectTransform[3], bagBack = new RectTransform[3], bagFront = new RectTransform[3];
     RectTransform trashVis;
     readonly RectTransform[] bubble = new RectTransform[3];
+    readonly RectTransform[] tipBar = new RectTransform[3];   // 말풍선 위 팁 막대 (빨리 건넬수록 꽉 참)
+    readonly Image[] tipFill = new Image[3];
     readonly RawImage[] laneSteam = new RawImage[6], bagSteam = new RawImage[3];
     readonly Customer[] drawn = new Customer[3];
     readonly bool[] leaving = new bool[3];
@@ -199,6 +201,7 @@ public class SaleArea
         Clear(v);
         var g = gCust[k] = new List<Graphic>();
         bubble[k] = null;
+        tipBar[k] = null;
         var c = d.Cust[k];
         if (c == null) return;
         var o = c.Order;
@@ -227,6 +230,13 @@ public class SaleArea
                 Ui.Txt(bub, "×" + o[j].N, 52, y + 5, 30, 17, TextAnchor.MiddleLeft, Ui.Ink);
             }
         bubble[k] = bub;
+        if (d.Tutor == null && !c.Done)   // 팁 막대 (docs/dev/2026-12-16-tip.md 3절 ①안): 말풍선 위 가운데, 위 끝보다 16 위. 첫 튜토리얼 날은 없음
+        {
+            var bar = tipBar[k] = Ui.Node(v, 12 + 42 - 32, 82 - H - 16, 64, 13, "tipBar");
+            Ui.Part(bar, "ui_progress_frame", 0, 0, 64, 13);
+            tipFill[k] = Ui.Part(bar, "ui_progress_fill", 2, 1, 60, 11);
+            TipBar(k, c);
+        }
         var body = custBody[k] = Ui.Node(v, 0, 79, 96, 111, "body");   // 말풍선 · 배지 · 하트는 밖 (숨쉬지 않음)
         body.pivot = new Vector2(.5f, 0);
         body.anchoredPosition = new Vector2(48, -(79 + 111));   // 피벗을 아래 가운데로 옮겨도 자리는 그대로
@@ -275,8 +285,17 @@ public class SaleArea
                 Tween.Move(custAway[k], new Vector2(0, 40), .35f, 1, 0);
             }
             if (bubble[k]) Tween.Pulse(bubble[k], d.BagFits(k));
+            if (tipBar[k]) TipBar(k, c);
             if (custBody[k]) custBody[k].localScale = c != null && !c.Done ? Breath(k) : Vector3.one;   // 받고 기뻐하면 멈춤
         }
+    }
+
+    // 3초까지 꽉 찼다가 25초까지 줄어듦, 0이면 숨김
+    void TipBar(int k, Customer c)
+    {
+        float r = Day.TipRatio(c.Wait);
+        tipBar[k].gameObject.SetActive(!c.Done && r > 0);
+        Ui.Fill9(tipFill[k], 60, r);
     }
 
     // 숨쉬기 시안 ② 말랑 (docs/dev/2026-12-15-customer-breath.md 2절): 세로로 늘면 가로로 살짝 줄어듦, 2.6초 한 번

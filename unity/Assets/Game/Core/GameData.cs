@@ -108,6 +108,14 @@ public class GameData
         ReadAds(tabs);
         var bk = tabs["BaseConfig"].FirstOrDefault(x => x.Title == "Book");   // 없으면 기본값 5
         if (Values(bk) is Dictionary<string, string> bv && bv.ContainsKey("bookGem") && Int(bk, bv, "bookGem", x => Config.BookGem = x) < 0) Errors.Add($"{bk.Name} / bookGem: 0 이상이어야 함");
+        var tp = tabs["BaseConfig"].FirstOrDefault(x => x.Title == "Tip");   // 없으면 기본값 (0.2 · 3 · 25)
+        if (Values(tp) is Dictionary<string, string> tv)
+        {
+            if (tv.ContainsKey("tipMax") && Flt(tp, tv, "tipMax", x => Config.TipMax = x) < 0) Errors.Add($"{tp.Name} / tipMax: 0 이상이어야 함");
+            float full = tv.ContainsKey("tipFullSec") ? Flt(tp, tv, "tipFullSec", x => Config.TipFullSec = x) ?? Config.TipFullSec : Config.TipFullSec;
+            float zero = tv.ContainsKey("tipZeroSec") ? Flt(tp, tv, "tipZeroSec", x => Config.TipZeroSec = x) ?? Config.TipZeroSec : Config.TipZeroSec;
+            if (full < 0 || full >= zero) Errors.Add($"{tp.Name} / tipFullSec · tipZeroSec: 0 ≤ tipFullSec < tipZeroSec 이어야 함 ({full} · {zero})");   // 사이 길이로 나눔
+        }
         var lg = tabs["BaseConfig"].FirstOrDefault(x => x.Title == "Legal");   // 없으면 주소 없음 · 판 1
         if (Values(lg) is Dictionary<string, string> lv)
         {

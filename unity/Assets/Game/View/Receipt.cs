@@ -1,4 +1,5 @@
-// 하루 끝 영수증 (프로토타입 openResult · .receipt CSS): 별 3개 · 영수증 종이 · 메인으로를 세로 가운데로. 패널 없이 어두운 바탕
+// 하루 끝 영수증 (프로토타입 openResult · .receipt CSS): 별 3개 · 영수증 종이를 위에, 아래는 메인 하단과 같은 자리에
+// 다음 강화 바 · [메인] · [다음 영업] (docs/dev/2026-12-16-receipt-next-day.md F안). 패널 없이 어두운 바탕
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,9 +8,12 @@ public static partial class Popups
 {
     static readonly Color RcInk = Ui.Hex("#5a3a28"), RcDim = Ui.Hex("#9a7a5e"), RcRed = Ui.Hex("#c8423f"), RcCut = Ui.Hex("#c9a27a");
     const float CW = 258;   // 영수증 안쪽 폭 = 300 − 테두리 7 × 2 − 여백 14 × 2
-    public static RectTransform Home;   // 튜토리얼 구멍: 메인으로
+    public static RectTransform Home, RcTray;   // 튜토리얼 구멍: [메인] · '쟁반으로 n개' 줄
+    public static RectTransform RcNextBar;      // 영수증 다음 강화 바 내용 (강화 연출이 새 바를 올림)
+    static bool backToResult;                   // 영수증에서 연 강화 · 미션 창: 닫으면 영수증으로 (연출 없이)
 
-    public static void Result()
+    // instant: 강화 · 미션 창을 닫고 돌아왔을 때 · 영수증 바에서 강화를 사서 다시 그릴 때 (소리 · 연출 없이 다 보인 상태)
+    public static void Result(bool instant = false)
     {
         var d = Game.I.Today;
         Close();
@@ -17,10 +21,11 @@ public static partial class Popups
         root = Ui.Node(Game.I.PopLayer, 0, 0, 390, 844, "pop-result");
         root.gameObject.AddComponent<Image>().color = Dim;   // 뒤를 못 누르게 막음
         var anim = root.gameObject.AddComponent<ReceiptAnim>();
-        var tap = (RectTransform)Ui.Btn(root, 45, 0, 300, 0, anim.Skip, false, null).transform;   // 영수증 묶음 탭 = 연출 건너뛰기 (버튼 아래)
+        var stack = Ui.Node(root, 0, 0, 390, 0, "stack");   // 별 + 종이 묶음 (길면 위 가운데 기준으로 줄임)
+        var tap = (RectTransform)Ui.Btn(stack, 45, 0, 300, 0, anim.Skip, false, null).transform;   // 영수증 묶음 탭 = 연출 건너뛰기
 
         // 종이 (그림자 = 같은 그림을 물들여 6px 아래). 높이는 줄을 다 놓은 뒤에 정함
-        var paper = Ui.Node(root, 45, 0, 300, 0, "receipt");
+        var paper = Ui.Node(stack, 45, 64, 300, 0, "receipt");
         var shadow = Sheet(paper, 6);
         shadow.color = new Color(30 / 255f, 18 / 255f, 40 / 255f, .35f);
         var sheet = Sheet(paper, 0);
@@ -55,14 +60,26 @@ public static partial class Popups
         }
         Cut(Row(y + 8, 2)); y += 18;
         Pair(Row(y, 28), "매출", "+" + Names.Won(d.Earned), 17, 5.5f, RcInk, RcInk); y += 28;
-        Pair(Row(y, 28), "재료비", "-" + Names.Won(d.Spent), 17, 5.5f, RcInk, RcRed); y += 28;
-        float lift = 4;   // 재료비 밑 작은 줄은 첫 줄만 4 위로
-        if (d.ToCase > 0)   // 노점 쟁반으로 간 붕어빵 (금액 없음): 팥 붕어빵 그림(폭 26) + 회색 12pt
+        if (d.Tips > 0)   // 팁 (docs/dev/2026-12-16-tip.md 4절): 금색 + 동전 18
         {
-            var r = Row(y - lift, 22);
+            var r = Row(y, 28);
+            var tip = "+" + Names.Won(d.Tips);
+            Pair(r, "팁", tip, 17, 5.5f, RcInk, Ui.TipGold);
+            Ui.Img(r, "ui/icons/icon_coin", CW - Ui.Width(tip, 17) - 4 - 18, 5, 18, 18);
+            y += 28;
+        }
+        Pair(Row(y, 28), "재료비", "-" + Names.Won(d.Spent), 17, 5.5f, RcInk, RcRed); y += 28;
+        float lift = 4;   // 재료비 밑 작은 회색 줄(못 판 붕어빵)은 첫 줄만 4 위로
+        RcTray = null;
+        if (d.ToCase > 0)   // 노점 쟁반으로 간 붕어빵 (금액 없음, 손실 아님): 팥 붕어빵 그림(폭 26) + 진한 14pt + 오른쪽에 쟁반 가격표 n%. 진한 줄이라 안 올림
+        {
+            var r = RcTray = Row(y, 22);
             Ui.Bung(r, "flour", new[] { "redbean" }, 26, 12, 1);
-            Ui.Txt(r, "쟁반으로 " + d.ToCase + "개", 12 + 26 + 5, 5, CW - 43, 12, TextAnchor.MiddleLeft, RcDim);
-            y += 22 - lift; lift = 0;
+            Ui.Txt(r, "쟁반으로 " + d.ToCase + "개", 12 + 26 + 5, 4, CW - 43, 14, TextAnchor.MiddleLeft, RcInk);
+            var tag = Ui.Center(r, CW - 15, 11, 30, 17, -6, "tag");   // 메인 노점 가격표와 같은 그림 · 글자 (38 × 22를 30 × 17로)
+            Ui.Img(tag, "ui/case/case_tag", 0, 0, 30, 17);
+            Ui.Txt(tag, Mathf.RoundToInt(Config.CaseRate * 100) + "%", 1.6f, 7.7f, 27, 9, TextAnchor.MiddleCenter, Ui.Ink);
+            y += 22; lift = 0;
         }
         if (d.WasteN > 0) { Pair(Row(y - lift, 22), "못 판 붕어빵 " + d.WasteN + "개", Names.Won(d.WasteCost), 14, 4, RcDim, RcDim, 12); y += 22 - lift; }
         Cut(Row(y + 8, 2)); y += 18;
@@ -73,12 +90,15 @@ public static partial class Popups
         y += 40;
         y += 50;   // 멘트는 뺐지만 자리는 남김: 오른쪽 아래 도장이 순이익 금액을 덮지 않게
 
-        // 높이: 종이 = 위아래 테두리 22 + 줄 + 여백 4, 묶음 = 별 52 + 12 + 종이 + 12 + 버튼 60
-        float H = y + 48, top = Mathf.Round((844 - (H + 136)) / 2);
-        paper.anchoredPosition = new Vector2(45, -(top + 64));
+        // 높이: 종이 = 위아래 테두리 22 + 줄 + 여백 4, 묶음 = 별 52 + 12 + 종이. 종이 아래 끝이 678 이하 (강화 바 688 위)가 되게 그 위 가운데,
+        // 넘치면(시장에서 판 종류가 많은 날) 묶음을 위 가운데 기준으로 줄임 (scale = 670 / (64 + H))
+        float H = y + 48, sH = 64 + H, scale = Mathf.Min(1, 670 / sH), top = Mathf.Max(4, Mathf.Round((678 - sH * scale) / 2));
         paper.sizeDelta = shadow.rectTransform.sizeDelta = sheet.rectTransform.sizeDelta = new Vector2(300, H);
-        tap.anchoredPosition = new Vector2(45, -top);
-        tap.sizeDelta = new Vector2(300, H + 136);
+        tap.sizeDelta = new Vector2(300, sH);
+        stack.sizeDelta = new Vector2(390, sH);
+        stack.pivot = new Vector2(.5f, 1);
+        stack.anchoredPosition = new Vector2(195, -top);
+        stack.localScale = Vector3.one * scale;
 
         // 평론가 합격 날은 도장 자리에 금별 배지 (위 끝을 도장과 맞춤: 순이익 금액을 덮지 않게)
         string sp = d.CriticPassed ? "ui/map/icon_critic" : "ui/result/ui_receipt_stamp";
@@ -93,21 +113,30 @@ public static partial class Popups
         var stars = new RectTransform[3];
         for (int i = 0; i < 3; i++)
         {
-            stars[i] = Ui.Img(root, i < d.StarCount ? "ui/baking/ui_star_full" : "ui/baking/ui_star_empty", 105 + 64 * i, top, 52, 52).rectTransform;
+            stars[i] = Ui.Img(stack, i < d.StarCount ? "ui/baking/ui_star_full" : "ui/baking/ui_star_empty", 105 + 64 * i, 0, 52, 52).rectTransform;
             stars[i].pivot = new Vector2(.5f, .5f);   // 가운데에서 톡 커지게
             stars[i].anchoredPosition += new Vector2(26, -26);
         }
 
-        // 메인으로: 영업 interstitialEvery판마다 가짜 전면 광고를 닫은 뒤 메인 (영수증이 닫히면 끝이라 한 판에 한 번)
-        var home = Home = Big(root, top + 64 + H + 12, "메인으로", false, _ =>
+        // 아래 (메인 하단과 같은 자리 · 같은 부품): 다음 강화 바 · [메인](꾸미기 자리) · [다음 영업](붕어빵 만들기 자리)
+        // [메인] · [다음 영업]: 영업 interstitialEvery판마다 가짜 전면 광고를 닫은 뒤 (영수증이 닫히면 끝이라 한 판에 한 번)
+        var foot = Ui.Node(root, 0, 0, 390, 844, "foot");
+        RcNextBar = MainScreen.NextUpgradeBar(foot, out _, out _);
+        void Leave(System.Action go)
         {
             if (!IsOpen("result")) return;
             Close();
-            if (Game.I.P.AdDue) Pay.ShowInterstitial(__ => Game.I.ShowMain());
-            else Game.I.ShowMain();
-        }, true, 45, 300);
+            if (Game.I.P.AdDue) Pay.ShowInterstitial(__ => go());
+            else go();
+        }
+        var home = Home = (RectTransform)Ui.Btn(foot, 8, 762, 70, 70, () => Leave(Game.I.ShowMain)).transform;
+        Ui.Img(home, "ui/common/ui_btn_square_small", 0, 0, 70, 70);
+        HereMark(home, 17 + 18, 4 + 18);   // 지도 '지금 여기' (주황 고리 + 여우 얼굴) 36 × 36
+        Ui.Txt(home, "메인", 0, 43, 70, 14, TextAnchor.MiddleCenter);
+        MainScreen.BigOrange(foot, "다음 영업", () => Leave(Game.I.NextDay));
+        if (instant) return;   // 연출 트랙을 안 걸면 모두 끝 모습
 
-        // 연출: 마감 종 → 종이 출력(줄이 하나씩) → 도장 쾅 → 별 · 버튼. "메인으로"는 처음부터 눌림
+        // 연출: 마감 종 → 종이 출력(줄이 하나씩) → 도장 쾅 → 별 · 아래 바 · 버튼. 버튼은 처음부터 눌림
         Sound.Sfx("dayend");
         const float t0 = .45f;
         float tStamp = t0 + .35f + lines.Count * .08f + .15f, py = paper.anchoredPosition.y;
@@ -128,7 +157,7 @@ public static partial class Popups
             anim.Track(tStamp + .3f + i * .22f, .35f, p => star.localScale = Vector3.one * ReceiptAnim.Key(p, .7f, 0, 1.15f, 1));
             if (i < d.StarCount) anim.Sfx(tStamp + .3f + i * .22f, "done");
         }
-        Fade(anim, home, tStamp + .3f, .3f);
+        Fade(anim, foot, tStamp + .3f, .3f);
     }
 
     static void Fade(ReceiptAnim anim, Component node, float at, float dur)

@@ -26,6 +26,7 @@ public class Customer
     public float Leave = -1;   // 팔린 뒤 자리를 비울 때까지 남은 초
     public bool Heart;         // 냄새를 맡고 온 손님 (튜토리얼 ③): 머리 위 하트
     public bool Critic;        // 평론가: 따끈한 붕어빵만 받고 값 × criticPayMul, 받으면 이 지역 합격
+    public float Wait;         // 자리에 선 뒤 받을 때까지 지난 초 (일시정지 중엔 안 셈) → 팁
 }
 
 public enum From { Slot, Lane, Top, Bag }
@@ -50,6 +51,7 @@ public partial class Day
     MoldSlot kept;   // 틀에서 꺼낸 칸의 사본 (한 번에 하나만 끔)
     bool criticCame;
     public bool CriticPassed;   // 오늘 평론가 합격 (영수증 배지)
+    public int LastTip;         // 마지막 Sell의 팁 (화면이 값 동전과 따로 띄움)
 
     public float Warmth(Item it) => Math.Max(0, 1 - (T - it.Made) / Config.WarmCoolTime);
     public int Smell() => Math.Min(Shelf.Sum(l => l.Count(it => Warmth(it) > Config.WarmSmellAt)), Config.CustomerMaxSmell);
@@ -190,7 +192,11 @@ public partial class Day
     public List<OrderLine> CriticOrder() => P.UnlockedMenus().OrderByDescending(m => Config.Menu[m].Price).Take(Config.CriticKinds)
         .Select(m => new OrderLine { Menu = m, N = 1 }).ToList();
 
+    // 팁 비율: TipFullSec초 안이면 1, TipZeroSec초 넘으면 0, 사이는 곧게 (말풍선 위 막대도 이 값)
+    public static float TipRatio(float wait) => Math.Max(0, Math.Min(1, (Config.TipZeroSec - wait) / (Config.TipZeroSec - Config.TipFullSec)));
+
     // 붕어빵마다 기본 가격 × 가격 강화 × 온기 보너스 × 입은 옷 (× 광고 보상), 10원 단위 (JS Math.round). 평론가는 그 값 × criticPayMul
+    // 값(매출)을 돌려주고, 팁(값 × TipMax × 빠름, 10원 반올림, 튜토리얼 날 0)은 LastTip · Tips로
     public int Sell(int k, List<Item> items)
     {
         var c = Cust[k];
@@ -211,7 +217,9 @@ public partial class Day
         if (c.Order.Sum(o => o.N) >= 2) P.Count("bag");   // 2개 이상 주문은 봉투째로만 건넴
         if (c.Order.Count == 2) P.Count("mix");
         Earned += total;
-        P.Save.money += total;
+        LastTip = Tutor != null ? 0 : (int)Math.Floor(total * (double)Config.TipMax * TipRatio(c.Wait) / Config.PriceRound + 0.5) * Config.PriceRound;
+        Tips += LastTip;
+        P.Save.money += total + LastTip;
         c.Done = true;
         if (c.Critic) CriticPassed = P.Save.Here.critic = true;
         c.Leave = 1.08f;   // 0.7초 뒤 떠나기 시작, 0.38초 동안 사라짐
@@ -231,7 +239,8 @@ public partial class Day
         for (int k = 0; k < Cust.Length; k++)
         {
             var c = Cust[k];
-            if (c == null || !c.Done) continue;
+            if (c == null) continue;
+            if (!c.Done) { c.Wait += dt; continue; }
             c.Leave -= dt;
             if (c.Leave <= 0) Cust[k] = null;
         }
@@ -260,6 +269,7 @@ public partial class Day
 
     void Script()
     {
+        if (tutEndAt < 0 && Tutor.Step?.Next == "close") tutEndAt = T;   // 9j: 시계를 빠르게 흘리기 시작
         if (TutNext >= TutCust.Length) return;
         if (shelvedAt < 0 && Shelf.Any(l => l.Count > 0)) shelvedAt = T;
         bool go = TutNext == 0 ? T >= Config.FirstCustomerDelay

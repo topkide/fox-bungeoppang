@@ -171,6 +171,11 @@ public class Drag
                 case To.Cust:
                     Sound.Sfx("coin"); Game.I.Persist(); s.Sale.DrawCust(t.I);
                     Ui.Float(s.Fx, "+" + Names.Won(d.Earned - earned), Day.CustX[t.I] - 30, 130);
+                    if (d.LastTip > 0)   // 팁: 값 동전 0.15초 뒤 오른쪽 아래에 따로 (동전 소리를 높게 한 번 더)
+                    {
+                        int tip = d.LastTip, x = (int)Day.CustX[t.I] - 6;
+                        Tween.After(s.Fx, .15f, () => { Ui.TipFloat(s.Fx, tip, x, 152); Sound.Sfx("coin", 1, true); });
+                    }
                     break;
             }
             if (t.To == To.Bag) { Object.Destroy(g.gameObject); return; }   // 봉투가 받음

@@ -246,6 +246,19 @@ public class MissionTests
     }
 
     [Test]
+    public void Profit_CountsTips()   // 하루 순이익 = 매출 + 팁 − 재료비 (docs/dev/2026-12-16-tip.md)
+    {
+        Load(Market);
+        var s = SaveData.New();
+        s.region = Market;
+        s.Here.mission = 6;   // B07 하루 순이익 1,500
+        new Day(new Progress(s)) { Earned = 1400, Tips = 99 }.Finish();
+        Assert.That(s.Here.missionN, Is.Zero);
+        new Day(new Progress(s)) { Earned = 1400, Tips = 150, Spent = 50 }.Finish();
+        Assert.That(s.Here.missionN, Is.EqualTo(1500));
+    }
+
+    [Test]
     public void Profit_DoneInOneDay()
     {
         Load(Market);
