@@ -41,6 +41,8 @@ public static class Sound
     }
 
     // 튜토리얼 여우 목소리 (docs/dev/2026-12-15-tutorial-voice.md 2절): 지금 목소리를 끊고 Resources/audio/voice/<key> (음량 1). null이면 끊기만, 효과음을 끄면 안 틂
+    public static bool Speaking => voice != null && voice.isPlaying;   // 여우 목소리가 아직 나오는 중
+
     public static void Voice(string key)
     {
         if (voice == null) return;

@@ -140,7 +140,7 @@ public class TutorialLayer : MonoBehaviour, ICanvasRaycastFilter
             case "buy": return Bounds(m.Buy);
             case "upArrow": return Bounds(m.Arrow);
             case "home": return Bounds(Popups.Home);
-            case "rcTray": return Bounds(Popups.RcTray);
+            case "rcTray": return Bounds(Popups.RcTray) is Rect t ? new Rect(t.x, t.y + 4, t.width, t.height - 8) : (Rect?)null;   // 위아래 4 안으로: 밝힌 테두리가 위 '재료비' 글자를 덮지 않게
             case "tray": return new Rect(124, 266, 72, 40);   // 노점 쟁반 (배경 그림 안, 진열장 보드의 주황 점선 자리)
         }
         var b = Game.I.Bake;
