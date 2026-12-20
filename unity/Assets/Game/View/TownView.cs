@@ -27,7 +27,10 @@ public class TownView : MonoBehaviour
     {
         town.P = Game.I.P;   // 지역을 옮기면 바뀜
         town.Tick(Time.deltaTime, Game.I.P.Save.bought.Count);
-        if (town.Baking > 0 != baking) { baking = !baking; Game.I.Main.FoxBake(baking); }   // 맨 앞 주민에게 건넬 붕어빵을 굽는 1.1초
+        // 여우 굽기: 건네기 BakeLen초 전, 맨 앞 주민이 서 있으면 시작 → 끝나는 순간 ServeFront (주민이 받아 감)
+        if (!baking && town.ServeIn <= MainScreen.BakeLen && town.FrontReady) baking = true;
+        else if (baking && town.ServeIn > MainScreen.BakeLen) baking = false;   // 건넨 뒤 다음 차례로 넘어감
+        Game.I.Main.FoxBake(baking ? MainScreen.BakeLen - town.ServeIn : -1);
         foreach (var gone in views.Keys.Where(n => !town.Npcs.Contains(n)).ToList())
         {
             Destroy(views[gone].Root.gameObject);

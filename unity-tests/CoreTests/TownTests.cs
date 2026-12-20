@@ -92,6 +92,7 @@ public class TownTests
     {
         var t = Still();
         var q = Line(t, 3);
+        Assert.That(t.FrontReady);
         t.ServeIn = 0.05f;
         t.Tick(0.1f, 0);
         var f = q[0];
@@ -99,7 +100,7 @@ public class TownTests
         Assert.That(f.Slot, Is.EqualTo(-1));
         Assert.That(f.Emo, Is.Null);
         Assert.That(f.Pose, Is.EqualTo("eat"));
-        Assert.That(t.Baking, Is.EqualTo(1.1f).Within(1e-3));
+        Assert.That(t.FrontReady, Is.False);   // 다음 주민은 한 칸 걸어오는 중 → 여우는 기다렸다 굽기
         Assert.That(q[1].Slot, Is.EqualTo(0));
         Assert.That(q[2].Slot, Is.EqualTo(1));
 

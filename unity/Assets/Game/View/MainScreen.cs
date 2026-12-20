@@ -6,7 +6,10 @@ using UnityEngine.UI;
 public class MainScreen
 {
     public const string FoxIdle = "characters/fox/frames/char_fox_idle_strip";
-    const string FoxBaking = "characters/fox/frames/char_fox_bake_strip";
+    const string FoxBaking = "characters/fox/frames/char_fox_bake_sheet";   // 디자이너 굽기 28자세, 300 × 256 칸 6 × 5 (tools/make_fox_bake.py)
+    // 자세마다 24fps 장 수: 붓기 7 · 뚜껑 닫고 뒤집기 4 · 김 나며 기다리기 6 · 집게로 꺼내기 4 · 들어 보이고 웃기 7
+    static readonly int[] BakeHold = { 3, 2, 2, 2, 2, 2, 6, 3, 2, 2, 4, 3, 3, 3, 3, 3, 6, 3, 2, 2, 4, 2, 2, 3, 4, 2, 2, 10 };
+    public static readonly float BakeLen = BakeHold.Sum() / 24f;   // 3.63초. 끝나는 순간 맨 앞 주민이 받아 감
     public RawImage Fox;
     public Text Money, Gems;      // 강화 연출이 돈을 세면서 줄임 · 이사 선물 보석을 세면서 늘림
     public RectTransform NextBar;   // 다음 강화 바 내용 (강화 연출이 산 것을 잠깐 남기고 새 것을 올림)
@@ -17,7 +20,7 @@ public class MainScreen
     Text boostTxt;
     int boostShown = -1;
     StripAnim foxAnim;
-    bool foxBaking;
+    float foxBakeT = -1;   // 굽기 동작 몇 초째 (-1 = 숨쉬기)
 
     public void Render()
     {
@@ -28,12 +31,15 @@ public class MainScreen
 
         Ui.Img(root, GameRes.Background(Config.Region), 0, 0, 390, 844);
 
-        // 여우: 80 × 80 그림의 위 49px만 (clip-path: inset(0 0 31px 0)), 숨쉬기 24fps 기준 4·4·2·2·4·8장
-        var clip = Ui.Node(root, 130, 234, 80, 49, "fox");
+        // 여우: 노점 안쪽으로 14 올려 세우고 80 × 80 그림의 위 63px만 (카운터 윗선 y 283 아래는 가림) → 굽기 손동작 · 틀이 카운터 위로 보임
+        var clip = Ui.Node(root, 130, 220, 100, 63, "fox");   // 폭 100: 굽기 그림(틀)이 오른쪽으로 더 나옴
         clip.gameObject.AddComponent<RectMask2D>();
         Fox = Ui.Img(clip, FoxIdle, 0, 0, 80, 80);
         foxAnim = null;
-        FoxBake(foxBaking);
+        float bakeT = foxBakeT;
+        foxBakeT = -1;
+        foxAnim = Breathe(Fox);
+        FoxBake(bakeT);
 
         Ui.Img(root, "ui/gen/smell_paths", 0, 290, 390, 140);
         Case = Ui.Node(root, 0, 0, 390, 844, "case");   // 노점 왼쪽 땅 위, 주민보다 뒤
@@ -176,15 +182,26 @@ public class MainScreen
         boostTxt.text = left > 0 ? Names.Clock(left) : "";   // 꺼져 있으면 지도 · 상점처럼 글자 없음
     }
 
-    // 여우: 숨쉬기 24fps 기준 4·4·2·2·4·8장 / 굽기(주민에게 건넬 붕어빵) 4장 0.9초 반복 (.fox.bake)
-    public void FoxBake(bool on)
+    // 여우 굽기: t초째 자세 (t < 0 이면 숨쉬기). TownView가 손님에게 건네기 BakeLen초 전부터 매 프레임 부름
+    public void FoxBake(float t)
     {
-        foxBaking = on;
+        bool was = foxBakeT >= 0, on = t >= 0;
+        foxBakeT = t;
         if (!Fox) return;
-        if (foxAnim) { foxAnim.enabled = false; Object.Destroy(foxAnim); }   // Destroy는 프레임 끝이라 이번 프레임에 둘이 돌지 않게
-        Fox.texture = Art.Tex(on ? FoxBaking : FoxIdle);
-        foxAnim = on ? StripAnim.Play(Fox, 4, new[] { 0, 1, 2, 3 }, new[] { .225f, .225f, .225f, .225f })
-                     : Breathe(Fox);
+        if (on != was)
+        {
+            if (foxAnim) { foxAnim.enabled = false; Object.Destroy(foxAnim); foxAnim = null; }   // Destroy는 프레임 끝이라 이번 프레임에 둘이 돌지 않게
+            Fox.texture = Art.Tex(on ? FoxBaking : FoxIdle);
+            // 굽기 원본은 600 × 512에 여우가 대기보다 27px 왼쪽 · 2px 위 → 같은 자리에 서게 옮김
+            var r = Fox.rectTransform;
+            r.anchoredPosition = on ? new Vector2(27 * 80 / 512f, -2 * 80 / 512f) : Vector2.zero;
+            r.sizeDelta = on ? new Vector2(80 * 600 / 512f, 80) : new Vector2(80, 80);
+            if (!on) foxAnim = Breathe(Fox);
+        }
+        if (!on) return;
+        int f = 0, at = Mathf.FloorToInt(t * 24);
+        while (f < BakeHold.Length - 1 && at >= BakeHold[f]) at -= BakeHold[f++];
+        Fox.uvRect = new Rect(f % 6 / 6f, 1 - (f / 6 + 1) / 5f, 1 / 6f, 1 / 5f);   // uv는 아래에서 위
     }
 
     public static StripAnim Breathe(RawImage fox) => StripAnim.Play(fox, 4, new[] { 0, 1, 2, 3, 1, 0 }, new[] { 4f, 4, 2, 2, 4, 8 }.Select(d => d / 24).ToArray());

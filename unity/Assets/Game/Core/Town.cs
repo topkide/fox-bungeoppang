@@ -41,7 +41,7 @@ public class Town
 
     public readonly List<Npc> Npcs = new List<Npc>();
     public Func<double> Rnd = new Random().NextDouble;
-    public float SpawnIn = 1, ServeIn = 4, Baking;   // Baking > 0 = 여우가 굽는 모습
+    public float SpawnIn = 1, ServeIn = 4;   // ServeIn이 여우 굽기 동작 길이보다 짧아지면 굽기 시작 (MainScreen.BakeLen, 끝나는 순간 건넴)
     public bool Started;
     int bought;
     public Progress P;                     // 있으면 맨 앞 주민에게 건넬 때 진열장 붕어빵을 팖 (TownView가 매 프레임 넣음)
@@ -262,12 +262,13 @@ public class Town
     string Rest(Npc n) => n.SitT >= 0 ? ((int)Math.Floor(n.SitT / 1.5f) % 2 == 0 ? "sit_eat" : "sit_happy") : n.Eat ? "eat" : "stand";   // 앉아서는 1.5초마다 번갈아
 
     // 맨 앞 손님이 붕어빵을 받아 먹으며 떠나고, 뒤가 한 칸씩 당김. 진열장에 붕어빵이 있으면 하나 팔림 (없으면 연출만)
+    public bool FrontReady => Queue().FirstOrDefault() is Npc f && !f.Busy && f.X == Qx;   // 맨 앞 자리에 서서 기다리는 주민
+
     public void ServeFront()
     {
+        if (!FrontReady) return;
         var q = Queue();
-        var f = q.FirstOrDefault();
-        if (f == null || f.Busy || f.X != Qx) return;
-        Baking = 1.1f;
+        var f = q[0];
         if (P?.SellCase() is (string k, int price)) Sold?.Invoke(k, price);
         f.Emo = null;
         f.Slot = -1;
@@ -298,7 +299,6 @@ public class Town
         dt = Math.Min(0.1f, dt);   // 굽기 화면에서 돌아온 첫 프레임에 순간이동하지 않게
         this.bought = bought;
         if (!Started) Start(bought);
-        Baking = Math.Max(0, Baking - dt);
         foreach (var n in Npcs)
         {
             n.EmoT += dt;

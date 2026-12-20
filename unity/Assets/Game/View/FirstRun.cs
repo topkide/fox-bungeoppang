@@ -23,7 +23,7 @@ public class FirstRun
         Root = Ui.Node(stage, 0, 0, 390, 844, "first-run");
         Root.gameObject.AddComponent<Image>().color = Color.clear;   // 밑의 메인을 못 누름
         Ui.Img(Root, "backgrounds/region01_alley/bg_region01_alley_phone", 0, 0, 390, 844);
-        var clip = Ui.Node(Root, 130, 234, 80, 49, "fox");   // 메인과 같은 자리 · 같은 숨쉬기
+        var clip = Ui.Node(Root, 130, 220, 80, 63, "fox");   // 메인과 같은 자리 · 같은 숨쉬기
         clip.gameObject.AddComponent<RectMask2D>();
         MainScreen.Breathe(Ui.Img(clip, MainScreen.FoxIdle, 0, 0, 80, 80));
         Loading();
