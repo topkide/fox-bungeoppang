@@ -1,7 +1,7 @@
 Sub:Animation,,,,,,,,,
 Id,Key,State,Name,Image,Path,FileName,Size,Status,비고
 A01,idle,strip,여우 대기 (숨쉬기),,foxFrames,char_fox_idle_strip.png,960×240,디자이너,4장 × 240px. 원본 idle_designer/fox_idle_0001~0024.png (512×512). AI 학습에 쓰지 않음
-A02,bake,sheet,여우 굽기,,foxFrames,char_fox_bake_sheet.png,1800×1280,디자이너,28자세 × 300×256 (6칸 × 5줄). 원본 bake_designer/fox_bake_0001~0100.png (600×512 흰 바탕 · 24fps). 맨 앞 주민에게 붕어빵 줄 때. AI 학습에 쓰지 않음
+A02,bake,sheet,여우 굽기,,foxFrames,char_fox_bake_sheet.png,1800×1280,디자이너,25자세 × 300×256 (6칸 × 5줄). 원본 bake_designer/fox_bake_0001~0100.png (600×512 흰 바탕 · 24fps). 맨 앞 주민에게 붕어빵 줄 때. AI 학습에 쓰지 않음
 A03,walk,strip,여우 걷기,,foxFrames,char_fox_walk_strip.png,1440×360,안 씀,4장 × 360px. 지금 화면에서는 안 씀
 A04,model,-,여우 설정화,,fox,char_fox_model_sheet.png,1536×1024,AI 시안,디자인 의뢰 참고용
 A05,sheet,-,여우 스프라이트 시트,,fox,char_fox_sprite_sheet.png,1536×1024,AI 시안,디자인 의뢰 참고용
