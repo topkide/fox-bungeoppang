@@ -6,10 +6,10 @@ using UnityEngine.UI;
 public class MainScreen
 {
     public const string FoxIdle = "characters/fox/frames/char_fox_idle_strip";
-    const string FoxBaking = "characters/fox/frames/char_fox_bake_sheet";   // 디자이너 굽기 25자세, 300 × 256 칸 6 × 5 (tools/make_fox_bake.py)
-    // 자세마다 24fps 장 수: 붓기 7 · 뚜껑 닫고 뒤집기 4 · 김 나며 기다리기 6 · 집게로 꺼내기 4 · 건네기 4 (원본 끝의 눈 감고 웃기 3자세는 안 씀)
-    static readonly int[] BakeHold = { 3, 2, 2, 2, 2, 2, 6, 3, 2, 2, 4, 3, 3, 3, 3, 3, 6, 3, 2, 2, 4, 2, 2, 3, 8 };
-    public static readonly float BakeLen = BakeHold.Sum() / 24f;   // 3.21초. 끝나는 순간 맨 앞 주민이 받아 감
+    const string FoxBaking = "characters/fox/frames/char_fox_bake_sheet";   // 디자이너 굽기 28자세, 300 × 256 칸 6 × 5 (tools/make_fox_bake.py)
+    // 자세마다 24fps 장 수: 붓기 7 · 뚜껑 닫고 뒤집기 4 · 김 나며 기다리기 6 · 집게로 꺼내기 4 · 들어 보이고 웃기 7
+    static readonly int[] BakeHold = { 3, 2, 2, 2, 2, 2, 6, 3, 2, 2, 4, 3, 3, 3, 3, 3, 6, 3, 2, 2, 4, 2, 2, 3, 4, 2, 2, 10 };
+    public static readonly float BakeLen = BakeHold.Sum() / 24f;   // 3.63초. 끝나는 순간 맨 앞 주민이 받아 감
     public RawImage Fox;
     public Text Money, Gems;      // 강화 연출이 돈을 세면서 줄임 · 이사 선물 보석을 세면서 늘림
     public RectTransform NextBar;   // 다음 강화 바 내용 (강화 연출이 산 것을 잠깐 남기고 새 것을 올림)

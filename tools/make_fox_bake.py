@@ -1,7 +1,7 @@
 """디자이너 여우 굽기 원본(흰 바탕 600 × 512, 24fps) → 게임용 투명 격자 시트 + 미리보기 GIF
 
 usage: python3 make_fox_bake.py
-- 원본 art/characters/fox/frames/bake_designer/fox_bake_0001~0100.png 에서 바로 앞과 똑같은 장을 빼면 자세 28개, 그중 앞 25개 (건네기까지)
+- 원본 art/characters/fox/frames/bake_designer/fox_bake_0001~0100.png 에서 바로 앞과 똑같은 장을 빼면 자세 28개
 - 테두리에서 이어진 흰 바탕만 투명으로 (윤곽선 안 흰 털은 남음), 경계 2px은 흰색을 걷어 내 부드럽게
   shortcut: 윤곽선 없는 흰 김(자세 12~15)도 바탕과 같이 지워짐 → 디자이너가 투명 바탕 PNG로 다시 주면 그대로 씀
 - 절반(300 × 256)으로 줄여 6칸 × 5줄 = 1800 × 1280 (유니티 2048 안). 칸 순서 = 자세 순서
@@ -17,7 +17,7 @@ SRC = os.path.join(ROOT, "art/characters/fox/frames/bake_designer")
 OUT = "char_fox_bake_sheet.png"
 CELL, COLS, ROWS = (300, 256), 6, 5
 # 자세마다 24fps 장 수 (MainScreen.BakeFrames 와 같게)
-HOLD = [3, 2, 2, 2, 2, 2, 6,  3, 2, 2, 4,  3, 3, 3, 3, 3, 6,  3, 2, 2, 4,  2, 2, 3, 8]   # 원본 끝 3자세(눈 감고 웃기)는 안 씀
+HOLD = [3, 2, 2, 2, 2, 2, 6,  3, 2, 2, 4,  3, 3, 3, 3, 3, 6,  3, 2, 2, 4,  2, 2, 3, 4, 2, 2, 10]
 
 
 def unwhite(im, thr=246):
@@ -47,7 +47,6 @@ def poses():
 
 def main():
     fs = poses()
-    fs = fs[:len(HOLD)]
     assert len(fs) == len(HOLD) <= COLS * ROWS, (len(fs), len(HOLD))
     frames = [unwhite(Image.open(f)).resize(CELL, Image.LANCZOS) for f in fs]
     sheet = Image.new("RGBA", (CELL[0] * COLS, CELL[1] * ROWS), (0, 0, 0, 0))
