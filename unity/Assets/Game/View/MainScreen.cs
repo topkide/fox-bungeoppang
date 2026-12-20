@@ -31,8 +31,8 @@ public class MainScreen
 
         Ui.Img(root, GameRes.Background(Config.Region), 0, 0, 390, 844);
 
-        // 여우: 80 × 80 그림의 위 49px만 (clip-path: inset(0 0 31px 0)), 숨쉬기 24fps 기준 4·4·2·2·4·8장
-        var clip = Ui.Node(root, 130, 234, 100, 49, "fox");   // 폭 100: 굽기 그림(틀)이 오른쪽으로 더 나옴
+        // 여우: 노점 안쪽으로 14 올려 세우고 80 × 80 그림의 위 63px만 (카운터 윗선 y 283 아래는 가림) → 굽기 손동작 · 틀이 카운터 위로 보임
+        var clip = Ui.Node(root, 130, 220, 100, 63, "fox");   // 폭 100: 굽기 그림(틀)이 오른쪽으로 더 나옴
         clip.gameObject.AddComponent<RectMask2D>();
         Fox = Ui.Img(clip, FoxIdle, 0, 0, 80, 80);
         foxAnim = null;
