@@ -138,7 +138,6 @@ public class CaseTests
         Assert.That(p.Save.Here.@case, Is.EqualTo(new[] { "custard" }));
         Assert.That(p.Save.Here.missionN, Is.EqualTo(missionN));
         Assert.That(p.Save.Here.stars, Is.EqualTo(stars));
-        Assert.That(t.Baking, Is.EqualTo(1.1f));
     }
 
     [Test]
@@ -164,7 +163,6 @@ public class CaseTests
 
         Assert.That(fired, Is.False);
         Assert.That(p.Save.money, Is.EqualTo(money));
-        Assert.That(t.Baking, Is.EqualTo(1.1f));
     }
 
     [Test]

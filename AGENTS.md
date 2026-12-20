@@ -125,6 +125,7 @@
 | `make_baking_bg.py` · `make_phone_bg.py` | 배경을 폰 비율(1024 × 2216)로 |
 | `compose_bungeoppang.py` | 붕어빵 275종을 몸통 + 도장으로 합성 |
 | `slice_ui_sheet.py` · `retouch_sheet.py` · `make_anim.py` | AI 그림 시트 자르기 · 리터칭 시트 · 프레임 자르기 |
+| `make_fox_bake.py` | 디자이너 여우 굽기 원본 → 투명 격자 시트 (6 × 5) + 미리보기 GIF |
 | `gen_unity_ui.py` | 유니티 팝업용 9칸 늘이기 그림 |
 | `sync_unity_assets.py` | (예전) 프로토타입이 쓰던 그림 · 소리를 유니티로 복사 |
 
